@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { BookOpen, Users, ClipboardList } from "lucide-react";
+import { BookOpen, Users, ClipboardList, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingReviewAnswersCount } from "@/lib/db/academy";
+import { getAcademyApplications } from "@/lib/db/academy-applications";
 
 const sections = [
   {
@@ -17,6 +18,13 @@ const sections = [
     icon: Users,
   },
   {
+    href: "/admin/academy/applications",
+    label: "Applications",
+    description: "Online registrations — approve unpaid ones, resend login details, set the registration fee.",
+    icon: UserPlus,
+    superAdminOnly: true,
+  },
+  {
     href: "/admin/academy/grading",
     label: "Quiz Grading",
     description: "Review AI-graded free-text answers before scores are finalized.",
@@ -25,11 +33,17 @@ const sections = [
 ];
 
 export default async function AcademyHubPage() {
-  await requireRole(["super_admin", "teacher"]);
+  const session = await requireRole(["super_admin", "teacher"]);
+  const isSuperAdmin = session.role === "super_admin";
 
-  const pendingQuizReviewCount = await getPendingReviewAnswersCount();
+  const [pendingQuizReviewCount, applications] = await Promise.all([
+    getPendingReviewAnswersCount(),
+    isSuperAdmin ? getAcademyApplications() : Promise.resolve([]),
+  ]);
   const badgeCountByHref: Record<string, number> = {
     "/admin/academy/grading": pendingQuizReviewCount,
+    "/admin/academy/applications": applications.filter((a) => a.status === "payment_failed" || a.status === "paid")
+      .length,
   };
 
   return (
@@ -38,7 +52,7 @@ export default async function AcademyHubPage() {
       <p className="mt-1 text-brand-gray dark:text-white/60">Manage the structured course platform and enrollments.</p>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        {sections.map((s) => {
+        {sections.filter((s) => isSuperAdmin || !s.superAdminOnly).map((s) => {
           const Icon = s.icon;
           const count = badgeCountByHref[s.href];
           return (

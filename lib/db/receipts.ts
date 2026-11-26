@@ -76,6 +76,8 @@ export async function getReceiptByPawapayTransactionId(pawapayTransactionId: str
 const RECEIPT_NUMBER_SEQUENCES: Record<PaymentReferenceType, { prefix: string; sequence: string }> = {
   starlink_subscription: { prefix: "REC-CPC-SL", sequence: "starlink_receipt_number_seq" },
   academy_fee: { prefix: "REC-CPC-ACAD", sequence: "academy_receipt_number_seq" },
+  // Same product line (and counter) as course fees.
+  academy_registration: { prefix: "REC-CPC-ACAD", sequence: "academy_receipt_number_seq" },
 };
 
 // Next number in the product line's own sequence (see the sequences above

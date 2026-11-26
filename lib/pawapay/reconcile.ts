@@ -2,6 +2,8 @@ import { markStarlinkSiteSubscriptionPaid } from "@/lib/db/starlink";
 import { markEnrollmentFeePaid } from "@/lib/db/academy";
 import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type PawaPayTransaction } from "@/lib/db/payments";
 import { generateReceiptForDeposit } from "@/lib/receipts/generate";
+import { activateAcademyApplicationFromPayment } from "@/lib/academy/registration";
+import { setAcademyApplicationStatus, getAcademyApplicationById } from "@/lib/db/academy-applications";
 
 // The fields applyDepositOutcome/generateReceiptForDeposit actually need —
 // narrower than the full PawaPayTransaction row so callers building a
@@ -19,12 +21,27 @@ export type DepositTransaction = Pick<
 // referenceType/referenceId) so it can also generate a receipt from the
 // same amount/currency/pawapayId, all in this one choke point.
 export async function applyDepositOutcome(transaction: DepositTransaction, status: string): Promise<void> {
-  if (status !== "COMPLETED" || !transaction.referenceType || !transaction.referenceId) return;
+  if (!transaction.referenceType || !transaction.referenceId) return;
+
+  // Only registrations react to a failure: the applicant has no account
+  // yet, so the application itself is the only place to show "try again".
+  if (status === "FAILED" && transaction.referenceType === "academy_registration") {
+    const application = await getAcademyApplicationById(transaction.referenceId);
+    if (application?.status === "pending_payment") {
+      await setAcademyApplicationStatus(application.id, "payment_failed");
+    }
+    return;
+  }
+  if (status !== "COMPLETED") return;
 
   if (transaction.referenceType === "starlink_subscription") {
     await markStarlinkSiteSubscriptionPaid(transaction.referenceId);
   } else if (transaction.referenceType === "academy_fee") {
     await markEnrollmentFeePaid(transaction.referenceId);
+  } else if (transaction.referenceType === "academy_registration") {
+    // Before the receipt, so the receipt email lands after (or alongside)
+    // the login details rather than for an account that doesn't exist yet.
+    await activateAcademyApplicationFromPayment(transaction.referenceId);
   }
 
   // A receipt is a nice-to-have — never allowed to block "the payment was

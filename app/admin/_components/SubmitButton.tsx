@@ -18,18 +18,23 @@ export default function SubmitButton({
   variant = "primary",
   disabled = false,
   className = "",
+  formAction,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
   variant?: keyof typeof VARIANT_CLASSES;
   disabled?: boolean;
   className?: string;
+  // For a form with more than one submit button, each doing something
+  // different (e.g. Approve / Reject).
+  formAction?: (formData: FormData) => void | Promise<void>;
 }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
+      formAction={formAction}
       disabled={pending || disabled}
       className={`flex items-center justify-center gap-2 ${VARIANT_CLASSES[variant]} ${className}`}
     >

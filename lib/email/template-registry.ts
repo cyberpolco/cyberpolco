@@ -3,7 +3,9 @@ export type TemplateKey =
   | "apply_ack"
   | "starlink_reminder"
   | "starlink_help_notify_technician"
-  | "payment_receipt";
+  | "payment_receipt"
+  | "academy_account_ready"
+  | "password_reset";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -21,6 +23,8 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_reminder",
   "starlink_help_notify_technician",
   "payment_receipt",
+  "academy_account_ready",
+  "password_reset",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -130,6 +134,58 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
       body: `<h2>Thank you, {{payerName}}</h2>
         <p>We've received your payment of <strong>{{amount}}</strong> for <strong>{{productLabel}}</strong>.</p>
         <p>Your receipt <strong>{{receiptNumber}}</strong> is attached to this email.</p>
+        <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  academy_account_ready: {
+    label: "Academy account ready — login details",
+    description:
+      "Sent to a learner the moment their registration is paid (or approved by a super admin), with their login ID and temporary password. Sent in the language they registered in.",
+    variables: ["name", "loginId", "tempPassword", "loginUrl"],
+    defaultFr: {
+      subject: "Votre compte Cyber PolCo Academy est prêt",
+      body: `<h2>Bienvenue, {{name}}</h2>
+        <p>Votre inscription à Cyber PolCo Academy est confirmée. Voici vos identifiants de connexion :</p>
+        <ul>
+          <li>Identifiant : <strong>{{loginId}}</strong></li>
+          <li>Mot de passe temporaire : <strong>{{tempPassword}}</strong></li>
+        </ul>
+        <p>Connectez-vous ici : <a href="{{loginUrl}}">{{loginUrl}}</a>. Vous devrez choisir un nouveau mot de passe lors de votre première connexion.</p>
+        <p>Vos cours sélectionnés vous attendent dans « Mes cours ».</p>
+        <p>— L'équipe Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Your Cyber PolCo Academy account is ready",
+      body: `<h2>Welcome, {{name}}</h2>
+        <p>Your Cyber PolCo Academy registration is confirmed. Here are your login details:</p>
+        <ul>
+          <li>Login ID: <strong>{{loginId}}</strong></li>
+          <li>Temporary password: <strong>{{tempPassword}}</strong></li>
+        </ul>
+        <p>Log in here: <a href="{{loginUrl}}">{{loginUrl}}</a>. You'll be asked to choose a new password the first time you log in.</p>
+        <p>The courses you picked are waiting for you under "My courses".</p>
+        <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  password_reset: {
+    label: "Password reset link",
+    description:
+      "Sent when someone uses \"Forgot password?\" on the login page. Students and clients receive it at their personal email. The link expires after 1 hour. Sent in English.",
+    variables: ["name", "resetUrl"],
+    defaultFr: {
+      subject: "Réinitialisez votre mot de passe Cyber PolCo",
+      body: `<h2>Bonjour {{name}},</h2>
+        <p>Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le lien ci-dessous pour en choisir un nouveau (valable 1 heure) :</p>
+        <p><a href="{{resetUrl}}">{{resetUrl}}</a></p>
+        <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste inchangé.</p>
+        <p>— L'équipe Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Reset your Cyber PolCo password",
+      body: `<h2>Hello {{name}},</h2>
+        <p>We received a request to reset your password. Click the link below to choose a new one (valid for 1 hour):</p>
+        <p><a href="{{resetUrl}}">{{resetUrl}}</a></p>
+        <p>If you didn't ask for this, just ignore this email — your current password stays the same.</p>
         <p>— The Cyber PolCo team</p>`,
     },
   },

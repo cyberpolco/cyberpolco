@@ -1,0 +1,246 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { useToast } from "@/components/ui/toast";
+import SubmitButton from "@/components/ui/SubmitButton";
+import TurnstileWidget from "@/components/forms/TurnstileWidget";
+import { submitAcademyRegistrationAction } from "@/lib/actions/registration";
+import { ACADEMY_REGISTRATION_QUESTIONS } from "@/lib/academy/registration-questions";
+import { PHONE_REGEX } from "@/lib/validation/phone";
+
+export type RegistrationCourseOption = { id: string; title: string; description: string; priceLabel: string };
+
+type FieldName = "firstName" | "lastName" | "email" | "phone" | "courseIds" | (string & {});
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Same "+243828117710" shape as the admin Pay dialog — see
+// app/admin/_components/PayWithMobileMoneyButton.tsx.
+function normalizePhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  return digits ? `+${digits}` : "";
+}
+
+export default function RegistrationForm({
+  courses,
+  feeLabel,
+}: {
+  courses: RegistrationCourseOption[];
+  feeLabel: string;
+}) {
+  const t = useTranslations("academyRegister");
+  const locale = useLocale() as "fr" | "en";
+  const router = useRouter();
+  const { push } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [phone, setPhone] = useState("+243");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const captchaRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+
+  function clearError(field: FieldName) {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function validate(formData: FormData): Partial<Record<FieldName, string>> {
+    const next: Partial<Record<FieldName, string>> = {};
+    for (const field of ["firstName", "lastName"] as const) {
+      if (!String(formData.get(field) ?? "").trim()) next[field] = t("required");
+    }
+    if (!EMAIL_PATTERN.test(String(formData.get("email") ?? "").trim())) next.email = t("invalidEmail");
+    if (!PHONE_REGEX.test(phone)) next.phone = t("invalidPhone");
+    if (formData.getAll("courseIds").length === 0) next.courseIds = t("chooseCourse");
+    for (const q of ACADEMY_REGISTRATION_QUESTIONS) {
+      if (q.required && !String(formData.get(q.id) ?? "").trim()) next[q.id] = t("required");
+    }
+    return next;
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const nextErrors = validate(formData);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    formData.set("phone", phone);
+    formData.set("locale", locale);
+    formData.set("turnstileToken", turnstileToken);
+
+    startTransition(async () => {
+      const result = await submitAcademyRegistrationAction(formData);
+      if (!result.ok) {
+        push(t(`errors.${result.error}`), { variant: "error" });
+        return;
+      }
+      if (result.paymentError) push(t(`errors.${result.paymentError}`), { variant: "error" });
+      router.push(`/academy/register/${result.token}`);
+    });
+  }
+
+  const inputClass = (field: FieldName) =>
+    `w-full rounded-lg border px-4 py-2.5 outline-none focus:border-brand-blue ${
+      errors[field] ? "border-brand-red" : "border-black/10"
+    }`;
+  const labelClass = "mb-1 block text-sm font-medium text-brand-dark";
+  const errorText = (field: FieldName) =>
+    errors[field] ? <p className="mt-1 text-sm text-brand-red">{errors[field]}</p> : null;
+
+  if (courses.length === 0) {
+    return <p className="text-brand-gray">{t("noCourses")}</p>;
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {/* Honeypot field — bots that fill hidden fields trip this */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="reg-firstName" className={labelClass}>
+            {t("firstName")}
+          </label>
+          <input
+            id="reg-firstName"
+            name="firstName"
+            autoComplete="given-name"
+            onChange={() => clearError("firstName")}
+            className={inputClass("firstName")}
+          />
+          {errorText("firstName")}
+        </div>
+        <div>
+          <label htmlFor="reg-lastName" className={labelClass}>
+            {t("lastName")}
+          </label>
+          <input
+            id="reg-lastName"
+            name="lastName"
+            autoComplete="family-name"
+            onChange={() => clearError("lastName")}
+            className={inputClass("lastName")}
+          />
+          {errorText("lastName")}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="reg-email" className={labelClass}>
+          {t("email")}
+        </label>
+        <input
+          id="reg-email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          onChange={() => clearError("email")}
+          className={inputClass("email")}
+        />
+        <p className="mt-1 text-xs text-brand-gray">{t("emailHint")}</p>
+        {errorText("email")}
+      </div>
+
+      <div>
+        <label htmlFor="reg-phone" className={labelClass}>
+          {t("phone")}
+        </label>
+        <input
+          id="reg-phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => {
+            setPhone(normalizePhone(e.target.value));
+            clearError("phone");
+          }}
+          className={inputClass("phone")}
+        />
+        <p className="mt-1 text-xs text-brand-gray">{t("phoneHint")}</p>
+        {errorText("phone")}
+      </div>
+
+      <fieldset>
+        <legend className={labelClass}>{t("courses")}</legend>
+        <p className="mb-3 text-xs text-brand-gray">{t("coursesHint")}</p>
+        <div className="space-y-2">
+          {courses.map((course) => (
+            <label
+              key={course.id}
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-black/10 p-4 hover:border-brand-blue has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5"
+            >
+              <input
+                type="checkbox"
+                name="courseIds"
+                value={course.id}
+                onChange={() => clearError("courseIds")}
+                className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
+              />
+              <span className="min-w-0">
+                <span className="block font-semibold text-brand-dark">{course.title}</span>
+                {course.description && (
+                  <span className="mt-0.5 block text-sm text-brand-gray line-clamp-2">{course.description}</span>
+                )}
+                <span className="mt-1 block text-xs font-medium text-brand-blue">{course.priceLabel}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {errorText("courseIds")}
+      </fieldset>
+
+      {ACADEMY_REGISTRATION_QUESTIONS.map((q) => (
+        <div key={q.id}>
+          <label htmlFor={`reg-q-${q.id}`} className={labelClass}>
+            {q.label[locale]}
+          </label>
+          {q.type === "select" ? (
+            <select
+              id={`reg-q-${q.id}`}
+              name={q.id}
+              defaultValue=""
+              onChange={() => clearError(q.id)}
+              className={inputClass(q.id)}
+            >
+              <option value="" />
+              {q.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label[locale]}
+                </option>
+              ))}
+            </select>
+          ) : q.type === "textarea" ? (
+            <textarea
+              id={`reg-q-${q.id}`}
+              name={q.id}
+              rows={4}
+              onChange={() => clearError(q.id)}
+              className={inputClass(q.id)}
+            />
+          ) : (
+            <input id={`reg-q-${q.id}`} name={q.id} onChange={() => clearError(q.id)} className={inputClass(q.id)} />
+          )}
+          {errorText(q.id)}
+        </div>
+      ))}
+
+      <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
+
+      <SubmitButton
+        pending={isPending}
+        disabled={captchaRequired && !turnstileToken}
+        pendingLabel={t("submitting")}
+        className="w-full sm:w-auto"
+      >
+        {t("submit", { fee: feeLabel })}
+      </SubmitButton>
+    </form>
+  );
+}

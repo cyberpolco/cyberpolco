@@ -12,7 +12,11 @@ export type SiteSettings = {
   socialLinks: typeof defaultSocial;
   offices: typeof defaultOffices;
   starlinkPricing: SubscriptionPricingCents;
+  academyRegistrationFeeCents: number;
 };
+
+// $5 — the one-time public registration fee until a super_admin changes it.
+export const ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS = 500;
 
 const SINGLETON_ID = "singleton";
 
@@ -21,6 +25,7 @@ const defaults: SiteSettings = {
   socialLinks: defaultSocial,
   offices: defaultOffices,
   starlinkPricing: SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
+  academyRegistrationFeeCents: ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
 };
 
 export async function getSettings(): Promise<SiteSettings> {
@@ -31,6 +36,7 @@ export async function getSettings(): Promise<SiteSettings> {
     socialLinks: row.socialLinks,
     offices: row.offices ?? defaultOffices,
     starlinkPricing: row.starlinkPricing ?? SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
+    academyRegistrationFeeCents: row.academyRegistrationFeeCents ?? ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
   };
 }
 

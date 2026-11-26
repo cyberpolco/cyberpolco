@@ -1,4 +1,4 @@
-import { pgTable, pgSequence, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
+import { pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
 
 type LocalizedArticle = {
@@ -110,6 +110,10 @@ export const settings = pgTable("settings", {
   // via the pending-changes queue). Same nullable/fallback reasoning as
   // offices above.
   starlinkPricing: jsonb("starlink_pricing").$type<SubscriptionPricing>(),
+  // USD cents, super_admin-only — the one-time fee a learner pays on the
+  // public registration form before their account exists. Same
+  // nullable/fallback reasoning as offices above.
+  academyRegistrationFeeCents: integer("academy_registration_fee_cents"),
 });
 
 export const users = pgTable("users", {
@@ -437,7 +441,7 @@ export const pawapayTransactions = pgTable("pawapay_transactions", {
   // Nullable link to whichever domain object this payment is for. Set by
   // the future outbound-initiation code (lib/pawapay/client.ts, not built
   // yet) before calling PawaPay's API — never guessed at from the callback.
-  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee"] }),
+  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration"] }),
   referenceId: text("reference_id"),
   rawPayload: jsonb("raw_payload").notNull(),
   createdAt: text("created_at").notNull(),
@@ -463,7 +467,7 @@ export const receipts = pgTable("receipts", {
   // e.g. "REC-CPC-SL-26000" — set only for auto-generated receipts; staff
   // uploads carry whatever numbering is printed on their own file.
   receiptNumber: text("receipt_number").unique(),
-  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee"] }).notNull(),
+  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration"] }).notNull(),
   referenceId: text("reference_id").notNull(),
   // Set only for an auto-generated receipt — lets generateReceiptForDeposit
   // check "have I already made a receipt for this transaction?" idempotently,
@@ -513,4 +517,68 @@ export const pendingChanges = pgTable("pending_changes", {
   reviewedBy: text("reviewed_by"),
   reviewedAt: text("reviewed_at"),
   reviewNote: text("review_note"),
+});
+
+// A learner's public self-registration (/[locale]/academy/register) — the
+// form answers wait here until the one-time registration fee is paid (or a
+// super_admin approves it by hand), at which point activateAcademyApplication
+// (lib/academy/registration.ts) creates their login and enrollments. Kept
+// separate from academyEnrollments so unpaid/abandoned forms never show up
+// as students.
+export const academyApplications = pgTable("academy_applications", {
+  id: text("id").primaryKey(),
+  // Unguessable — the only credential the (not yet logged in) applicant has
+  // for their status page, so it's never the row id.
+  token: text("token").notNull().unique(),
+  status: text("status", {
+    enum: ["pending_payment", "payment_failed", "paid", "completed", "rejected"],
+  }).notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  locale: text("locale", { enum: ["fr", "en"] }).notNull(),
+  courseIds: jsonb("course_ids").$type<string[]>().notNull(),
+  // Extra form questions keyed by question id (see
+  // lib/academy/registration-questions.ts) — jsonb so new questions never
+  // need a migration.
+  answers: jsonb("answers").$type<Record<string, string>>().notNull().default({}),
+  // Snapshotted at submission so a later price change can't alter what this
+  // applicant was quoted.
+  feeCents: integer("fee_cents").notNull(),
+  // Set on activation.
+  studentId: text("student_id"),
+  userId: text("user_id"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  // Set when a super_admin approves/rejects by hand; null for applications
+  // activated by a completed payment.
+  reviewedBy: text("reviewed_by"),
+  reviewedAt: text("reviewed_at"),
+  reviewNote: text("review_note"),
+});
+
+// One counter per login-ID kind ("ac" = Academy, "sl" = Starlink) per year,
+// for cpc<kind><NNN><YY>@cyberpolco.com logins. A table rather than a
+// Postgres sequence because the count restarts every year; bumped with a
+// single atomic upsert (see nextLoginId in lib/db/login-ids.ts) so two
+// simultaneous activations can never mint the same id.
+export const loginIdCounters = pgTable(
+  "login_id_counters",
+  {
+    kind: text("kind", { enum: ["ac", "sl"] }).notNull(),
+    year: integer("year").notNull(),
+    last: integer("last").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.year] })]
+);
+
+// Single-use "forgot password" links. Only a SHA-256 of the token is
+// stored, so a leaked DB row can't be turned back into a working link.
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: text("created_at").notNull(),
 });

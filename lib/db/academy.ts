@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
@@ -304,6 +304,17 @@ export async function getEnrollmentByStudentId(studentId: string): Promise<Acade
 // only points at one of those rows. The student-facing portal resolves the
 // studentId from that one linked row, then uses this to fetch every course
 // they're enrolled in.
+// Case-insensitive, for the public registration form's "you already have an
+// account" check.
+export async function hasEnrollmentWithEmail(email: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: academyEnrollmentsTable.id })
+    .from(academyEnrollmentsTable)
+    .where(sql`lower(${academyEnrollmentsTable.email}) = ${email.trim().toLowerCase()}`)
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function getEnrollmentsByStudentId(studentId: string): Promise<AcademyEnrollment[]> {
   return db.select().from(academyEnrollmentsTable).where(eq(academyEnrollmentsTable.studentId, studentId));
 }

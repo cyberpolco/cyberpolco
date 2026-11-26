@@ -1,4 +1,4 @@
-const BASE_URL = "https://cyberpolco.com";
+export const BASE_URL = "https://cyberpolco.com";
 
 /** `alternates.languages` for a page's Metadata, keyed by this site's two locales. */
 export function localeAlternates(path: string) {

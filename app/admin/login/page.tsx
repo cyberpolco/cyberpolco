@@ -6,7 +6,8 @@ import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
 import { createSessionToken, ADMIN_COOKIE_NAME, ADMIN_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { routing, type Locale } from "@/i18n/routing";
+import type { Locale } from "@/i18n/routing";
+import { getLoginLocale } from "@/lib/auth/login-locale";
 import enMessages from "@/messages/en.json";
 import frMessages from "@/messages/fr.json";
 import AuthPageBackground from "@/app/admin/_components/AuthPageBackground";
@@ -17,11 +18,6 @@ const LOGIN_MESSAGES: Record<Locale, (typeof enMessages)["admin"]["login"]> = {
   fr: frMessages.admin.login,
 };
 
-async function getLoginLocale(): Promise<Locale> {
-  const cookieStore = await cookies();
-  const localeCookie = cookieStore.get("NEXT_LOCALE")?.value;
-  return routing.locales.includes(localeCookie as Locale) ? (localeCookie as Locale) : routing.defaultLocale;
-}
 
 async function login(formData: FormData) {
   "use server";
@@ -77,9 +73,9 @@ async function login(formData: FormData) {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, reset } = await searchParams;
   const locale = await getLoginLocale();
   const t = LOGIN_MESSAGES[locale];
   const errorMessages = {
@@ -111,6 +107,12 @@ export default async function AdminLoginPage({
         hidePassword={t.hidePassword}
         signIn={t.signIn}
         signingIn={t.signingIn}
+        notice={reset === "1" ? t.resetDone : undefined}
+        links={{
+          forgotPassword: { href: "/admin/forgot-password", label: t.forgotPassword },
+          newHere: t.newHere,
+          register: [{ href: `/${locale}/academy/register`, label: t.registerCourse }],
+        }}
       />
     </AuthPageBackground>
   );

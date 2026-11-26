@@ -1,0 +1,101 @@
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "./client";
+import { academyApplications as academyApplicationsTable } from "./schema";
+
+export type AcademyApplicationStatus = "pending_payment" | "payment_failed" | "paid" | "completed" | "rejected";
+
+export type AcademyApplication = {
+  id: string;
+  token: string;
+  status: AcademyApplicationStatus;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  locale: "fr" | "en";
+  courseIds: string[];
+  answers: Record<string, string>;
+  feeCents: number;
+  studentId: string | null;
+  userId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+};
+
+export async function createAcademyApplication(application: AcademyApplication): Promise<void> {
+  await db.insert(academyApplicationsTable).values(application);
+}
+
+export async function getAcademyApplications(): Promise<AcademyApplication[]> {
+  return db.select().from(academyApplicationsTable).orderBy(desc(academyApplicationsTable.createdAt));
+}
+
+export async function getAcademyApplicationById(id: string): Promise<AcademyApplication | undefined> {
+  const [row] = await db.select().from(academyApplicationsTable).where(eq(academyApplicationsTable.id, id));
+  return row;
+}
+
+export async function getAcademyApplicationByToken(token: string): Promise<AcademyApplication | undefined> {
+  const [row] = await db.select().from(academyApplicationsTable).where(eq(academyApplicationsTable.token, token));
+  return row;
+}
+
+export async function setAcademyApplicationStatus(
+  id: string,
+  status: AcademyApplicationStatus,
+  extra: Partial<Pick<AcademyApplication, "studentId" | "userId" | "reviewedBy" | "reviewedAt" | "reviewNote">> = {}
+): Promise<void> {
+  await db
+    .update(academyApplicationsTable)
+    .set({ status, ...extra, updatedAt: new Date().toISOString() })
+    .where(eq(academyApplicationsTable.id, id));
+}
+
+// Moves the application into "paid" only if it's still in one of `from` —
+// a single conditional UPDATE, so when the webhook and the status-poll
+// fallback both report the same completed payment, exactly one of them gets
+// the row back and goes on to activate it.
+export async function claimAcademyApplicationForActivation(
+  id: string,
+  from: AcademyApplicationStatus[]
+): Promise<AcademyApplication | undefined> {
+  const [row] = await db
+    .update(academyApplicationsTable)
+    .set({ status: "paid", updatedAt: new Date().toISOString() })
+    .where(and(eq(academyApplicationsTable.id, id), inArray(academyApplicationsTable.status, from)))
+    .returning();
+  return row;
+}
+
+// An application for this email that hasn't reached an account (or a
+// rejection) yet — a second form submission continues it rather than
+// creating a parallel one that could end up as a second paid account.
+export async function getOpenAcademyApplicationByEmail(email: string): Promise<AcademyApplication | undefined> {
+  const [row] = await db
+    .select()
+    .from(academyApplicationsTable)
+    .where(
+      and(
+        sql`lower(${academyApplicationsTable.email}) = ${email.trim().toLowerCase()}`,
+        inArray(academyApplicationsTable.status, ["pending_payment", "payment_failed", "paid"])
+      )
+    )
+    .orderBy(desc(academyApplicationsTable.createdAt))
+    .limit(1);
+  return row;
+}
+
+// Only the applicant-editable fields, for a re-submission of an open
+// application (see getOpenAcademyApplicationByEmail).
+export async function updateAcademyApplicationDetails(
+  id: string,
+  details: Pick<AcademyApplication, "firstName" | "lastName" | "phone" | "locale" | "courseIds" | "answers">
+): Promise<void> {
+  await db
+    .update(academyApplicationsTable)
+    .set({ ...details, updatedAt: new Date().toISOString() })
+    .where(eq(academyApplicationsTable.id, id));
+}

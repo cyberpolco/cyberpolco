@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/rbac";
 import { getAllPawaPayTransactions, computePaymentsStats, isOwnCourseFee, type PawaPayTransaction } from "@/lib/db/payments";
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { getAcademyEnrollments, getAcademyCourses } from "@/lib/db/academy";
+import { getAcademyApplications } from "@/lib/db/academy-applications";
 import PaymentStatusTiles from "@/app/admin/dashboard/_components/PaymentStatusTiles";
 import TransactionsTable, { type ResolvedTransaction } from "./_components/TransactionsTable";
 
@@ -10,11 +11,12 @@ export default async function FinancialTransactionsPage() {
   const scope =
     session.role === "technician" ? "starlink_subscription" : session.role === "teacher" ? "academy_fee" : undefined;
 
-  const [allTransactions, clients, enrollments, courses] = await Promise.all([
+  const [allTransactions, clients, enrollments, courses, applications] = await Promise.all([
     getAllPawaPayTransactions(),
     getStarlinkClients(),
     getAcademyEnrollments(),
     getAcademyCourses(),
+    getAcademyApplications(),
   ]);
 
   // Resolved once from bulk-fetched clients/enrollments/courses, so each row
@@ -22,6 +24,7 @@ export default async function FinancialTransactionsPage() {
   const siteById = new Map(clients.flatMap((c) => c.sites.map((s) => [s.id, { client: c, site: s }])));
   const enrollmentById = new Map(enrollments.map((e) => [e.id, e]));
   const courseById = new Map(courses.map((c) => [c.id, c]));
+  const applicationById = new Map(applications.map((a) => [a.id, a]));
 
   const transactions = allTransactions.filter((t) => {
     if (scope && t.referenceType !== scope) return false;
@@ -65,6 +68,18 @@ export default async function FinancialTransactionsPage() {
           personType: "Academy",
           productLabel: course?.en.title ?? "—",
           courseId: course?.id ?? null,
+        };
+      }
+    }
+    if (t.referenceType === "academy_registration" && t.referenceId) {
+      const application = applicationById.get(t.referenceId);
+      if (application) {
+        return {
+          ...base,
+          personName: `${application.firstName} ${application.lastName}`,
+          personType: "Academy",
+          productLabel: "Registration fee",
+          courseId: null,
         };
       }
     }

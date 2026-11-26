@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB }
 import { put } from "@vercel/blob";
 import { getStarlinkClientBySiteId } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
+import { getAcademyApplicationById } from "@/lib/db/academy-applications";
 import { LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
 import { STARLINK_OPTION_LABELS } from "@/lib/content/starlink-options";
 import { createReceipt, getReceiptByPawapayTransactionId, nextReceiptNumber } from "@/lib/db/receipts";
@@ -35,6 +36,25 @@ async function resolveAcademyContext(enrollmentId: string): Promise<ReceiptConte
     productLabel: enrollment.learningMode ? `${title} — ${LEARNING_MODE_LABELS[enrollment.learningMode]}` : title,
   };
 }
+
+async function resolveAcademyRegistrationContext(applicationId: string): Promise<ReceiptContext | undefined> {
+  const application = await getAcademyApplicationById(applicationId);
+  if (!application) return undefined;
+  return {
+    payer: {
+      name: `${application.firstName} ${application.lastName}`.trim(),
+      email: application.email,
+      phone: application.phone,
+    },
+    productLabel: "Cyber PolCo Academy — registration fee",
+  };
+}
+
+const RESOLVERS: Record<NonNullable<DepositTransaction["referenceType"]>, (id: string) => Promise<ReceiptContext | undefined>> = {
+  starlink_subscription: resolveStarlinkContext,
+  academy_fee: resolveAcademyContext,
+  academy_registration: resolveAcademyRegistrationContext,
+};
 
 const COMPANY = {
   name: "Cyber PolCo",
@@ -252,10 +272,7 @@ export async function generateReceiptForDeposit(transaction: DepositTransaction)
   if (!transaction.referenceType || !transaction.referenceId) return;
   if (await getReceiptByPawapayTransactionId(transaction.id)) return;
 
-  const context =
-    transaction.referenceType === "starlink_subscription"
-      ? await resolveStarlinkContext(transaction.referenceId)
-      : await resolveAcademyContext(transaction.referenceId);
+  const context = await RESOLVERS[transaction.referenceType](transaction.referenceId);
   if (!context) return;
 
   const receiptNumber = await nextReceiptNumber(transaction.referenceType);

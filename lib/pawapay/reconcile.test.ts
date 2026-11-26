@@ -3,10 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db/starlink", () => ({ markStarlinkSiteSubscriptionPaid: vi.fn() }));
 vi.mock("@/lib/db/academy", () => ({ markEnrollmentFeePaid: vi.fn() }));
 vi.mock("@/lib/receipts/generate", () => ({ generateReceiptForDeposit: vi.fn() }));
+vi.mock("@/lib/academy/registration", () => ({ activateAcademyApplicationFromPayment: vi.fn() }));
+vi.mock("@/lib/db/academy-applications", () => ({
+  getAcademyApplicationById: vi.fn(),
+  setAcademyApplicationStatus: vi.fn(),
+}));
 
 const { markStarlinkSiteSubscriptionPaid } = await import("@/lib/db/starlink");
 const { markEnrollmentFeePaid } = await import("@/lib/db/academy");
 const { generateReceiptForDeposit } = await import("@/lib/receipts/generate");
+const { activateAcademyApplicationFromPayment } = await import("@/lib/academy/registration");
+const { getAcademyApplicationById, setAcademyApplicationStatus } = await import("@/lib/db/academy-applications");
 const { applyDepositOutcome } = await import("./reconcile");
 import type { DepositTransaction } from "./reconcile";
 
@@ -70,5 +77,26 @@ describe("applyDepositOutcome", () => {
     vi.mocked(generateReceiptForDeposit).mockRejectedValueOnce(new Error("blob upload failed"));
     await expect(applyDepositOutcome(makeTransaction(), "COMPLETED")).resolves.toBeUndefined();
     expect(markStarlinkSiteSubscriptionPaid).toHaveBeenCalledWith("site-1");
+  });
+
+  it("activates the application and generates a receipt on a COMPLETED academy_registration deposit", async () => {
+    const tx = makeTransaction({ referenceType: "academy_registration", referenceId: "app-1", amount: "5.00" });
+    await applyDepositOutcome(tx, "COMPLETED");
+    expect(activateAcademyApplicationFromPayment).toHaveBeenCalledWith("app-1");
+    expect(generateReceiptForDeposit).toHaveBeenCalledWith(tx);
+  });
+
+  it("marks a still-pending registration as payment_failed on a FAILED deposit", async () => {
+    vi.mocked(getAcademyApplicationById).mockResolvedValueOnce({ id: "app-1", status: "pending_payment" } as never);
+    await applyDepositOutcome(makeTransaction({ referenceType: "academy_registration", referenceId: "app-1" }), "FAILED");
+    expect(setAcademyApplicationStatus).toHaveBeenCalledWith("app-1", "payment_failed");
+    expect(activateAcademyApplicationFromPayment).not.toHaveBeenCalled();
+    expect(generateReceiptForDeposit).not.toHaveBeenCalled();
+  });
+
+  it("leaves an already-completed registration alone on a late FAILED deposit", async () => {
+    vi.mocked(getAcademyApplicationById).mockResolvedValueOnce({ id: "app-1", status: "completed" } as never);
+    await applyDepositOutcome(makeTransaction({ referenceType: "academy_registration", referenceId: "app-1" }), "FAILED");
+    expect(setAcademyApplicationStatus).not.toHaveBeenCalled();
   });
 });

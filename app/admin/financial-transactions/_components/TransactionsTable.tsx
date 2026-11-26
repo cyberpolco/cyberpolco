@@ -8,6 +8,7 @@ import ConfirmDialog from "@/app/admin/_components/ConfirmDialog";
 import PaymentStatusChip from "@/app/admin/_components/PaymentStatusChip";
 import { formatDateTime } from "@/lib/utils/date-format";
 import { reconcileTransactionAction } from "@/lib/actions/payments";
+import type { PaymentReferenceType } from "@/lib/db/payments";
 
 export type ResolvedTransaction = {
   id: string;
@@ -17,7 +18,7 @@ export type ResolvedTransaction = {
   amount: string;
   currency: string;
   payerMsisdn: string | null;
-  referenceType: "starlink_subscription" | "academy_fee" | null;
+  referenceType: PaymentReferenceType | null;
   createdAt: string;
   personName: string;
   personType: "Starlink" | "Academy" | "Unlinked";

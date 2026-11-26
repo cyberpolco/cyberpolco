@@ -1,0 +1,223 @@
+import Link from "next/link";
+import { requireRole } from "@/lib/auth/rbac";
+import { getAcademyApplications, type AcademyApplicationStatus } from "@/lib/db/academy-applications";
+import { getAcademyCourses } from "@/lib/db/academy";
+import { getUsers } from "@/lib/db/users";
+import { getSettings } from "@/lib/db/settings";
+import { formatDateTime } from "@/lib/utils/date-format";
+import { formatUsdCents } from "@/lib/content/money";
+import BackLink from "@/app/admin/_components/BackLink";
+import SubmitButton from "@/app/admin/_components/SubmitButton";
+import {
+  approveAcademyApplicationAction,
+  rejectAcademyApplicationAction,
+  resendAcademyCredentialsAction,
+  updateAcademyRegistrationFeeAction,
+} from "@/lib/actions/academy-applications";
+
+const STATUS_META: Record<AcademyApplicationStatus, { label: string; className: string }> = {
+  pending_payment: { label: "Awaiting payment", className: "bg-status-warning/15 text-status-warning" },
+  payment_failed: { label: "Payment failed", className: "bg-brand-red/10 text-brand-red" },
+  paid: { label: "Paid — needs attention", className: "bg-brand-red/10 text-brand-red" },
+  completed: { label: "Completed", className: "bg-green-600/10 text-green-700 dark:text-green-400" },
+  rejected: { label: "Rejected", className: "bg-black/5 text-brand-gray dark:bg-white/10 dark:text-white/60" },
+};
+
+// "paid" means the payment went through but activation errored partway —
+// approving it re-runs activation from where it stopped.
+const APPROVABLE = new Set<AcademyApplicationStatus>(["pending_payment", "payment_failed", "paid"]);
+const REJECTABLE = new Set<AcademyApplicationStatus>(["pending_payment", "payment_failed", "paid"]);
+
+type Filter = "attention" | "all" | AcademyApplicationStatus;
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "attention", label: "Needs review" },
+  { value: "all", label: "All" },
+  { value: "pending_payment", label: "Awaiting payment" },
+  { value: "completed", label: "Completed" },
+  { value: "rejected", label: "Rejected" },
+];
+const ATTENTION = new Set<AcademyApplicationStatus>(["payment_failed", "paid"]);
+
+const NOTICES: Record<string, string> = {
+  approved: "Application approved — the account was created and login details emailed.",
+  resent: "New temporary password emailed.",
+  fee: "Registration fee updated.",
+};
+const ERRORS: Record<string, string> = {
+  "not-approvable": "That application can't be approved (it may already be completed or rejected).",
+  "not-rejectable": "That application can't be rejected.",
+  "not-resendable": "That application has no account yet.",
+  fee: "Enter a registration fee greater than zero, e.g. 5 or 5.00.",
+};
+
+export default async function AcademyApplicationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; approved?: string; resent?: string; fee?: string; error?: string }>;
+}) {
+  await requireRole(["super_admin"]);
+  const params = await searchParams;
+  const filter = (FILTERS.some((f) => f.value === params.status) ? params.status : "attention") as Filter;
+
+  const [applications, courses, users, settings] = await Promise.all([
+    getAcademyApplications(),
+    getAcademyCourses(),
+    getUsers(),
+    getSettings(),
+  ]);
+  const courseTitle = new Map(courses.map((c) => [c.id, c.en.title]));
+  const loginIdByUserId = new Map(users.map((u) => [u.id, u.email]));
+
+  const visible = applications.filter((a) =>
+    filter === "all" ? true : filter === "attention" ? ATTENTION.has(a.status) : a.status === filter
+  );
+  const notice = Object.keys(NOTICES).find((k) => params[k as keyof typeof params] === "1");
+  const error = params.error ? ERRORS[params.error] : undefined;
+
+  return (
+    <div>
+      <BackLink href="/admin/academy" label="Back to Academy" />
+
+      {notice && (
+        <div className="mt-4 rounded-xl bg-brand-blue/10 p-4 text-sm text-brand-dark dark:text-white">{NOTICES[notice]}</div>
+      )}
+      {error && <div className="mt-4 rounded-xl bg-brand-red/10 p-4 text-sm text-brand-red">{error}</div>}
+
+      <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Applications</h1>
+      <p className="mt-1 text-brand-gray dark:text-white/60">
+        Public registrations from <span className="font-mono text-xs">/academy/register</span>. A completed payment
+        creates the account automatically; approve by hand when someone paid another way.
+      </p>
+
+      <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-blue">Registration fee (USD, one-time)</h2>
+        <form action={updateAcademyRegistrationFeeAction} className="mt-4 flex flex-wrap items-end gap-4">
+          <div className="flex items-center gap-1.5">
+            <span className="text-brand-gray dark:text-white/60">$</span>
+            <input
+              name="fee"
+              type="number"
+              min={0.01}
+              step="0.01"
+              defaultValue={(settings.academyRegistrationFeeCents / 100).toFixed(2)}
+              className="w-24 rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
+            />
+          </div>
+          <SubmitButton variant="subtle" pendingLabel="Saving...">
+            Save fee
+          </SubmitButton>
+        </form>
+        <p className="mt-2 text-xs text-brand-gray dark:text-white/60">
+          Applies to new registrations only — anyone who already submitted the form keeps the fee they were quoted.
+        </p>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <Link
+            key={f.value}
+            href={`/admin/academy/applications?status=${f.value}`}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              filter === f.value
+                ? "bg-brand-blue text-white"
+                : "border border-black/10 text-brand-gray hover:border-brand-blue dark:border-white/15 dark:text-white/60"
+            }`}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-4 space-y-4">
+        {visible.length === 0 && (
+          <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">
+            No applications here.
+          </div>
+        )}
+        {visible.map((a) => {
+          const meta = STATUS_META[a.status];
+          const loginId = a.userId ? loginIdByUserId.get(a.userId) : undefined;
+          return (
+            <div
+              key={a.id}
+              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-brand-dark dark:text-white">
+                    {a.firstName} {a.lastName}
+                  </p>
+                  <p className="text-sm text-brand-gray dark:text-white/60 break-all">
+                    {a.email} · {a.phone} · {a.locale.toUpperCase()}
+                  </p>
+                  <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                    {formatDateTime(a.createdAt)} · Fee {formatUsdCents(a.feeCents)}
+                  </p>
+                </div>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
+              </div>
+
+              <p className="mt-3 text-sm text-brand-dark dark:text-white">
+                <span className="text-brand-gray dark:text-white/60">Courses: </span>
+                {a.courseIds.map((id) => courseTitle.get(id) ?? "(deleted course)").join(", ")}
+              </p>
+              {Object.keys(a.answers).length > 0 && (
+                <dl className="mt-2 grid gap-1 text-sm">
+                  {Object.entries(a.answers).map(([q, v]) => (
+                    <div key={q}>
+                      <dt className="inline text-brand-gray dark:text-white/60">{q}: </dt>
+                      <dd className="inline text-brand-dark dark:text-white">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {(loginId || a.studentId) && (
+                <p className="mt-2 text-sm text-brand-dark dark:text-white">
+                  {loginId && <span className="font-mono">{loginId}</span>}
+                  {a.studentId && <span className="ml-2 text-xs text-brand-gray dark:text-white/60">({a.studentId})</span>}
+                </p>
+              )}
+              {a.reviewedAt && (
+                <p className="mt-2 text-xs text-brand-gray dark:text-white/60">
+                  Reviewed {formatDateTime(a.reviewedAt)}
+                  {a.reviewNote ? ` — ${a.reviewNote}` : ""}
+                </p>
+              )}
+
+              {(APPROVABLE.has(a.status) || a.status === "completed") && (
+                <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-black/5 pt-4 dark:border-white/10">
+                  {APPROVABLE.has(a.status) && (
+                    <form action={approveAcademyApplicationAction} className="flex flex-wrap items-end gap-3">
+                      <input type="hidden" name="id" value={a.id} />
+                      <input
+                        name="note"
+                        placeholder="Note (e.g. paid cash on 26 Nov)"
+                        className="w-64 max-w-full rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
+                      />
+                      <SubmitButton variant="subtle" pendingLabel="Saving..." formAction={approveAcademyApplicationAction}>
+                        Approve &amp; create account
+                      </SubmitButton>
+                      {REJECTABLE.has(a.status) && (
+                        <SubmitButton variant="compact" pendingLabel="Saving..." formAction={rejectAcademyApplicationAction}>
+                          Reject
+                        </SubmitButton>
+                      )}
+                    </form>
+                  )}
+                  {a.status === "completed" && (
+                    <form action={resendAcademyCredentialsAction}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <SubmitButton variant="compact" pendingLabel="Sending...">
+                        Resend login details
+                      </SubmitButton>
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

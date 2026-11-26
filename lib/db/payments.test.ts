@@ -60,6 +60,7 @@ describe("computePaymentsStats", () => {
       makeTransaction({ id: "1", status: "COMPLETED", amount: "15.00", referenceType: "starlink_subscription" }),
       makeTransaction({ id: "2", status: "COMPLETED", amount: "50.00", referenceType: "academy_fee", referenceId: "enr-1" }),
       makeTransaction({ id: "3", status: "COMPLETED", amount: "5.00", referenceType: null, referenceId: null }),
+      makeTransaction({ id: "5", status: "COMPLETED", amount: "5.00", referenceType: "academy_registration", referenceId: "app-1" }),
       // Not completed — shouldn't count toward any product's dollar total.
       makeTransaction({ id: "4", status: "PENDING", amount: "999.00", referenceType: "starlink_subscription" }),
     ]);
@@ -67,6 +68,7 @@ describe("computePaymentsStats", () => {
     expect(stats.byProduct).toEqual([
       { label: "Starlink", value: 15 },
       { label: "Academy", value: 50 },
+      { label: "Academy registration", value: 5 },
       { label: "Unlinked", value: 5 },
     ]);
   });

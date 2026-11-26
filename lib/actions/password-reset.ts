@@ -1,0 +1,45 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { requestPasswordReset } from "@/lib/auth/password-reset";
+import { consumeResetToken, findValidResetToken } from "@/lib/db/password-resets";
+import { updateUserPassword } from "@/lib/db/users";
+
+// Same minimum as changePasswordAction (lib/actions/auth.ts).
+const MIN_PASSWORD_LENGTH = 10;
+
+export async function requestPasswordResetAction(formData: FormData) {
+  const ip = getClientIp(await headers());
+  const rate = await checkRateLimit(`password-reset:${ip}`, 5, 15 * 60_000);
+  if (!rate.success) redirect("/admin/forgot-password?error=rate-limit");
+
+  try {
+    await requestPasswordReset(String(formData.get("identifier") || ""));
+  } catch (err) {
+    // Logged, not shown — the response must look the same whether or not
+    // an account matched (see requestPasswordReset).
+    console.error("Password reset request failed:", err);
+  }
+  redirect("/admin/forgot-password?sent=1");
+}
+
+export async function resetPasswordAction(formData: FormData) {
+  const token = String(formData.get("token") || "");
+  const newPassword = String(formData.get("newPassword") || "");
+  const confirmPassword = String(formData.get("confirmPassword") || "");
+  const back = `/admin/reset-password?token=${encodeURIComponent(token)}`;
+
+  if (!(await findValidResetToken(token))) redirect("/admin/reset-password?error=expired");
+  if (newPassword.length < MIN_PASSWORD_LENGTH) redirect(`${back}&error=length`);
+  if (newPassword !== confirmPassword) redirect(`${back}&error=mismatch`);
+
+  const consumed = await consumeResetToken(token);
+  if (!consumed) redirect("/admin/reset-password?error=expired");
+
+  // They chose this password themselves, so no forced change on next login.
+  await updateUserPassword(consumed.userId, await bcrypt.hash(newPassword, 10), false);
+  redirect("/admin/login?reset=1");
+}

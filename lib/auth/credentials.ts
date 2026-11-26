@@ -14,7 +14,7 @@ export function isValidLoginIdentifier(identifier: string): boolean {
   return EMAIL_PATTERN.test(identifier) || isValidStudentId(identifier) || isValidClientId(identifier);
 }
 
-async function findUserByIdentifier(identifier: string): Promise<User | undefined> {
+export async function findUserByIdentifier(identifier: string): Promise<User | undefined> {
   if (EMAIL_PATTERN.test(identifier)) return getUserByEmail(identifier);
 
   if (isValidStudentId(identifier)) {

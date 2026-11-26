@@ -16,6 +16,7 @@ export default async function ServiceDetail({
   if (!service) notFound();
 
   const t = await getTranslations("services");
+  const tRegister = await getTranslations("academyRegister");
   const content = service[locale];
   const Icon = SERVICE_ICONS[service.icon];
 
@@ -46,6 +47,18 @@ export default async function ServiceDetail({
           </li>
         ))}
       </ul>
+
+      {slug === "trainings" && (
+        <div className="mt-10 rounded-2xl border border-brand-blue/20 bg-brand-blue/5 p-8">
+          <p className="text-lg font-semibold text-brand-dark">{tRegister("trainingsCtaBody")}</p>
+          <Link
+            href="/academy/register"
+            className="mt-4 inline-block rounded-full bg-brand-blue px-6 py-3 text-sm font-semibold text-white"
+          >
+            {tRegister("trainingsCta")}
+          </Link>
+        </div>
+      )}
 
       <div className="mt-10 rounded-2xl bg-brand-dark-2 p-8 text-white">
         <p className="text-lg font-semibold">
