@@ -133,20 +133,22 @@
           "subtitle": "Connectez-vous pour gérer le site.",
           "identifierLabel": "E-mail",
           "errorInvalid": "E-mail ou mot de passe incorrect. Merci de contacter votre admin ou Lam.",
-          "errorFormat": "Saisissez une adresse e-mail valide."
+          "errorFormat": "Saisissez une adresse e-mail valide.",
+          "errorWrongTab": "Cette connexion est réservée au personnel. Les étudiants se connectent dans l'onglet Étudiant, et les clients Starlink dans l'onglet Client."
         },
         "client": {
           "subtitle": "Connectez-vous pour accéder à votre compte Starlink.",
           "identifierLabel": "E-mail ou ID",
           "errorInvalid": "E-mail/ID ou mot de passe incorrect. Merci de contacter votre gestionnaire de compte.",
-          "errorFormat": "Saisissez une adresse e-mail valide ou un ID client (ex. STK-0001)."
+          "errorFormat": "Saisissez une adresse e-mail valide ou un ID client (ex. STK-0001).",
+          "errorWrongTab": "Cette connexion est réservée aux clients Starlink. Le personnel se connecte dans l'onglet Admin, et les étudiants dans l'onglet Étudiant."
         },
         "student": {
           "subtitle": "Connectez-vous pour accéder à vos cours de l'Académie.",
           "identifierLabel": "Identifiant de connexion",
-          "placeholder": "cpcac00126@cyberpolco.com",
-          "errorInvalid": "Identifiant ou mot de passe incorrect. Votre identifiant vous a été envoyé par e-mail (ex. cpcac00126@cyberpolco.com) — utilisez « Mot de passe oublié ? » ou contactez votre formateur.",
-          "errorFormat": "Saisissez votre identifiant au format cpcac00126@cyberpolco.com — pas votre matricule ni votre e-mail personnel."
+          "placeholder": "cpcacxxxxx@cyberpolco.com",
+          "errorInvalid": "Identifiant ou mot de passe incorrect. Votre identifiant vous a été envoyé par e-mail (ex. cpcacxxxxx@cyberpolco.com) — utilisez « Mot de passe oublié ? » ou contactez votre formateur.",
+          "errorFormat": "Saisissez votre identifiant au format cpcacxxxxx@cyberpolco.com — pas votre matricule ni votre e-mail personnel."
         }
       },
       "forgotPassword": "Mot de passe oublié ?",

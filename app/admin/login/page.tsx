@@ -42,9 +42,23 @@ async function login(formData: FormData) {
     redirect(`/admin/login?error=format${role === "student" ? "&tab=student" : ""}`);
   }
 
+  const tabParam = role === "student" ? "&tab=student" : role === "client" ? "&tab=client" : "";
   const user = await verifyUserCredentials(identifier, password);
   if (!user) {
-    redirect(`/admin/login?error=invalid${role === "student" ? "&tab=student" : ""}`);
+    redirect(`/admin/login?error=invalid${tabParam}`);
+  }
+
+  // Each tab only signs in its own kind of account: Admin is staff only
+  // (never a learner or Starlink client), Client is Starlink clients only.
+  // Checked after the password, so it reveals nothing to a guesser.
+  // Any non-learner viewer counts as a client, so an older viewer account
+  // with no type set isn't locked out of every tab.
+  const isClient = user.role === "viewer" && user.viewerType !== "academy_student";
+  if ((role === "admin" || role === "") && user.role === "viewer") {
+    redirect("/admin/login?error=wrong-tab");
+  }
+  if (role === "client" && !isClient) {
+    redirect("/admin/login?error=wrong-tab&tab=client");
   }
 
   let token: string;
@@ -104,7 +118,7 @@ export default async function AdminLoginPage({
       <LoginCard
         loginAction={login}
         error={error}
-        initialRole={tab === "student" ? 2 : 0}
+        initialRole={tab === "student" ? 2 : tab === "client" ? 1 : 0}
         errorMessages={errorMessages}
         roleLabels={[t.roleAdmin, t.roleClient, t.roleStudent]}
         roleContent={[t.roles.admin, t.roles.client, t.roles.student]}

@@ -12,6 +12,8 @@ type RoleContent = {
   identifierLabel: string;
   errorInvalid: string;
   errorFormat: string;
+  // Signed in with the right password on another account type's tab.
+  errorWrongTab?: string;
   placeholder?: string;
 };
 
@@ -62,7 +64,9 @@ export default function LoginCard({
       ? content.errorInvalid
       : error === "format"
         ? content.errorFormat
-        : errorMessages[error as "config" | "rate-limit"];
+        : error === "wrong-tab"
+          ? content.errorWrongTab ?? content.errorInvalid
+          : errorMessages[error as "config" | "rate-limit"];
 
   return (
     <>

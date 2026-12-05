@@ -133,20 +133,22 @@
           "subtitle": "Sign in to manage the site.",
           "identifierLabel": "Email",
           "errorInvalid": "Incorrect email or password. Please contact your admin or Lam.",
-          "errorFormat": "Enter a valid email address."
+          "errorFormat": "Enter a valid email address.",
+          "errorWrongTab": "This login is for staff only. Learners sign in on the Student tab, and Starlink clients on the Client tab."
         },
         "client": {
           "subtitle": "Sign in to access your Starlink account.",
           "identifierLabel": "Email or ID",
           "errorInvalid": "Incorrect email/ID or password. Please contact your account manager for help.",
-          "errorFormat": "Enter a valid email address or Client ID (e.g. STK-0001)."
+          "errorFormat": "Enter a valid email address or Client ID (e.g. STK-0001).",
+          "errorWrongTab": "This login is for Starlink clients. Staff sign in on the Admin tab, and learners on the Student tab."
         },
         "student": {
           "subtitle": "Sign in to access your Academy courses.",
           "identifierLabel": "Login ID",
-          "placeholder": "cpcac00126@cyberpolco.com",
-          "errorInvalid": "Incorrect login ID or password. Your login ID was emailed to you (e.g. cpcac00126@cyberpolco.com) — use \"Forgot password?\" or contact your instructor for help.",
-          "errorFormat": "Enter your login ID in the form cpcac00126@cyberpolco.com — not your Student ID or personal email."
+          "placeholder": "cpcacxxxxx@cyberpolco.com",
+          "errorInvalid": "Incorrect login ID or password. Your login ID was emailed to you (e.g. cpcacxxxxx@cyberpolco.com) — use \"Forgot password?\" or contact your instructor for help.",
+          "errorFormat": "Enter your login ID in the form cpcacxxxxx@cyberpolco.com — not your Student ID or personal email."
         }
       },
       "forgotPassword": "Forgot password?",
