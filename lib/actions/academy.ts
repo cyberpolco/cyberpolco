@@ -38,6 +38,7 @@ import { parseUsdToCents } from "@/lib/content/money";
 import { progressPercent } from "@/lib/academy/progress";
 import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
 import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
+import { getPortalI18n } from "@/lib/i18n/portal";
 import { lessonAvailability } from "@/lib/academy/availability";
 import {
   isQuizAvailable,
@@ -479,14 +480,15 @@ export async function initiateAcademyDepositAction(
   if (!course || !courseHasFee(course)) redirect(`/admin/academy/my-courses/${enrollment.id}`);
   if (enrollment.feePaid) redirect(`/admin/academy/my-courses/${enrollment.id}`);
 
+  const { t } = await getPortalI18n();
   const learningMode = field(formData, "learningMode") as LearningMode;
   const feeCents =
     learningMode === "self_paced" || learningMode === "classroom" ? learningModeFeeCents(course, learningMode) : null;
-  if (!feeCents) return { ok: false, message: "Choose one of this course's pricing options." };
+  if (!feeCents) return { ok: false, message: t.payment.errors.chooseOption };
 
   const phoneNumber = field(formData, "phoneNumber").trim();
   if (!PHONE_REGEX.test(phoneNumber)) {
-    return { ok: false, message: "Enter a valid phone number with country code, e.g. +243991234567." };
+    return { ok: false, message: t.payment.errors.invalidPhone };
   }
 
   let prediction;
@@ -494,10 +496,10 @@ export async function initiateAcademyDepositAction(
     prediction = await predictProvider(phoneNumber);
   } catch (err) {
     console.error("PawaPay predict-provider failed:", err);
-    return { ok: false, message: "Couldn't verify that phone number. Double-check it and try again." };
+    return { ok: false, message: t.payment.errors.verifyFailed };
   }
   if (prediction.country !== "COD") {
-    return { ok: false, message: "Mobile money payment is currently only available for Congolese (+243) numbers." };
+    return { ok: false, message: t.payment.errors.codOnly };
   }
 
   // The chosen mode is recorded on the enrollment (not the transaction), so
@@ -505,7 +507,7 @@ export async function initiateAcademyDepositAction(
   // otherwise that deposit would unlock the course under the wrong mode.
   const history = await getPawaPayTransactionsForReference("academy_fee", enrollment.id);
   if (history.some((t) => IN_PROGRESS_STATUSES.has(t.status))) {
-    return { ok: false, message: "A payment for this course is already awaiting approval on your phone." };
+    return { ok: false, message: t.payment.errors.alreadyPending };
   }
   await setEnrollmentLearningMode(enrollment.id, learningMode);
 
@@ -541,14 +543,14 @@ export async function initiateAcademyDepositAction(
   } catch (err) {
     await markPawaPayTransactionStatus(depositId, "FAILED", {});
     console.error("PawaPay initiate deposit failed:", err);
-    return { ok: false, message: "Couldn't reach the mobile money provider. Please try again in a moment." };
+    return { ok: false, message: t.payment.errors.unreachable };
   }
 
   if (result.status === "REJECTED") {
     await markPawaPayTransactionStatus(depositId, "REJECTED", result.failureReason ?? {});
     return {
       ok: false,
-      message: result.failureReason?.failureMessage || "Your mobile money provider rejected this payment request.",
+      message: result.failureReason?.failureMessage || t.payment.errors.rejected,
     };
   }
 

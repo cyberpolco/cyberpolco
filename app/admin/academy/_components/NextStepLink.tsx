@@ -2,7 +2,16 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { NextStep } from "@/lib/academy/sequence";
 
-export default function NextStepLink({ step, enrollmentId }: { step: NextStep; enrollmentId: string }) {
+// label: the step's text in the learner's language (lib/academy/step-label.ts).
+export default function NextStepLink({
+  step,
+  enrollmentId,
+  label,
+}: {
+  step: NextStep;
+  enrollmentId: string;
+  label?: string;
+}) {
   if (step.type === "none") return null;
 
   const href =
@@ -15,7 +24,7 @@ export default function NextStepLink({ step, enrollmentId }: { step: NextStep; e
       href={href}
       className="mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue/90 sm:inline-flex sm:w-auto"
     >
-      {step.label} <ArrowRight size={14} />
+      {label ?? step.label} <ArrowRight size={14} />
     </Link>
   );
 }

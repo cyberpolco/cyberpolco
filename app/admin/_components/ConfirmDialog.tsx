@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { useHasMounted } from "@/components/ui/useHasMounted";
+import { usePortalI18n } from "./PortalI18n";
 
 export default function ConfirmDialog({
   title,
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   children?: React.ReactNode;
 }) {
   const mounted = useHasMounted();
+  const { t } = usePortalI18n();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -59,7 +61,7 @@ export default function ConfirmDialog({
             disabled={pending}
             className="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-brand-dark disabled:opacity-50 dark:border-white/15 dark:text-white"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="button"

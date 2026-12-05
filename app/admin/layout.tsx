@@ -41,6 +41,9 @@ import StudentBottomNav from "@/app/admin/academy/_components/learner/StudentBot
 import ReferFriendCard from "@/app/admin/academy/_components/learner/ReferFriendCard";
 import { getReferralSummary, type ReferralSummary } from "@/lib/db/referrals";
 import { BASE_URL } from "@/lib/seo";
+import { getPortalI18n } from "@/lib/i18n/portal";
+import { PortalI18nProvider } from "@/app/admin/_components/PortalI18n";
+import LanguageToggle from "@/app/admin/_components/LanguageToggle";
 import { ToastProvider } from "@/components/ui/toast";
 import { APP_VERSION } from "@/lib/version";
 import "../globals.css";
@@ -202,6 +205,15 @@ async function getRoleBadge(
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   const showChrome = Boolean(session) && !session?.mustChangePassword;
+  const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
+  const { locale, t } = await getPortalI18n();
+  // Learner menu labels follow their chosen language.
+  const LEARNER_LABELS: Record<string, string> = {
+    "/admin/dashboard": t.nav.dashboard,
+    "/admin/academy/my-courses": t.nav.myCourses,
+    "/admin/academy/progress": t.nav.progressReport,
+    "/admin/academy/profile": t.nav.myInformation,
+  };
   const visibleNavItems = session
     ? navItems.filter(
         (item) =>
@@ -235,10 +247,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
   const navItemsWithBadges = visibleNavItems.map((item) => {
     const count = BADGE_COUNTS_BY_HREF[item.href];
-    return { ...item, badge: count > 0 ? count : undefined };
+    const label = isStudent ? (LEARNER_LABELS[item.href] ?? item.label) : item.label;
+    return { ...item, label, badge: count > 0 ? count : undefined };
   });
 
-  const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
   // Refer-a-friend card on every learner page. A failure here must never
   // take the learner's pages down, so it just hides the card.
   let referral: ReferralSummary | null = null;
@@ -255,8 +267,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isDark = cookieStore.get(THEME_COOKIE_NAME)?.value === "dark";
 
   return (
-    <html lang="en" className={isDark ? "dark" : undefined}>
+    <html lang={locale} className={isDark ? "dark" : undefined}>
       <body className="min-h-screen bg-brand-dark-2/5 font-sans text-brand-dark antialiased dark:bg-brand-dark dark:text-white">
+        <PortalI18nProvider locale={locale}>
         <ToastProvider>
           {showChrome ? (
             <NavProgressProvider>
@@ -271,6 +284,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   }))}
                   roleBadge={roleBadge}
                   isDark={isDark}
+                  showLanguage={isStudent}
                 />
                 <aside className="hidden w-60 flex-col border-r border-black/5 bg-white p-5 dark:border-white/10 dark:bg-brand-dark-2 md:flex">
                   <div className="mb-8 font-display text-lg font-bold text-brand-dark dark:text-white">
@@ -296,6 +310,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                       );
                     })}
                   </nav>
+                  {isStudent && <LanguageToggle className="mb-3 px-1" />}
                   <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
                   <ThemeToggle initialTheme={isDark ? "dark" : "light"} />
                   <form action={logoutAction}>
@@ -306,7 +321,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   {children}
                   {referral && (
                     <ReferFriendCard
-                      link={`${BASE_URL}/fr/academy/register?ref=${referral.code}`}
+                      link={`${BASE_URL}/${locale}/academy/register?ref=${referral.code}`}
                       friendsJoined={referral.friendsJoined}
                       rewardReady={referral.rewardReady}
                       rewardInUse={referral.rewardInUse}
@@ -316,10 +331,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 {isStudent && (
                   <StudentBottomNav
                     tabs={[
-                      { href: "/admin/dashboard", label: "Home", icon: <Home size={20} /> },
-                      { href: "/admin/academy/my-courses", label: "Courses", icon: <BookOpen size={20} /> },
-                      { href: "/admin/academy/progress", label: "Progress", icon: <TrendingUp size={20} /> },
-                      { href: "/admin/academy/profile", label: "Profile", icon: <UserCircle size={20} /> },
+                      { href: "/admin/dashboard", label: t.nav.home, icon: <Home size={20} /> },
+                      { href: "/admin/academy/my-courses", label: t.nav.courses, icon: <BookOpen size={20} /> },
+                      { href: "/admin/academy/progress", label: t.nav.progress, icon: <TrendingUp size={20} /> },
+                      { href: "/admin/academy/profile", label: t.nav.profile, icon: <UserCircle size={20} /> },
                     ]}
                   />
                 )}
@@ -329,6 +344,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             children
           )}
         </ToastProvider>
+        </PortalI18nProvider>
       </body>
     </html>
   );

@@ -3,8 +3,9 @@ import { Lock, FileQuestion, CircleCheckBig, Hourglass, ChevronRight } from "luc
 import { isQuizAvailable } from "@/lib/academy/quiz";
 import type { Quiz, QuizSubmission } from "@/lib/db/academy";
 import { formatDateTime } from "@/lib/utils/date-format";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
-export default function QuizStatusCard({
+export default async function QuizStatusCard({
   label,
   quiz,
   submission,
@@ -16,6 +17,7 @@ export default function QuizStatusCard({
   href: string;
 }) {
   if (!quiz) return null;
+  const { t } = await getPortalI18n();
 
   const available = isQuizAvailable(quiz, new Date());
   const pendingReview = submission?.gradingStatus === "pending_review";
@@ -37,14 +39,14 @@ export default function QuizStatusCard({
         ? "bg-brand-red/10 text-brand-red"
         : "bg-black/5 text-brand-gray dark:bg-white/10 dark:text-white/50";
   const status = pendingReview
-    ? "Submitted · waiting for your instructor's review"
+    ? t.quiz.pendingReview
     : submission
-      ? `Completed · score ${submission.scorePercent}%`
+      ? t.quiz.completedScore(submission.scorePercent)
       : available
-        ? "Open now · one attempt"
+        ? t.quiz.openNow
         : quiz.availableAt
-          ? `Opens ${formatDateTime(quiz.availableAt)}`
-          : "Not scheduled yet";
+          ? t.common.opens(formatDateTime(quiz.availableAt))
+          : t.quiz.notScheduled;
 
   const body = (
     <>
@@ -67,7 +69,7 @@ export default function QuizStatusCard({
       <Link href={href} className={`${base} transition-shadow hover:shadow-md active:bg-black/[0.02]`}>
         {body}
         {available && !submission ? (
-          <span className="shrink-0 rounded-full bg-brand-red px-4 py-2 text-xs font-semibold text-white">Start</span>
+          <span className="shrink-0 rounded-full bg-brand-red px-4 py-2 text-xs font-semibold text-white">{t.quiz.start}</span>
         ) : (
           <ChevronRight size={18} className="shrink-0 text-brand-gray/50" />
         )}

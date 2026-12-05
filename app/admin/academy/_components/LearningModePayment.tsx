@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoneyButton";
-import {
-  LEARNING_MODE_LABELS,
-  CLASSROOM_TIMETABLE_NOTE,
-  REFERRAL_PAY_PERCENT,
-  referralDiscountedCents,
-} from "@/lib/academy/pricing";
+import { REFERRAL_PAY_PERCENT, referralDiscountedCents } from "@/lib/academy/pricing";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import { formatUsdCents } from "@/lib/content/money";
 import type { LearningMode } from "@/lib/db/academy";
 
@@ -40,6 +36,7 @@ export default function LearningModePayment({
   // REFERRAL_PAY_PERCENT of the price (applied again server-side).
   referralDiscount?: boolean;
 }) {
+  const { t } = usePortalI18n();
   const charge = (cents: number) => (referralDiscount ? referralDiscountedCents(cents) : cents);
   const [mode, setMode] = useState<LearningMode>(
     options.find((o) => o.mode === initialMode)?.mode ?? options[0].mode
@@ -50,7 +47,7 @@ export default function LearningModePayment({
     <div className="w-full">
       {referralDiscount && (
         <p className="mb-3 rounded-xl bg-status-good/10 px-4 py-3 text-sm font-medium text-status-good">
-          Referral reward: you pay only {REFERRAL_PAY_PERCENT}% for this course.
+          {t.payment.referralReward(REFERRAL_PAY_PERCENT)}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -73,7 +70,7 @@ export default function LearningModePayment({
                 onChange={() => setMode(o.mode)}
                 className="accent-brand-blue"
               />
-              {LEARNING_MODE_LABELS[o.mode]}
+              {t.modes[o.mode]}
             </span>
             <span className="mt-1 flex items-baseline gap-2">
               <span className="text-lg font-bold text-brand-dark dark:text-white">{formatUsdCents(charge(o.feeCents))}</span>
@@ -82,7 +79,7 @@ export default function LearningModePayment({
               )}
             </span>
             {o.mode === "classroom" && (
-              <span className="mt-1 text-xs text-brand-gray dark:text-white/60">{CLASSROOM_TIMETABLE_NOTE}</span>
+              <span className="mt-1 text-xs text-brand-gray dark:text-white/60">{t.modes.timetableNote}</span>
             )}
           </label>
         ))}

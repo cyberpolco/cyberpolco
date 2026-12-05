@@ -8,7 +8,8 @@ import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { getAvailableReferralReward } from "@/lib/db/referrals";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
-import { courseHasFee, offeredLearningModes, LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
+import { courseHasFee, offeredLearningModes } from "@/lib/academy/pricing";
+import { getPortalI18n } from "@/lib/i18n/portal";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import { initiateAcademyDepositAction, refreshAcademyDepositStatusAction } from "@/lib/actions/academy";
 import PaymentHistoryList from "@/app/admin/_components/PaymentHistoryList";
@@ -35,6 +36,7 @@ export default async function CourseDetailPage({
   ]);
   if (!course) notFound();
 
+  const { locale, t } = await getPortalI18n();
   const submissionByQuizId = new Map(submissions.map((s) => [s.quizId, s]));
   const percent = progressPercent(enrollment, course);
   const hasFee = courseHasFee(course);
@@ -56,28 +58,25 @@ export default async function CourseDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <BackLink href="/admin/academy/my-courses" label="My Courses" />
+      <BackLink href="/admin/academy/my-courses" label={t.courses.title} />
 
       <section className="mt-4 overflow-hidden rounded-3xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
-        <CourseCover seed={enrollment.courseId} title={course.en.title} className="h-20 sm:h-28" />
+        <CourseCover seed={enrollment.courseId} title={course[locale].title} className="h-20 sm:h-28" />
         <div className="p-5 sm:p-6">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
               <h1 className="text-xl font-bold leading-snug text-brand-dark dark:text-white sm:text-2xl">
-                {course.en.title}
+                {course[locale].title}
               </h1>
               <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-                {course.modules.length} modules · {enrollment.completedLessonIds.length}/{totalLessons(course)} lessons
-                done
-                {hasFee && enrollment.feePaid && enrollment.learningMode && (
-                  <> · {LEARNING_MODE_LABELS[enrollment.learningMode]}</>
-                )}
+                {t.course.summary(course.modules.length, enrollment.completedLessonIds.length, totalLessons(course))}
+                {hasFee && enrollment.feePaid && enrollment.learningMode && <> · {t.modes[enrollment.learningMode]}</>}
               </p>
             </div>
             <ProgressRing percent={percent} size={60} />
           </div>
-          {course.en.description && (
-            <p className="mt-3 text-sm leading-relaxed text-brand-gray dark:text-white/70">{course.en.description}</p>
+          {course[locale].description && (
+            <p className="mt-3 text-sm leading-relaxed text-brand-gray dark:text-white/70">{course[locale].description}</p>
           )}
 
           {resume && (
@@ -87,7 +86,7 @@ export default async function CourseDetailPage({
             >
               <PlayCircle size={24} className="shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{resume.started ? "Continue learning" : "Start course"}</span>
+                <span className="block text-sm font-semibold">{resume.started ? t.course.continueLearning : t.course.startCourse}</span>
                 <span className="block truncate text-xs text-white/80">{resume.lessonTitle}</span>
               </span>
               <ChevronRight size={18} />
@@ -97,7 +96,7 @@ export default async function CourseDetailPage({
           {enrollment.certificateIssued && enrollment.certificateFileUrl && (
             <div className="mt-5 rounded-2xl bg-status-good/10 p-4">
               <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-status-good">
-                <Award size={16} /> You earned your certificate
+                <Award size={16} /> {t.course.certificateEarned}
               </p>
               <LessonMaterialViewer materialUrl={enrollment.certificateFileUrl} materialFileName="Certificate.pdf" />
             </div>
@@ -108,10 +107,10 @@ export default async function CourseDetailPage({
       {locked && (
         <section className="mt-5 rounded-3xl border border-brand-yellow/30 bg-brand-yellow/10 p-5">
           <p className="mb-1 flex items-center gap-2 font-semibold text-brand-dark dark:text-white">
-            <Lock size={16} className="text-brand-yellow" /> Unlock this course
+            <Lock size={16} className="text-brand-yellow" /> {t.course.unlockTitle}
           </p>
           <p className="mb-4 text-sm text-brand-gray dark:text-white/70">
-            Choose how you&apos;d like to learn, then pay the one-time fee with mobile money.
+            {t.course.unlockBody}
           </p>
           <LearningModePayment
             enrollmentId={enrollment.id}
@@ -127,7 +126,7 @@ export default async function CourseDetailPage({
         </section>
       )}
 
-      <h2 className="mt-8 text-lg font-bold text-brand-dark dark:text-white">Course content</h2>
+      <h2 className="mt-8 text-lg font-bold text-brand-dark dark:text-white">{t.course.content}</h2>
       <ol className="mt-3 space-y-3">
         {course.modules.map((m, i) => {
           const total = m.lessons.length;
@@ -156,7 +155,7 @@ export default async function CourseDetailPage({
                     />
                   </span>
                   <span className="text-xs tabular-nums text-brand-gray dark:text-white/60">
-                    {done}/{total} lessons{m.test ? " · test" : ""}
+                    {t.course.moduleProgress(done, total, !!m.test)}
                   </span>
                 </span>
               </span>
@@ -182,14 +181,14 @@ export default async function CourseDetailPage({
         })}
         {course.modules.length === 0 && (
           <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
-            This course has no modules yet.
+            {t.course.noModules}
           </li>
         )}
       </ol>
 
       {!locked && (
         <QuizStatusCard
-          label="Final Exam"
+          label={t.course.finalExam}
           quiz={course.finalExam}
           submission={course.finalExam ? submissionByQuizId.get(course.finalExam.id) : undefined}
           href={course.finalExam ? `/admin/academy/my-courses/${enrollment.id}/quiz/${course.finalExam.id}` : ""}
@@ -200,7 +199,7 @@ export default async function CourseDetailPage({
         <details className="group mt-8 rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold text-brand-dark dark:text-white">
             <Receipt size={16} className="text-brand-blue" />
-            Payments &amp; receipts
+            {t.course.paymentsReceipts}
             <ChevronRight size={16} className="ml-auto transition-transform group-open:rotate-90" />
           </summary>
           <div className="px-4 pb-4">

@@ -1,15 +1,17 @@
 "use client";
 
 import AdminNavLink from "@/app/admin/_components/AdminNavLink";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 
 type Tab = { href: string; label: string; icon: React.ReactNode };
 
 // Thumb-reachable tab bar for learners on phones. The hamburger menu stays
 // for theme/logout; this covers the four places a learner actually goes.
 export default function StudentBottomNav({ tabs }: { tabs: Tab[] }) {
+  const { t } = usePortalI18n();
   return (
     <nav
-      aria-label="Learner navigation"
+      aria-label={t.nav.navigation}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-white/10 dark:bg-brand-dark-2/95 md:hidden"
     >
       <ul className="grid grid-cols-4">

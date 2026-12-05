@@ -14,7 +14,9 @@ export default function LocaleSwitcher() {
       {routing.locales.map((loc) => (
         <button
           key={loc}
-          onClick={() => router.replace(pathname, { locale: loc })}
+          // Keep the query string (e.g. a refer-a-friend ?ref= code on the
+          // registration page) when switching language.
+          onClick={() => router.replace(`${pathname}${window.location.search}`, { locale: loc })}
           aria-current={loc === locale}
           className={`rounded-full px-2.5 py-1 uppercase tracking-wide transition-colors ${
             loc === locale

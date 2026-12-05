@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Gift, Copy, Check, Share2 } from "lucide-react";
 import { REFERRAL_PAY_PERCENT } from "@/lib/academy/pricing";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 
 // Shown at the bottom of every learner page (app/admin/layout.tsx). The
 // friend registers through `link`; once their account is created the
@@ -20,7 +21,8 @@ export default function ReferFriendCard({
   rewardInUse: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const message = `Join me at Cyber PolCo Academy! Register here: ${link}`;
+  const { t } = usePortalI18n();
+  const message = t.referral.message(link);
 
   async function copy() {
     try {
@@ -55,18 +57,18 @@ export default function ReferFriendCard({
         </span>
         <div className="min-w-0">
           <h2 id="refer-friend-title" className="font-bold text-brand-dark dark:text-white">
-            Refer a friend, pay {REFERRAL_PAY_PERCENT}% for your next course
+            {t.referral.title(REFERRAL_PAY_PERCENT)}
           </h2>
           <p className="mt-1 text-sm text-brand-gray dark:text-white/70">
             {rewardReady
-              ? `Your reward is ready: your next course payment by mobile money costs only ${REFERRAL_PAY_PERCENT}%.`
+              ? t.referral.ready(REFERRAL_PAY_PERCENT)
               : rewardInUse
-                ? "Your reward is being used on a payment that's in progress."
-                : `Share your link. As soon as a friend registers with it, your next course costs ${REFERRAL_PAY_PERCENT}% of the price.`}
+                ? t.referral.inUse
+                : t.referral.invite(REFERRAL_PAY_PERCENT)}
           </p>
           {friendsJoined > 0 && (
             <p className="mt-1 text-xs font-medium text-brand-gray dark:text-white/60">
-              {friendsJoined} friend{friendsJoined === 1 ? "" : "s"} joined with your link
+              {t.referral.friendsJoined(friendsJoined)}
             </p>
           )}
         </div>
@@ -82,7 +84,7 @@ export default function ReferFriendCard({
           className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-dark px-3 text-xs font-semibold text-white dark:bg-white dark:text-brand-dark"
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t.referral.copied : t.referral.copy}
         </button>
       </div>
 
@@ -100,7 +102,7 @@ export default function ReferFriendCard({
           onClick={share}
           className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold text-brand-dark dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
         >
-          <Share2 size={16} /> Share
+          <Share2 size={16} /> {t.referral.share}
         </button>
       </div>
     </section>

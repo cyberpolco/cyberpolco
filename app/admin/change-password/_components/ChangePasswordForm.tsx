@@ -1,34 +1,38 @@
 import PasswordField from "@/app/admin/_components/PasswordField";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { changePasswordAction } from "@/lib/actions/auth";
+import type { PortalMessages } from "@/lib/i18n/portal-messages";
 
-export default function ChangePasswordForm({ error }: { error?: string }) {
+export default function ChangePasswordForm({ error, t }: { error?: string; t: PortalMessages["auth"] }) {
+  const toggle = { showLabel: t.showPassword, hideLabel: t.hidePassword };
   return (
     <form action={changePasswordAction} className="space-y-4">
       <PasswordField
         name="currentPassword"
-        label="Current (temporary) password"
+        label={t.currentPassword}
         autoComplete="current-password"
+        {...toggle}
       />
-      <PasswordField name="newPassword" label="New password" autoComplete="new-password" />
+      <PasswordField name="newPassword" label={t.newPassword} autoComplete="new-password" {...toggle} />
       <PasswordField
         name="confirmPassword"
-        label="Confirm new password"
+        label={t.confirmPassword}
         autoComplete="new-password"
+        {...toggle}
       />
 
       {error === "current" && (
-        <p className="text-sm text-brand-red">Current password is incorrect.</p>
+        <p className="text-sm text-brand-red">{t.errorCurrent}</p>
       )}
       {error === "length" && (
-        <p className="text-sm text-brand-red">New password must be at least 10 characters.</p>
+        <p className="text-sm text-brand-red">{t.errorLength}</p>
       )}
       {error === "mismatch" && (
-        <p className="text-sm text-brand-red">New password and confirmation don&apos;t match.</p>
+        <p className="text-sm text-brand-red">{t.errorMismatch}</p>
       )}
 
-      <SubmitButton pendingLabel="Changing password..." className="w-full">
-        Change password
+      <SubmitButton pendingLabel={t.changing} className="w-full">
+        {t.change}
       </SubmitButton>
     </form>
   );

@@ -6,31 +6,33 @@ import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 // The learner's home: a greeting, one big "pick up where you left off"
 // card, quick stats and their courses. Paying, enrolling and lessons live on
 // the My Courses pages.
-export default function AcademyViewerDashboard({
+export default async function AcademyViewerDashboard({
   enrollments,
   courses,
 }: {
   enrollments: AcademyEnrollment[];
   courses: AcademyCourse[];
 }) {
+  const { locale, t } = await getPortalI18n();
   const firstName = enrollments[0]?.studentName.split(/\s+/)[0];
 
   if (enrollments.length === 0) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Welcome</h1>
+        <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.home.welcome}</h1>
         <div className="mt-6 rounded-3xl border border-dashed border-black/15 p-8 text-center dark:border-white/15">
           <Compass className="mx-auto text-brand-blue" size={32} />
-          <p className="mt-3 font-semibold text-brand-dark dark:text-white">You&apos;re not enrolled in any courses yet</p>
+          <p className="mt-3 font-semibold text-brand-dark dark:text-white">{t.home.noCourses}</p>
           <Link
             href="/admin/academy/my-courses"
             className="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand-blue px-6 text-sm font-semibold text-white"
           >
-            Browse courses
+            {t.home.browseCourses}
           </Link>
         </div>
       </div>
@@ -62,7 +64,7 @@ export default function AcademyViewerDashboard({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="text-sm text-brand-gray dark:text-white/60">Welcome back</p>
+      <p className="text-sm text-brand-gray dark:text-white/60">{t.home.welcomeBack}</p>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white sm:text-3xl">{firstName}</h1>
 
       {featured?.resume && (
@@ -71,9 +73,9 @@ export default function AcademyViewerDashboard({
           className="group mt-6 block overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-[#4b55b8] p-5 text-white shadow-lg shadow-brand-blue/20 transition-transform active:scale-[0.99] sm:p-6"
         >
           <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
-            {featured.resume.started ? "Continue learning" : "Start learning"}
+            {featured.resume.started ? t.home.continueLearning : t.home.startLearning}
           </p>
-          <p className="mt-1 text-lg font-bold leading-snug">{featured.course?.en.title}</p>
+          <p className="mt-1 text-lg font-bold leading-snug">{featured.course?.[locale].title}</p>
           <p className="mt-0.5 line-clamp-1 text-sm text-white/80">
             {featured.resume.moduleTitle} · {featured.resume.lessonTitle}
           </p>
@@ -84,21 +86,21 @@ export default function AcademyViewerDashboard({
             <span className="text-sm font-semibold tabular-nums">{featured.percent}%</span>
           </div>
           <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-brand-blue">
-            <PlayCircle size={18} /> {featured.resume.started ? "Resume lesson" : "Start first lesson"}
+            <PlayCircle size={18} /> {featured.resume.started ? t.home.resumeLesson : t.home.startFirstLesson}
           </span>
         </Link>
       )}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <Stat icon={<GraduationCap size={18} />} value={enrollments.length} label="Courses" />
-        <Stat icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label="Avg. progress" />
-        <Stat icon={<Award size={18} />} value={certificatesEarned} label="Certificates" />
+        <Stat icon={<GraduationCap size={18} />} value={enrollments.length} label={t.home.statCourses} />
+        <Stat icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label={t.home.statAverage} />
+        <Stat icon={<Award size={18} />} value={certificatesEarned} label={t.home.statCertificates} />
       </div>
 
       <div className="mt-8 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-brand-dark dark:text-white">Your courses</h2>
+        <h2 className="text-lg font-bold text-brand-dark dark:text-white">{t.home.yourCourses}</h2>
         <Link href="/admin/academy/my-courses" className="text-sm font-semibold text-brand-blue">
-          See all
+          {t.home.seeAll}
         </Link>
       </div>
       <ul className="mt-3 space-y-3">
@@ -110,28 +112,28 @@ export default function AcademyViewerDashboard({
             >
               <CourseCover
                 seed={enrollment.courseId}
-                title={course?.en.title ?? ""}
+                title={course?.[locale].title ?? ""}
                 className="h-14 w-14 shrink-0 rounded-xl"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-brand-dark dark:text-white">
-                  {course?.en.title ?? "Unknown course"}
+                  {course?.[locale].title ?? "—"}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-brand-gray dark:text-white/60">
                   {locked ? (
                     <>
-                      <Lock size={11} className="text-brand-yellow" /> Payment needed to start
+                      <Lock size={11} className="text-brand-yellow" /> {t.home.paymentNeeded}
                     </>
                   ) : enrollment.certificateIssued ? (
                     <>
-                      <Award size={11} className="text-status-good" /> Certificate earned
+                      <Award size={11} className="text-status-good" /> {t.home.certificateEarned}
                     </>
                   ) : percent === 100 ? (
-                    "All lessons done"
+                    t.home.allDone
                   ) : percent > 0 ? (
-                    "In progress"
+                    t.home.inProgress
                   ) : (
-                    "Not started"
+                    t.common.notStarted
                   )}
                 </p>
               </div>

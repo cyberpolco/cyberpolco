@@ -11,6 +11,8 @@ import LessonMaterialViewer from "@/app/admin/academy/_components/LessonMaterial
 import { courseHasFee } from "@/lib/academy/pricing";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { lessonPath } from "@/lib/academy/resume";
+import { stepLabel } from "@/lib/academy/step-label";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 export default async function LessonDetailPage({
   params,
@@ -38,6 +40,7 @@ export default async function LessonDetailPage({
   // links to lessons that are available.
   if (!lessonAvailability(enrollment, lesson, new Date()).available) redirect(modulePathFor(enrollment.id, moduleId));
 
+  const { t } = await getPortalI18n();
   const isDone = enrollment.completedLessonIds.includes(lesson.id);
   const modulePath = modulePathFor(enrollment.id, moduleId);
   const thisPath = lessonPath(enrollment.id, moduleId, lesson.id);
@@ -55,14 +58,14 @@ export default async function LessonDetailPage({
       <div className="flex items-center gap-3">
         <Link
           href={modulePath}
-          aria-label={`Back to ${courseModule.title}`}
+          aria-label={t.lesson.backTo(courseModule.title)}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/10 text-brand-dark hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
         >
           <X size={18} />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-brand-gray dark:text-white/60">{courseModule.title}</p>
-          <div className="mt-1 flex gap-1" aria-label={`Lesson ${lessonIndex + 1} of ${courseModule.lessons.length}`}>
+          <div className="mt-1 flex gap-1" aria-label={t.lesson.lessonOf(lessonIndex + 1, courseModule.lessons.length)}>
             {courseModule.lessons.map((l, i) => (
               <span
                 key={l.id}
@@ -85,7 +88,7 @@ export default async function LessonDetailPage({
       <h1 className="mt-6 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{lesson.title}</h1>
       {isDone && (
         <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-status-good/15 px-3 py-1 text-xs font-semibold text-status-good">
-          <CircleCheckBig size={13} /> Completed
+          <CircleCheckBig size={13} /> {t.lesson.completed}
         </p>
       )}
       {lesson.description && (
@@ -104,7 +107,7 @@ export default async function LessonDetailPage({
           {prev ? (
             <Link
               href={lessonPath(enrollment.id, prev.moduleId, prev.lessonId)}
-              aria-label="Previous lesson"
+              aria-label={t.lesson.previous}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 text-brand-dark hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
             >
               <ChevronLeft size={20} />
@@ -122,8 +125,8 @@ export default async function LessonDetailPage({
                 <input type="hidden" name="redirectTo" value={thisPath} />
                 <button
                   type="submit"
-                  aria-label="Mark as not completed"
-                  title="Mark as not completed"
+                  aria-label={t.lesson.markIncomplete}
+                  title={t.lesson.markIncomplete}
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 text-brand-gray hover:bg-black/5 dark:border-white/15 dark:text-white/60 dark:hover:bg-white/10"
                 >
                   <RotateCcw size={16} />
@@ -133,7 +136,7 @@ export default async function LessonDetailPage({
                 href={nextHref}
                 className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white"
               >
-                <span className="truncate">{next.type === "none" ? "Back to course" : next.label}</span>
+                <span className="truncate">{next.type === "none" ? t.lesson.backToCourse : stepLabel(next, course, moduleId, t)}</span>
                 <ArrowRight size={16} className="shrink-0" />
               </Link>
             </>
@@ -143,8 +146,8 @@ export default async function LessonDetailPage({
               <input type="hidden" name="lessonId" value={lesson.id} />
               <input type="hidden" name="completed" value="true" />
               <input type="hidden" name="redirectTo" value={nextHref} />
-              <SubmitButton pendingLabel="Saving..." className="min-h-11 w-full bg-brand-blue! py-0!">
-                {next.type === "none" ? "Complete lesson" : "Complete & continue"}
+              <SubmitButton pendingLabel={t.common.saving} className="min-h-11 w-full bg-brand-blue! py-0!">
+                {next.type === "none" ? t.lesson.complete : t.lesson.completeAndContinue}
               </SubmitButton>
             </form>
           )}

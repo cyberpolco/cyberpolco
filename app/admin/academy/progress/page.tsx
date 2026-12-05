@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth/rbac";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId, getAcademyCourses } from "@/lib/db/academy";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 export default async function ProgressReportPage() {
   const session = await getSession();
@@ -16,6 +17,7 @@ export default async function ProgressReportPage() {
     getAcademyCourses(),
   ]);
   const courseById = new Map(courses.map((c) => [c.id, c]));
+  const { locale, t } = await getPortalI18n();
 
   const rows = enrollments.map((e) => {
     const course = courseById.get(e.courseId);
@@ -27,7 +29,7 @@ export default async function ProgressReportPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Progress</h1>
+      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.progress.title}</h1>
 
       {rows.length > 0 && (
         <div className="mt-5 flex items-center gap-5 rounded-3xl bg-gradient-to-br from-brand-blue to-[#4b55b8] p-5 text-white">
@@ -35,12 +37,12 @@ export default async function ProgressReportPage() {
             <ProgressRing percent={overall} size={72} stroke={7} />
           </div>
           <div>
-            <p className="text-sm text-white/80">Overall</p>
+            <p className="text-sm text-white/80">{t.progress.overall}</p>
             <p className="text-xl font-bold">
-              {lessonsDone} of {lessonsTotal} lessons
+              {t.progress.lessonsOf(lessonsDone, lessonsTotal)}
             </p>
             <p className="text-sm text-white/80">
-              across {rows.length} course{rows.length === 1 ? "" : "s"}
+              {t.progress.across(rows.length)}
             </p>
           </div>
         </div>
@@ -56,14 +58,14 @@ export default async function ProgressReportPage() {
               <ProgressRing percent={percent} size={52} stroke={5} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold leading-snug text-brand-dark dark:text-white">
-                  {course?.en.title ?? "Unknown course"}
+                  {course?.[locale].title ?? "—"}
                 </p>
                 <p className="mt-0.5 text-xs text-brand-gray dark:text-white/60">
-                  {e.completedLessonIds.length} of {total} lessons completed
+                  {t.progress.lessonsCompleted(e.completedLessonIds.length, total)}
                 </p>
                 {e.certificateIssued && (
                   <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-status-good/15 px-2.5 py-0.5 text-[11px] font-semibold text-status-good">
-                    <Award size={11} /> Certificate issued
+                    <Award size={11} /> {t.progress.certificateIssued}
                   </span>
                 )}
               </div>
@@ -73,7 +75,7 @@ export default async function ProgressReportPage() {
         ))}
         {rows.length === 0 && (
           <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
-            You&apos;re not enrolled in any courses yet.
+            {t.progress.notEnrolled}
           </li>
         )}
       </ul>

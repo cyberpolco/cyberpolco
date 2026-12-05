@@ -7,6 +7,8 @@ import AdminNavLink from "./AdminNavLink";
 import LogoutButton from "./LogoutButton";
 import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/version";
+import LanguageToggle from "./LanguageToggle";
+import { usePortalI18n } from "./PortalI18n";
 
 type NavItem = { href: string; label: string; icon: React.ReactNode; badge?: number };
 
@@ -14,12 +16,15 @@ export default function MobileNav({
   navItems,
   roleBadge,
   isDark,
+  showLanguage = false,
 }: {
   navItems: NavItem[];
   roleBadge: string;
   isDark: boolean;
+  showLanguage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = usePortalI18n();
 
   return (
     <div className="md:hidden">
@@ -30,7 +35,7 @@ export default function MobileNav({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Open menu"
+          aria-label={t.chrome.openMenu}
           className="rounded-lg p-2 text-brand-dark hover:bg-brand-blue/10 dark:text-white"
         >
           <Menu size={22} />
@@ -48,7 +53,7 @@ export default function MobileNav({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close menu"
+                aria-label={t.chrome.closeMenu}
                 className="rounded-lg p-2 text-brand-dark hover:bg-brand-red/10 dark:text-white"
               >
                 <X size={20} />
@@ -72,6 +77,7 @@ export default function MobileNav({
                 </AdminNavLink>
               ))}
             </nav>
+            {showLanguage && <LanguageToggle className="mb-3 px-1" />}
             <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
             <ThemeToggle initialTheme={isDark ? "dark" : "light"} />
             <form action={logoutAction}>

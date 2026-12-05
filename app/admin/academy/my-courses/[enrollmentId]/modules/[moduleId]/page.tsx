@@ -9,6 +9,7 @@ import QuizStatusCard from "@/app/admin/academy/_components/QuizStatusCard";
 import { courseHasFee } from "@/lib/academy/pricing";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { formatDateTime } from "@/lib/utils/date-format";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 export default async function ModuleDetailPage({
   params,
@@ -33,6 +34,7 @@ export default async function ModuleDetailPage({
   const courseModule = course.modules[moduleIndex];
   if (!courseModule) notFound();
 
+  const { locale, t } = await getPortalI18n();
   const completed = new Set(enrollment.completedLessonIds);
   const now = new Date();
   const total = courseModule.lessons.length;
@@ -44,10 +46,10 @@ export default async function ModuleDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <BackLink href={`/admin/academy/my-courses/${enrollment.id}`} label={course.en.title} />
+      <BackLink href={`/admin/academy/my-courses/${enrollment.id}`} label={course[locale].title} />
 
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-brand-blue">
-        Module {moduleIndex + 1} of {course.modules.length}
+        {t.module.moduleOf(moduleIndex + 1, course.modules.length)}
       </p>
       <h1 className="mt-1 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{courseModule.title}</h1>
       <div className="mt-3 flex items-center gap-3">
@@ -79,7 +81,7 @@ export default async function ModuleDetailPage({
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium leading-snug">{l.title}</span>
                   <span className="mt-0.5 block text-xs">
-                    {availability.opensAt ? `Opens ${formatDateTime(availability.opensAt)}` : "Not available yet"}
+                    {availability.opensAt ? t.common.opens(formatDateTime(availability.opensAt)) : t.common.notAvailableYet}
                   </span>
                 </span>
               </li>
@@ -108,16 +110,16 @@ export default async function ModuleDetailPage({
                   <span className="block font-medium leading-snug text-brand-dark dark:text-white">{l.title}</span>
                   <span className="mt-0.5 flex items-center gap-1 text-xs text-brand-gray dark:text-white/60">
                     {isDone ? (
-                      "Completed"
+                      t.module.completed
                     ) : isNext ? (
-                      <span className="font-semibold text-brand-blue">Up next</span>
+                      <span className="font-semibold text-brand-blue">{t.module.upNext}</span>
                     ) : (
-                      "Not started"
+                      t.module.notStarted
                     )}
                     {l.materialUrl && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <FileText size={11} /> Material
+                        <FileText size={11} /> {t.module.material}
                       </>
                     )}
                   </span>
@@ -129,13 +131,13 @@ export default async function ModuleDetailPage({
         })}
         {courseModule.lessons.length === 0 && (
           <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
-            This module has no lessons yet.
+            {t.module.noLessons}
           </li>
         )}
       </ol>
 
       <QuizStatusCard
-        label="Module test"
+        label={t.module.test}
         quiz={courseModule.test}
         submission={courseModule.test ? submissions.find((s) => s.quizId === courseModule.test?.id) : undefined}
         href={courseModule.test ? `/admin/academy/my-courses/${enrollment.id}/quiz/${courseModule.test.id}` : ""}

@@ -58,6 +58,16 @@ const RELEASED_STATUSES = ["FAILED", "REJECTED"];
 
 type ReferralRow = typeof academyReferrals.$inferSelect;
 
+/**
+ * Whether an earned, unredeemed reward can be used by a new payment: it isn't
+ * held by any payment, or the payment holding it failed (FAILED/REJECTED) —
+ * a failed payment never uses the discount up. One still in progress keeps
+ * it held; a COMPLETED one redeems it (redeemReferralRewardForDeposit).
+ */
+export function isRewardAvailable(r: { reservedPawapayId: string | null; reservedStatus: string | null }): boolean {
+  return !r.reservedPawapayId || (r.reservedStatus !== null && RELEASED_STATUSES.includes(r.reservedStatus));
+}
+
 async function unusedRewards(studentId: string): Promise<(ReferralRow & { reservedStatus: string | null })[]> {
   const rows = await db
     .select({ referral: academyReferrals, reservedStatus: pawapayTransactions.status })
@@ -78,9 +88,7 @@ async function unusedRewards(studentId: string): Promise<(ReferralRow & { reserv
  * redeemed, and not held by a payment that's still in flight.
  */
 export async function getAvailableReferralReward(studentId: string): Promise<ReferralRow | undefined> {
-  return (await unusedRewards(studentId)).find(
-    (r) => !r.reservedPawapayId || (r.reservedStatus !== null && RELEASED_STATUSES.includes(r.reservedStatus))
-  );
+  return (await unusedRewards(studentId)).find(isRewardAvailable);
 }
 
 /** Holds the discount for this deposit; it's redeemed when the deposit completes. */
@@ -134,8 +142,6 @@ export async function getReferralSummary(studentId: string): Promise<ReferralSum
       .where(eq(academyReferrals.referrerStudentId, studentId)),
     unusedRewards(studentId),
   ]);
-  const available = unused.some(
-    (r) => !r.reservedPawapayId || (r.reservedStatus !== null && RELEASED_STATUSES.includes(r.reservedStatus))
-  );
+  const available = unused.some(isRewardAvailable);
   return { code, friendsJoined: count, rewardReady: available, rewardInUse: unused.length > 0 && !available };
 }

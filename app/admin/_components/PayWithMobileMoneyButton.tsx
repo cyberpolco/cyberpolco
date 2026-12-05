@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import ConfirmDialog from "./ConfirmDialog";
+import { usePortalI18n } from "./PortalI18n";
 
 // Deposits that haven't reached a final state yet — see lib/pawapay/client.ts.
 const IN_FLIGHT_STATUSES = new Set(["PENDING", "ACCEPTED", "PROCESSING", "IN_RECONCILIATION"]);
@@ -58,6 +59,7 @@ export default function PayWithMobileMoneyButton({
   const [isPending, startTransition] = useTransition();
   const { push } = useToast();
   const router = useRouter();
+  const { t } = usePortalI18n();
 
   const showPending = !!pendingDeposit && IN_FLIGHT_STATUSES.has(pendingDeposit.status);
 
@@ -72,13 +74,13 @@ export default function PayWithMobileMoneyButton({
       if (status === "COMPLETED" || status === "FAILED") {
         clearInterval(interval);
         router.refresh();
-        push(status === "COMPLETED" ? "Payment confirmed!" : "Payment failed — you can try again.", {
+        push(status === "COMPLETED" ? t.payment.confirmed : t.payment.failed, {
           variant: status === "COMPLETED" ? "success" : "error",
         });
       }
     }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [showPending, pendingDeposit, refreshAction, router, push]);
+  }, [showPending, pendingDeposit, refreshAction, router, push, t]);
 
   function handleConfirm() {
     startTransition(async () => {
@@ -96,7 +98,7 @@ export default function PayWithMobileMoneyButton({
       }
       setOpen(false);
       router.refresh();
-      push("Payment request sent — check your phone to approve.", { variant: "success" });
+      push(t.payment.requestSent, { variant: "success" });
     });
   }
 
@@ -104,7 +106,7 @@ export default function PayWithMobileMoneyButton({
     return (
       <div className="mt-4 flex items-center justify-center gap-2 rounded-full border border-dashed border-black/15 px-4 py-2 text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
         <Loader2 size={14} className="animate-spin" />
-        Awaiting approval on your phone…
+        {t.payment.awaiting}
       </div>
     );
   }
@@ -112,19 +114,19 @@ export default function PayWithMobileMoneyButton({
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={triggerClassName}>
-        {`Pay ${priceLabel}`}
+        {t.payment.pay(priceLabel)}
       </button>
       {open && (
         <ConfirmDialog
-          title="Confirm mobile money payment"
-          body={`We'll send a payment request for ${priceLabel} to this number.`}
-          confirmLabel="Send request"
+          title={t.payment.confirmTitle}
+          body={t.payment.confirmBody(priceLabel)}
+          confirmLabel={t.payment.sendRequest}
           pending={isPending}
           onConfirm={handleConfirm}
           onCancel={() => setOpen(false)}
         >
           <label className="mt-4 block text-sm">
-            <span className="text-brand-gray dark:text-white/60">Mobile money number</span>
+            <span className="text-brand-gray dark:text-white/60">{t.payment.numberLabel}</span>
             <input
               type="tel"
               value={phone}
@@ -135,7 +137,7 @@ export default function PayWithMobileMoneyButton({
               className="mt-1 w-full rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm text-brand-dark disabled:opacity-50 dark:border-white/15 dark:text-white"
             />
             <span className="mt-1 block text-xs text-brand-gray dark:text-white/50">
-              Country code and number with no spaces, e.g. +243828117710
+              {t.payment.numberHint}
             </span>
           </label>
         </ConfirmDialog>

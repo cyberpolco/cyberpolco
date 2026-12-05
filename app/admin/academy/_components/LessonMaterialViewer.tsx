@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileDown, FileText } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 
 function isPdf(fileName: string | null): boolean {
   return (fileName ?? "").toLowerCase().endsWith(".pdf");
@@ -32,6 +33,7 @@ async function downloadFile(url: string, fileName: string) {
 // slide deck. The worker is bundled locally (rather than pulled from a CDN)
 // so it loads from our own origin and needs no CSP changes.
 function PdfPager({ url, label }: { url: string; label: string }) {
+  const { t } = usePortalI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const docRef = useRef<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
@@ -96,7 +98,7 @@ function PdfPager({ url, label }: { url: string; label: string }) {
   if (failed) {
     return (
       <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-        Couldn&apos;t load this PDF for preview — download to view.
+        {t.material.pdfFailed}
       </p>
     );
   }
@@ -113,19 +115,19 @@ function PdfPager({ url, label }: { url: string; label: string }) {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
             className="disabled:opacity-40"
-            aria-label="Previous page"
+            aria-label={t.material.previousPage}
           >
             <ChevronLeft size={16} />
           </button>
           <span>
-            Page {page} of {numPages}
+            {t.material.pageOf(page, numPages)}
           </span>
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(numPages, p + 1))}
             disabled={page >= numPages}
             className="disabled:opacity-40"
-            aria-label="Next page"
+            aria-label={t.material.nextPage}
           >
             <ChevronRight size={16} />
           </button>
@@ -154,12 +156,13 @@ export default function LessonMaterialViewer({
   materialUrl: string;
   materialFileName: string | null;
 }) {
+  const { t } = usePortalI18n();
   const [open, setOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const pdf = isPdf(materialFileName);
   const pptx = isPptx(materialFileName);
   const previewable = pdf || pptx;
-  const label = materialFileName ?? "Material";
+  const label = materialFileName ?? t.material.fallbackLabel;
 
   async function handleDownload() {
     setDownloading(true);
@@ -179,7 +182,7 @@ export default function LessonMaterialViewer({
             onClick={() => setOpen((o) => !o)}
             className="inline-flex items-center gap-1 hover:underline"
           >
-            <FileText size={12} /> {open ? "Hide" : "View"} {label}
+            <FileText size={12} /> {open ? t.material.hide : t.material.view} {label}
           </button>
         )}
         <button
@@ -188,7 +191,7 @@ export default function LessonMaterialViewer({
           disabled={downloading}
           className="inline-flex items-center gap-1 hover:underline disabled:opacity-60"
         >
-          <FileDown size={12} /> {downloading ? "Downloading..." : "Download"}
+          <FileDown size={12} /> {downloading ? t.material.downloading : t.material.download}
         </button>
       </div>
 

@@ -4,7 +4,9 @@ import { Lock, Award, PlayCircle, ArrowRight, BookOpen, Layers } from "lucide-re
 import { getSession } from "@/lib/auth/rbac";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId, getAcademyCourses } from "@/lib/db/academy";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
-import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
+import { courseHasFee, offeredLearningModes } from "@/lib/academy/pricing";
+import { formatUsdCents } from "@/lib/content/money";
+import { getPortalI18n } from "@/lib/i18n/portal";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import { selfEnrollAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -21,6 +23,7 @@ export default async function MyCoursesPage() {
     getAcademyCourses(),
   ]);
 
+  const { locale, t } = await getPortalI18n();
   const now = new Date();
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const enrolledCourseIds = new Set(enrollments.map((e) => e.courseId));
@@ -28,11 +31,9 @@ export default async function MyCoursesPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Courses</h1>
+      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.courses.title}</h1>
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
-        {enrollments.length === 0
-          ? "Pick a course below to get started."
-          : `${enrollments.length} course${enrollments.length === 1 ? "" : "s"} in progress`}
+        {enrollments.length === 0 ? t.courses.pickToStart : t.courses.count(enrollments.length)}
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -49,16 +50,16 @@ export default async function MyCoursesPage() {
               className="flex flex-col overflow-hidden rounded-3xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
             >
               <Link href={coursePath} className="block">
-                <CourseCover seed={enrollment.courseId} title={course?.en.title ?? ""} className="h-24">
+                <CourseCover seed={enrollment.courseId} title={course?.[locale].title ?? ""} className="h-24">
                   <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
                     {locked && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
-                        <Lock size={11} className="text-brand-yellow" /> Payment needed
+                        <Lock size={11} className="text-brand-yellow" /> {t.courses.paymentNeeded}
                       </span>
                     )}
                     {enrollment.certificateIssued && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
-                        <Award size={11} className="text-status-good" /> Certificate
+                        <Award size={11} className="text-status-good" /> {t.courses.certificate}
                       </span>
                     )}
                   </div>
@@ -69,14 +70,14 @@ export default async function MyCoursesPage() {
                 <div className="flex items-start gap-3">
                   <Link href={coursePath} className="min-w-0 flex-1">
                     <h2 className="font-semibold leading-snug text-brand-dark dark:text-white">
-                      {course?.en.title ?? "Unknown course"}
+                      {course?.[locale].title ?? "—"}
                     </h2>
                     <p className="mt-1 flex items-center gap-3 text-xs text-brand-gray dark:text-white/60">
                       <span className="inline-flex items-center gap-1">
-                        <Layers size={12} /> {course?.modules.length ?? 0} modules
+                        <Layers size={12} /> {t.courses.modules(course?.modules.length ?? 0)}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <BookOpen size={12} /> {enrollment.completedLessonIds.length}/{totalLessons(course)} lessons
+                        <BookOpen size={12} /> {t.courses.lessonsDone(enrollment.completedLessonIds.length, totalLessons(course))}
                       </span>
                     </p>
                   </Link>
@@ -89,21 +90,21 @@ export default async function MyCoursesPage() {
                       href={coursePath}
                       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-yellow px-5 text-sm font-semibold text-white"
                     >
-                      Pay to unlock <ArrowRight size={16} />
+                      {t.courses.payToUnlock} <ArrowRight size={16} />
                     </Link>
                   ) : resume ? (
                     <Link
                       href={lessonPath(enrollment.id, resume.moduleId, resume.lessonId)}
                       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white"
                     >
-                      <PlayCircle size={18} /> {resume.started ? "Continue" : "Start course"}
+                      <PlayCircle size={18} /> {resume.started ? t.courses.continue : t.courses.startCourse}
                     </Link>
                   ) : (
                     <Link
                       href={coursePath}
                       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-black/10 px-5 text-sm font-semibold text-brand-dark dark:border-white/15 dark:text-white"
                     >
-                      View course <ArrowRight size={16} />
+                      {t.courses.viewCourse} <ArrowRight size={16} />
                     </Link>
                   )}
                 </div>
@@ -113,36 +114,40 @@ export default async function MyCoursesPage() {
         })}
         {enrollments.length === 0 && (
           <p className="rounded-3xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60 sm:col-span-2">
-            You&apos;re not enrolled in any courses yet.
+            {t.courses.notEnrolled}
           </p>
         )}
       </div>
 
       {availableCourses.length > 0 && (
         <>
-          <h2 className="mt-10 text-lg font-bold text-brand-dark dark:text-white">Explore more courses</h2>
+          <h2 className="mt-10 text-lg font-bold text-brand-dark dark:text-white">{t.courses.explore}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {availableCourses.map((course) => (
               <div
                 key={course.id}
                 className="flex gap-4 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2"
               >
-                <CourseCover seed={course.id} title={course.en.title} className="h-16 w-16 shrink-0 rounded-xl" />
+                <CourseCover seed={course.id} title={course[locale].title} className="h-16 w-16 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold leading-snug text-brand-dark dark:text-white">{course.en.title}</h3>
-                  {course.en.description && (
+                  <h3 className="font-semibold leading-snug text-brand-dark dark:text-white">{course[locale].title}</h3>
+                  {course[locale].description && (
                     <p className="mt-1 line-clamp-2 text-sm text-brand-gray dark:text-white/60">
-                      {course.en.description}
+                      {course[locale].description}
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-brand-gray dark:text-white/60">
-                      {formatCoursePricing(course)}
+                      {courseHasFee(course)
+                        ? offeredLearningModes(course)
+                            .map(({ mode, feeCents }) => `${t.modes.short[mode]} ${formatUsdCents(feeCents)}`)
+                            .join(" · ")
+                        : t.common.free}
                     </span>
                     <form action={selfEnrollAction}>
                       <input type="hidden" name="courseId" value={course.id} />
-                      <SubmitButton variant="subtle" pendingLabel="Enrolling...">
-                        Enroll
+                      <SubmitButton variant="subtle" pendingLabel={t.courses.enrolling}>
+                        {t.courses.enroll}
                       </SubmitButton>
                     </form>
                   </div>
