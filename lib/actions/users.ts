@@ -16,6 +16,11 @@ import {
   type ViewerType,
 } from "@/lib/db/users";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
+import { isLoginId } from "@/lib/content/login-id-format";
+import { nextLoginId } from "@/lib/db/login-ids";
+import { getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
+import { sendLearnerAccountEmail } from "@/lib/academy/registration";
+import { assignStudentLoginId } from "@/lib/academy/login-migration";
 
 const MIN_PASSWORD_LENGTH = 10;
 const VIEWER_TYPES: ViewerType[] = ["starlink_client", "academy_student"];
@@ -49,21 +54,25 @@ export async function createUserAction(formData: FormData) {
     redirect("/admin/users/new?error=length");
   }
 
-  const existing = await getUserByEmail(email);
-  if (existing) {
-    redirect("/admin/users/new?error=duplicate");
-  }
-
   const viewerLink = parseViewerLink(formData, role);
   if (!viewerLink) {
     redirect("/admin/users/new?error=viewer-link");
+  }
+  const isStudent = viewerLink.viewerType === "academy_student";
+
+  // Students never get a hand-typed login: they're given the next
+  // cpcac…@cyberpolco.com ID, the only thing the login page accepts from them.
+  const loginEmail = isStudent ? await nextLoginId("ac") : email;
+  const existing = await getUserByEmail(loginEmail);
+  if (existing) {
+    redirect("/admin/users/new?error=duplicate");
   }
 
   const passwordHash = await bcrypt.hash(tempPassword, 10);
 
   const user: User = {
     id: crypto.randomUUID(),
-    email,
+    email: loginEmail,
     passwordHash,
     role,
     name: String(formData.get("name") || "").trim() || null,
@@ -78,8 +87,43 @@ export async function createUserAction(formData: FormData) {
   };
 
   await saveUser(user);
+
+  // Same first email a self-registered learner gets (login ID, temporary
+  // password, proof-of-registration PDF), sent to their personal email.
+  // There's no registration-fee receipt on this path, so the PDF is the
+  // proof alone. The account exists either way; a failed email is logged.
+  if (isStudent && viewerLink.linkedId) {
+    try {
+      await sendStaffCreatedStudentEmail(viewerLink.linkedId, loginEmail, tempPassword);
+    } catch (err) {
+      console.error(`Failed to email login details for student user ${user.id}:`, err);
+    }
+  }
+
   revalidatePath("/admin/users");
   redirect("/admin/users");
+}
+
+async function sendStaffCreatedStudentEmail(enrollmentId: string, loginId: string, tempPassword: string) {
+  const enrollment = await getAcademyEnrollmentById(enrollmentId);
+  if (!enrollment) return;
+  const courses = await getEnrollmentsByStudentId(enrollment.studentId);
+  const [firstName] = enrollment.studentName.split(" ");
+  await sendLearnerAccountEmail(
+    {
+      locale: "fr",
+      firstName: firstName || enrollment.studentName,
+      fullName: enrollment.studentName,
+      email: enrollment.email,
+      phone: enrollment.phone,
+      studentId: enrollment.studentId,
+      courseIds: courses.map((e) => e.courseId),
+      registeredAt: new Date(enrollment.createdAt),
+    },
+    loginId,
+    tempPassword,
+    undefined
+  );
 }
 
 export async function updateUserAction(formData: FormData) {
@@ -102,14 +146,25 @@ export async function updateUserAction(formData: FormData) {
     }
   }
 
-  const duplicate = await getUserByEmail(email);
-  if (duplicate && duplicate.id !== id) {
-    redirect(`/admin/users/${id}/edit?error=duplicate`);
-  }
-
   const viewerLink = parseViewerLink(formData, role);
   if (!viewerLink) {
     redirect(`/admin/users/${id}/edit?error=viewer-link`);
+  }
+
+  // A student's login is their cpcac ID, so the email field is ignored for
+  // them. One without such an ID yet is migrated (and emailed it) first,
+  // exactly as "Assign login IDs" on the Applications page would.
+  let loginEmail = email;
+  if (viewerLink.viewerType === "academy_student") {
+    loginEmail = isLoginId("ac", existingUser.email)
+      ? existingUser.email
+      : (await assignStudentLoginId({ ...existingUser, viewerType: "academy_student", linkedId: viewerLink.linkedId }))
+          .loginId;
+  }
+
+  const duplicate = await getUserByEmail(loginEmail);
+  if (duplicate && duplicate.id !== id) {
+    redirect(`/admin/users/${id}/edit?error=duplicate`);
   }
 
   let passwordHash = existingUser.passwordHash;
@@ -142,7 +197,7 @@ export async function updateUserAction(formData: FormData) {
 
   const user: User = {
     ...existingUser,
-    email,
+    email: loginEmail,
     role,
     name: String(formData.get("name") || "").trim() || null,
     passwordHash,

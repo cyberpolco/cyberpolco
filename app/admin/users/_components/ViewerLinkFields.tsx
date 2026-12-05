@@ -102,6 +102,13 @@ export default function ViewerLinkFields({
               />
             )}
           </div>
+          {viewerType === "academy_student" && (
+            <p className="text-xs text-brand-gray dark:text-white/60">
+              Students sign in with a login ID in the form cpcac00126@cyberpolco.com, assigned automatically — the
+              Email field above is ignored for them. A new student is emailed their login ID, temporary password and
+              proof of registration (PDF) at their personal email.
+            </p>
+          )}
         </>
       )}
     </>

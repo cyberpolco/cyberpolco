@@ -82,7 +82,7 @@ describe("applyDepositOutcome", () => {
   it("activates the application and generates a receipt on a COMPLETED academy_registration deposit", async () => {
     const tx = makeTransaction({ referenceType: "academy_registration", referenceId: "app-1", amount: "5.00" });
     await applyDepositOutcome(tx, "COMPLETED");
-    expect(activateAcademyApplicationFromPayment).toHaveBeenCalledWith("app-1");
+    expect(activateAcademyApplicationFromPayment).toHaveBeenCalledWith("app-1", tx);
     expect(generateReceiptForDeposit).toHaveBeenCalledWith(tx);
   });
 

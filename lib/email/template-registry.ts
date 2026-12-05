@@ -5,6 +5,7 @@ export type TemplateKey =
   | "starlink_help_notify_technician"
   | "payment_receipt"
   | "academy_account_ready"
+  | "academy_login_migrated"
   | "password_reset";
 
 type LocalizedTemplateContent = { subject: string; body: string };
@@ -24,6 +25,7 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_help_notify_technician",
   "payment_receipt",
   "academy_account_ready",
+  "academy_login_migrated",
   "password_reset",
 ];
 
@@ -120,7 +122,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
   payment_receipt: {
     label: "Payment receipt",
     description:
-      "Sent to the payer with their PDF receipt attached the moment a mobile money payment completes (Starlink or Academy). Sent in English.",
+      "Sent to the payer with their PDF receipt attached the moment a mobile money payment completes (Starlink or Academy course fees). A registration-fee receipt goes inside the \"Academy account ready\" email instead. Sent in English.",
     variables: ["payerName", "receiptNumber", "productLabel", "amount"],
     defaultFr: {
       subject: "Votre reçu {{receiptNumber}}",
@@ -140,7 +142,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
   academy_account_ready: {
     label: "Academy account ready — login details",
     description:
-      "Sent to a learner the moment their registration is paid (or approved by a super admin), with their login ID and temporary password. Sent in the language they registered in.",
+      "Sent to a learner the moment their registration is paid (or approved by a super admin), with their login ID and temporary password, and one PDF attached: their proof of registration followed by the registration-fee receipt. Sent in the language they registered in.",
     variables: ["name", "loginId", "tempPassword", "loginUrl"],
     defaultFr: {
       subject: "Votre compte Cyber PolCo Academy est prêt",
@@ -152,6 +154,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         </ul>
         <p>Connectez-vous ici : <a href="{{loginUrl}}">{{loginUrl}}</a>. Vous devrez choisir un nouveau mot de passe lors de votre première connexion.</p>
         <p>Vos cours sélectionnés vous attendent dans « Mes cours ».</p>
+        <p>Votre attestation d'inscription et le reçu de vos frais d'inscription sont joints à cet e-mail (PDF).</p>
         <p>— L'équipe Cyber PolCo</p>`,
     },
     defaultEn: {
@@ -164,6 +167,31 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         </ul>
         <p>Log in here: <a href="{{loginUrl}}">{{loginUrl}}</a>. You'll be asked to choose a new password the first time you log in.</p>
         <p>The courses you picked are waiting for you under "My courses".</p>
+        <p>Your proof of registration and the receipt for your registration fee are attached to this email (PDF).</p>
+        <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  academy_login_migrated: {
+    label: "Academy — new login ID for an existing student",
+    description:
+      "Sent to an existing student's personal email when they're given a cpcac…@cyberpolco.com login ID (the only login students can use). Their password doesn't change. Sent in French.",
+    variables: ["name", "loginId", "loginUrl"],
+    defaultFr: {
+      subject: "Votre nouvel identifiant Cyber PolCo Academy",
+      body: `<h2>Bonjour {{name}},</h2>
+        <p>Pour vous connecter à Cyber PolCo Academy, vous utiliserez désormais ce nouvel identifiant :</p>
+        <p><strong>{{loginId}}</strong></p>
+        <p>Votre mot de passe ne change pas. Votre matricule et votre adresse e-mail personnelle ne permettent plus de vous connecter.</p>
+        <p>Connectez-vous ici : <a href="{{loginUrl}}">{{loginUrl}}</a> (onglet « Étudiant »). Mot de passe oublié ? Utilisez le lien « Mot de passe oublié ? » sur la page de connexion.</p>
+        <p>— L'équipe Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Your new Cyber PolCo Academy login ID",
+      body: `<h2>Hello {{name}},</h2>
+        <p>From now on, you sign in to Cyber PolCo Academy with this new login ID:</p>
+        <p><strong>{{loginId}}</strong></p>
+        <p>Your password stays the same. Your Student ID and personal email can no longer be used to sign in.</p>
+        <p>Log in here: <a href="{{loginUrl}}">{{loginUrl}}</a> ("Student" tab). Forgot your password? Use "Forgot password?" on the login page.</p>
         <p>— The Cyber PolCo team</p>`,
     },
   },

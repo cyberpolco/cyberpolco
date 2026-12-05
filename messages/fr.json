@@ -143,9 +143,10 @@
         },
         "student": {
           "subtitle": "Connectez-vous pour accéder à vos cours de l'Académie.",
-          "identifierLabel": "E-mail ou ID",
-          "errorInvalid": "E-mail/ID ou mot de passe incorrect. Merci de contacter votre formateur.",
-          "errorFormat": "Saisissez une adresse e-mail valide ou un ID étudiant (ex. CPC26J18M003)."
+          "identifierLabel": "Identifiant de connexion",
+          "placeholder": "cpcac00126@cyberpolco.com",
+          "errorInvalid": "Identifiant ou mot de passe incorrect. Votre identifiant vous a été envoyé par e-mail (ex. cpcac00126@cyberpolco.com) — utilisez « Mot de passe oublié ? » ou contactez votre formateur.",
+          "errorFormat": "Saisissez votre identifiant au format cpcac00126@cyberpolco.com — pas votre matricule ni votre e-mail personnel."
         }
       },
       "forgotPassword": "Mot de passe oublié ?",

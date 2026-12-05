@@ -143,9 +143,10 @@
         },
         "student": {
           "subtitle": "Sign in to access your Academy courses.",
-          "identifierLabel": "Email or ID",
-          "errorInvalid": "Incorrect email/ID or password. Please contact your instructor for help.",
-          "errorFormat": "Enter a valid email address or Student ID (e.g. CPC26J18M003)."
+          "identifierLabel": "Login ID",
+          "placeholder": "cpcac00126@cyberpolco.com",
+          "errorInvalid": "Incorrect login ID or password. Your login ID was emailed to you (e.g. cpcac00126@cyberpolco.com) — use \"Forgot password?\" or contact your instructor for help.",
+          "errorFormat": "Enter your login ID in the form cpcac00126@cyberpolco.com — not your Student ID or personal email."
         }
       },
       "forgotPassword": "Forgot password?",

@@ -7,6 +7,7 @@ import { getAcademyApplicationById, setAcademyApplicationStatus } from "@/lib/db
 import { getSettings, saveSettings } from "@/lib/db/settings";
 import { parseUsdToCents } from "@/lib/content/money";
 import { approveAcademyApplicationManually, resendAcademyCredentials } from "@/lib/academy/registration";
+import { migrateStudentLoginIds } from "@/lib/academy/login-migration";
 
 const PAGE = "/admin/academy/applications";
 
@@ -56,4 +57,15 @@ export async function updateAcademyRegistrationFeeAction(formData: FormData) {
   revalidatePath(PAGE);
   revalidatePath("/[locale]/academy/register", "page");
   redirect(`${PAGE}?fee=1`);
+}
+
+// One-off (but safe to repeat: only students still without a cpcac ID are
+// touched) — gives every existing student their login ID and emails it.
+export async function migrateStudentLoginIdsAction() {
+  await requireRole(["super_admin"]);
+  const { migrated, notEmailed } = await migrateStudentLoginIds();
+  revalidatePath(PAGE);
+  revalidatePath("/admin/users");
+  const failed = notEmailed.length ? `&notEmailed=${encodeURIComponent(notEmailed.join(","))}` : "";
+  redirect(`${PAGE}?migrated=${migrated}${failed}`);
 }

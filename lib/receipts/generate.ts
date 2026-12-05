@@ -1,15 +1,22 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 import { put } from "@vercel/blob";
 import { getStarlinkClientBySiteId } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
-import { getAcademyApplicationById } from "@/lib/db/academy-applications";
+import { getAcademyApplicationById, type AcademyApplication } from "@/lib/db/academy-applications";
 import { LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
 import { STARLINK_OPTION_LABELS } from "@/lib/content/starlink-options";
-import { createReceipt, getReceiptByPawapayTransactionId, nextReceiptNumber } from "@/lib/db/receipts";
+import {
+  createReceipt,
+  getReceiptByPawapayTransactionId,
+  getReceiptsForReference,
+  nextReceiptNumber,
+  type Receipt,
+} from "@/lib/db/receipts";
+import { getPawaPayTransactionsForReference } from "@/lib/db/payments";
 import { sendEmail } from "@/lib/email";
 import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
-import { RECEIPT_LOGO_PNG_BASE64 } from "./logo";
+import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "./pdf-kit";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 
 type Payer = { name: string; email: string; phone: string };
@@ -56,30 +63,9 @@ const RESOLVERS: Record<NonNullable<DepositTransaction["referenceType"]>, (id: s
   academy_registration: resolveAcademyRegistrationContext,
 };
 
-const COMPANY = {
-  name: "Cyber PolCo",
-  addressLines: [
-    "17 Av/Belgique, C/Diulu",
-    "Mbujimayi, K-OR",
-    "Congo - Kinshasa",
-    "Tax ID: A2527465G",
-    "ID NAT 09-F4300-N69044N: RCCM",
-    "CD/MJM/RCCM/25-A-00430",
-  ],
-  emails: "info@cyberpolco.com / support@cyberpolco.com / sales@cyberpolco.com",
-  phone: "+243 82 811 77 10 / +264 81 23 14 352",
-  website: "www.cyberpolco.com",
-};
-
 const NOTE =
   "Thank you for choosing Cyber PolCo. We sincerely appreciate your trust and confidence in our services/products. " +
   "Your support is invaluable to us, and it is always a pleasure to serve clients like you.";
-
-const INK = rgb(0.1, 0.1, 0.12);
-const MUTED = rgb(0.45, 0.45, 0.48);
-const RULE = rgb(0.88, 0.88, 0.9);
-const NAVY = rgb(0.21, 0.23, 0.31);
-const GREEN = rgb(0.13, 0.55, 0.3);
 
 function formatMoney(amount: string, currency: string): string {
   return `${currency} ${Number(amount).toFixed(2)}`;
@@ -94,6 +80,11 @@ function formatReceiptDate(date: Date): string {
   }).format(date);
 }
 
+// What a receipt needs to know about the payment itself. pawapayId is null
+// for a payment recorded by staff (e.g. a registration approved after a
+// cash payment), which has no PawaPay transaction behind it.
+export type ReceiptPayment = { pawapayId: string | null; amount: string; currency: string };
+
 // One-page A4 receipt modelled on the company's Invoicely invoice layout,
 // adapted for a payment that has already gone through: balance is always
 // zero and the PawaPay transaction ID stands in for payment instructions.
@@ -101,7 +92,7 @@ function formatReceiptDate(date: Date): string {
 // isolation, unlike the resolve/generate functions around it.
 export async function buildReceiptPdf(input: {
   receiptNumber: string;
-  transaction: DepositTransaction;
+  transaction: ReceiptPayment;
   payer: Payer;
   productLabel: string;
   paidAt: Date;
@@ -110,67 +101,17 @@ export async function buildReceiptPdf(input: {
   const doc = await PDFDocument.create();
   doc.setTitle(`Receipt ${receiptNumber}`);
   doc.setAuthor(COMPANY.name);
-  const page = doc.addPage([595.28, 841.89]);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(RECEIPT_LOGO_PNG_BASE64, "base64"));
+  const { font, bold, logo, page, text, rule, wrap, footer } = await addBrandedPage(doc);
 
-  const left = 40;
-  const right = 555;
+  const left = PAGE_LEFT;
+  const right = PAGE_RIGHT;
   const amount = formatMoney(transaction.amount, transaction.currency);
-
-  // Standard fonts only cover WinAnsi; swap anything else (e.g. a name typed
-  // in a non-Latin script) for "?" rather than letting drawText throw.
-  const safe = (f: PDFFont, s: string) =>
-    Array.from(s)
-      .map((ch) => {
-        try {
-          f.encodeText(ch);
-          return ch;
-        } catch {
-          return "?";
-        }
-      })
-      .join("");
-
-  const text = (
-    s: string,
-    x: number,
-    y: number,
-    opts: { size?: number; f?: PDFFont; color?: RGB; align?: "left" | "right" | "center"; width?: number } = {}
-  ) => {
-    const f = opts.f ?? font;
-    const size = opts.size ?? 8.5;
-    const str = safe(f, s);
-    const w = f.widthOfTextAtSize(str, size);
-    const dx = opts.align === "right" ? -w : opts.align === "center" ? ((opts.width ?? 0) - w) / 2 : 0;
-    page.drawText(str, { x: x + dx, y, size, font: f, color: opts.color ?? INK });
-  };
-
-  const rule = (p: PDFPage, y: number, x1 = left, x2 = right, thickness = 0.75) =>
-    p.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness, color: RULE });
-
-  const wrap = (s: string, f: PDFFont, size: number, maxWidth: number): string[] => {
-    const lines: string[] = [];
-    let line = "";
-    for (const word of safe(f, s).split(" ")) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (line && f.widthOfTextAtSize(candidate, size) > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = candidate;
-      }
-    }
-    if (line) lines.push(line);
-    return lines;
-  };
 
   // Title + PAID badge + logo
   text("Receipt", left, 770, { size: 24, f: bold });
   const badgeX = left + bold.widthOfTextAtSize("Receipt", 24) + 12;
   page.drawRectangle({ x: badgeX, y: 771, width: 44, height: 18, color: GREEN });
-  text("PAID", badgeX, 776, { size: 9, f: bold, color: rgb(1, 1, 1), align: "center", width: 44 });
+  text("PAID", badgeX, 776, { size: 9, f: bold, color: WHITE, align: "center", width: 44 });
   page.drawImage(logo, { x: right - 78, y: 718, width: 78, height: 78 });
 
   // From block (left) and receipt details (middle column)
@@ -187,7 +128,7 @@ export async function buildReceiptPdf(input: {
   for (const [label, value] of [
     ["Receipt No.", receiptNumber],
     ["Date", formatReceiptDate(paidAt)],
-    ["Transaction ID", transaction.pawapayId],
+    transaction.pawapayId ? ["Transaction ID", transaction.pawapayId] : ["Payment", "Recorded by Cyber PolCo staff"],
   ]) {
     text(label, midX, my, { f: bold });
     text(value, midX, my - 11);
@@ -212,7 +153,7 @@ export async function buildReceiptPdf(input: {
   text("Rate", rateX, y, { f: bold, align: "right" });
   text("Amount", right, y, { f: bold, align: "right" });
   y -= 7;
-  rule(page, y, left, right, 1.5);
+  rule(y, left, right, 1.5);
 
   y -= 18;
   const descLines = wrap(productLabel, font, 8.5, qtyX - left - 50);
@@ -221,7 +162,7 @@ export async function buildReceiptPdf(input: {
   text(Number(transaction.amount).toFixed(2), rateX, y, { align: "right" });
   text(amount, right, y, { align: "right" });
   y -= 11 * (descLines.length - 1) + 15;
-  rule(page, y);
+  rule(y);
 
   // Totals
   const totalsX = 300;
@@ -230,7 +171,7 @@ export async function buildReceiptPdf(input: {
     text(label, totalsX, y, { f: isBold ? bold : font });
     text(value, right, y, { f: isBold ? bold : font, align: "right" });
     y -= 10;
-    rule(page, y, totalsX - 4);
+    rule(y, totalsX - 4);
   };
   totalRow("Sub Total", Number(transaction.amount).toFixed(2));
   totalRow("Total", amount, true);
@@ -241,7 +182,7 @@ export async function buildReceiptPdf(input: {
   const boxW = right - (totalsX - 4);
   page.drawRectangle({ x: totalsX - 4, y: y - 54, width: boxW, height: 54, borderColor: NAVY, borderWidth: 1.25 });
   page.drawRectangle({ x: totalsX - 4, y: y - 27, width: boxW, height: 27, color: NAVY });
-  text("Balance", totalsX - 4, y - 17, { color: rgb(1, 1, 1), align: "center", width: boxW });
+  text("Balance", totalsX - 4, y - 17, { color: WHITE, align: "center", width: boxW });
   text(formatMoney("0", transaction.currency), right - 9, y - 44, { f: bold, align: "right" });
   y -= 80;
 
@@ -253,34 +194,28 @@ export async function buildReceiptPdf(input: {
     y -= 11;
   }
 
-  // Footer
-  rule(page, 110, left, right, 1.25);
-  text(COMPANY.name, left, 92);
-  text("Email: ", left, 81, { f: bold });
-  text(COMPANY.emails, left + bold.widthOfTextAtSize("Email: ", 8.5), 81);
-  text(COMPANY.phone, left, 70);
-  text(COMPANY.website, left, 59, { color: MUTED });
-
+  footer();
   return doc.save();
 }
 
-// Called from applyDepositOutcome (lib/pawapay/reconcile.ts) the moment a
-// deposit reaches COMPLETED, regardless of which path noticed first
-// (webhook, status-poll fallback, or a manual super_admin reconcile) — all
-// three are idempotent here via the pawapayTransactionId check below.
-export async function generateReceiptForDeposit(transaction: DepositTransaction): Promise<void> {
-  if (!transaction.referenceType || !transaction.referenceId) return;
-  if (await getReceiptByPawapayTransactionId(transaction.id)) return;
+export type IssuedReceipt = { receiptNumber: string; fileName: string; pdfBytes: Uint8Array };
 
-  const context = await RESOLVERS[transaction.referenceType](transaction.referenceId);
-  if (!context) return;
-
-  const receiptNumber = await nextReceiptNumber(transaction.referenceType);
-  const pdfBytes = await buildReceiptPdf({ receiptNumber, transaction, ...context, paidAt: new Date() });
+// Numbers, renders, uploads and records one receipt. Doesn't email it —
+// callers decide whether it goes out on its own or inside another email.
+async function storeReceipt(input: {
+  referenceType: NonNullable<DepositTransaction["referenceType"]>;
+  referenceId: string;
+  payment: ReceiptPayment & { transactionId: string | null };
+  context: ReceiptContext;
+  blobKey: string;
+}): Promise<IssuedReceipt> {
+  const { referenceType, referenceId, payment, context, blobKey } = input;
+  const receiptNumber = await nextReceiptNumber(referenceType);
+  const pdfBytes = await buildReceiptPdf({ receiptNumber, transaction: payment, ...context, paidAt: new Date() });
   const fileName = `${receiptNumber}.pdf`;
   // Server-side put(), not the client-upload route (app/api/blob-upload) —
   // this runs on the server with no user-uploaded bytes to authorize/relay.
-  const blob = await put(`receipts/${transaction.id}.pdf`, Buffer.from(pdfBytes), {
+  const blob = await put(`receipts/${blobKey}.pdf`, Buffer.from(pdfBytes), {
     access: "public",
     contentType: "application/pdf",
     addRandomSuffix: false,
@@ -288,15 +223,83 @@ export async function generateReceiptForDeposit(transaction: DepositTransaction)
 
   await createReceipt({
     receiptNumber,
-    referenceType: transaction.referenceType,
-    referenceId: transaction.referenceId,
-    pawapayTransactionId: transaction.id,
+    referenceType,
+    referenceId,
+    pawapayTransactionId: payment.transactionId,
     source: "auto_generated",
     fileUrl: blob.url,
     fileName,
-    amount: transaction.amount,
-    currency: transaction.currency,
+    amount: payment.amount,
+    currency: payment.currency,
     createdBy: null,
+  });
+  return { receiptNumber, fileName, pdfBytes };
+}
+
+async function loadStoredReceipt(receipt: Receipt): Promise<IssuedReceipt | undefined> {
+  if (receipt.source !== "auto_generated" || !receipt.receiptNumber) return undefined;
+  const res = await fetch(receipt.fileUrl);
+  if (!res.ok) return undefined;
+  return {
+    receiptNumber: receipt.receiptNumber,
+    fileName: receipt.fileName ?? `${receipt.receiptNumber}.pdf`,
+    pdfBytes: new Uint8Array(await res.arrayBuffer()),
+  };
+}
+
+// The registration-fee receipt that goes inside a learner's "account
+// ready" email (lib/academy/registration.ts), instead of in an email of its
+// own. Reuses the receipt if one was already issued — for this PawaPay
+// deposit, or for this application — so retries never mint a second number.
+// Without a deposit (a super admin approved an application paid in cash),
+// the fee on the application is what's receipted.
+export async function issueRegistrationReceipt(
+  application: AcademyApplication,
+  transaction: DepositTransaction | null
+): Promise<IssuedReceipt | undefined> {
+  // An application approved by hand may still have a completed deposit
+  // behind it (activation errored after payment) — receipt that, not cash.
+  transaction ??=
+    (await getPawaPayTransactionsForReference("academy_registration", application.id)).find(
+      (t) => t.status === "COMPLETED"
+    ) ?? null;
+  const existing = transaction
+    ? await getReceiptByPawapayTransactionId(transaction.id)
+    : (await getReceiptsForReference("academy_registration", application.id)).find((r) => r.source === "auto_generated");
+  if (existing) return loadStoredReceipt(existing);
+
+  const context = await resolveAcademyRegistrationContext(application.id);
+  if (!context) return undefined;
+  return storeReceipt({
+    referenceType: "academy_registration",
+    referenceId: application.id,
+    payment: transaction
+      ? { ...transaction, transactionId: transaction.id }
+      : { pawapayId: null, transactionId: null, amount: (application.feeCents / 100).toFixed(2), currency: "USD" },
+    context,
+    blobKey: transaction ? transaction.id : `registration-${application.id}`,
+  });
+}
+
+// Called from applyDepositOutcome (lib/pawapay/reconcile.ts) the moment a
+// deposit reaches COMPLETED, regardless of which path noticed first
+// (webhook, status-poll fallback, or a manual super_admin reconcile) — all
+// three are idempotent here via the pawapayTransactionId check below. For a
+// registration the receipt has normally already gone out with the login
+// details, so this only fires when activation didn't send them.
+export async function generateReceiptForDeposit(transaction: DepositTransaction): Promise<void> {
+  if (!transaction.referenceType || !transaction.referenceId) return;
+  if (await getReceiptByPawapayTransactionId(transaction.id)) return;
+
+  const context = await RESOLVERS[transaction.referenceType](transaction.referenceId);
+  if (!context) return;
+
+  const { receiptNumber, fileName, pdfBytes } = await storeReceipt({
+    referenceType: transaction.referenceType,
+    referenceId: transaction.referenceId,
+    payment: { ...transaction, transactionId: transaction.id },
+    context,
+    blobKey: transaction.id,
   });
 
   // The receipt is already saved and visible in the dashboards, so a failed

@@ -4,6 +4,7 @@ import { getEnrollmentByStudentId } from "@/lib/db/academy";
 import { getStarlinkClientByClientId } from "@/lib/db/starlink";
 import { isValidStudentId } from "@/lib/content/academy-options";
 import { isValidClientId } from "@/lib/content/starlink-options";
+import { isLoginId } from "@/lib/content/login-id-format";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,6 +31,14 @@ export async function findUserByIdentifier(identifier: string): Promise<User | u
   return undefined;
 }
 
+// Academy students sign in with their cpcac…@cyberpolco.com login ID and
+// nothing else — not their Student ID, not their personal email — whichever
+// tab of the login page they use.
+export function isAllowedIdentifierForUser(user: User, identifier: string): boolean {
+  if (user.viewerType !== "academy_student") return true;
+  return isLoginId("ac", identifier) && identifier.trim().toLowerCase() === user.email.toLowerCase();
+}
+
 export async function verifyUserCredentials(
   identifier: string,
   password: string
@@ -38,7 +47,7 @@ export async function verifyUserCredentials(
   if (!isValidLoginIdentifier(trimmed)) return null;
 
   const user = await findUserByIdentifier(trimmed);
-  if (!user) return null;
+  if (!user || !isAllowedIdentifierForUser(user, trimmed)) return null;
 
   const valid = await bcrypt.compare(password, user.passwordHash);
   return valid ? user : null;

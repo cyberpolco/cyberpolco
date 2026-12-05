@@ -2,10 +2,9 @@ import { sql } from "drizzle-orm";
 import { db } from "./client";
 import { loginIdCounters as loginIdCountersTable } from "./schema";
 
-// "ac" = Academy learner, "sl" = Starlink client.
-export type LoginIdKind = "ac" | "sl";
+import { LOGIN_ID_DOMAIN, type LoginIdKind } from "@/lib/content/login-id-format";
 
-export const LOGIN_ID_DOMAIN = "cyberpolco.com";
+export { LOGIN_ID_DOMAIN, type LoginIdKind };
 
 // cpc + kind + NNN (yearly sequence, grows past 3 digits after 999) + YY,
 // e.g. cpcac00126@cyberpolco.com for the first Academy learner of 2026.

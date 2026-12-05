@@ -79,15 +79,24 @@ describe("verifyUserCredentials", () => {
     expect(result).toBeNull();
   });
 
-  it("resolves a Student ID through the enrollment's linked user", async () => {
+  it("refuses a student signing in with their Student ID, even with the right password", async () => {
     vi.mocked(getEnrollmentByStudentId).mockResolvedValue({ id: "enrollment-1" } as never);
-    vi.mocked(getUserByLinkedId).mockResolvedValue(studentUser);
+    vi.mocked(getUserByLinkedId).mockResolvedValue({ ...studentUser, email: "cpcac00126@cyberpolco.com" });
 
-    const result = await verifyUserCredentials("CPC26J18M003", "correct-horse-battery-staple");
+    expect(await verifyUserCredentials("CPC26J18M003", "correct-horse-battery-staple")).toBeNull();
+  });
 
-    expect(getEnrollmentByStudentId).toHaveBeenCalledWith("CPC26J18M003");
-    expect(getUserByLinkedId).toHaveBeenCalledWith("academy_student", "enrollment-1");
-    expect(result).toEqual(studentUser);
+  it("signs a student in with their cpcac login ID, in any letter case", async () => {
+    const student = { ...studentUser, email: "cpcac00126@cyberpolco.com" };
+    vi.mocked(getUserByEmail).mockResolvedValue(student);
+
+    expect(await verifyUserCredentials("CPCAC00126@cyberpolco.com", "correct-horse-battery-staple")).toEqual(student);
+  });
+
+  it("refuses a student who hasn't been given a cpcac login ID yet", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue({ ...studentUser, email: "ada@example.com" });
+
+    expect(await verifyUserCredentials("ada@example.com", "correct-horse-battery-staple")).toBeNull();
   });
 
   it("returns null for a well-formed Student ID with no matching enrollment", async () => {

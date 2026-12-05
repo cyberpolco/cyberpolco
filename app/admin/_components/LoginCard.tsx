@@ -7,11 +7,24 @@ import PasswordField from "./PasswordField";
 import SignInButton from "./SignInButton";
 import ErrorToast from "./ErrorToast";
 
-type RoleContent = { subtitle: string; identifierLabel: string; errorInvalid: string; errorFormat: string };
+type RoleContent = {
+  subtitle: string;
+  identifierLabel: string;
+  errorInvalid: string;
+  errorFormat: string;
+  placeholder?: string;
+};
+
+// Order matches the tabs: admin, client, student.
+const ROLE_KEYS = ["admin", "client", "student"] as const;
+// Same shape as lib/content/login-id-format.ts, as an HTML pattern (always
+// case-sensitive there, so both cases are spelled out).
+const STUDENT_LOGIN_ID_HTML_PATTERN = "[cC][pP][cC][aA][cC][0-9]{5,}@[cC][yY][bB][eE][rR][pP][oO][lL][cC][oO]\\.[cC][oO][mM]";
 
 export default function LoginCard({
   loginAction,
   error,
+  initialRole = 0,
   errorMessages,
   roleLabels,
   roleContent,
@@ -25,6 +38,7 @@ export default function LoginCard({
 }: {
   loginAction: (formData: FormData) => void;
   error?: string;
+  initialRole?: number;
   errorMessages: { config?: string; "rate-limit"?: string };
   roleLabels: [string, string, string];
   roleContent: [RoleContent, RoleContent, RoleContent];
@@ -41,7 +55,7 @@ export default function LoginCard({
     register: { href: string; label: string }[];
   };
 }) {
-  const [role, setRole] = useState(0);
+  const [role, setRole] = useState(initialRole);
   const content = roleContent[role];
   const errorMessage =
     error === "invalid"
@@ -65,6 +79,7 @@ export default function LoginCard({
       {notice && <p className="mt-4 rounded-lg bg-brand-blue/10 p-3 text-center text-sm text-brand-dark">{notice}</p>}
 
       <form action={loginAction} className="mt-6 space-y-4">
+        <input type="hidden" name="role" value={ROLE_KEYS[role]} />
         <div>
           <label htmlFor="login-identifier" className="mb-1 block text-sm font-medium text-brand-dark">
             {content.identifierLabel}
@@ -75,6 +90,9 @@ export default function LoginCard({
             name="identifier"
             autoComplete="username"
             required
+            placeholder={content.placeholder}
+            pattern={ROLE_KEYS[role] === "student" ? STUDENT_LOGIN_ID_HTML_PATTERN : undefined}
+            title={ROLE_KEYS[role] === "student" ? content.errorFormat : undefined}
             className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue"
           />
         </div>

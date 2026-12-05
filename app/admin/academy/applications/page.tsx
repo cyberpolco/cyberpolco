@@ -13,7 +13,9 @@ import {
   rejectAcademyApplicationAction,
   resendAcademyCredentialsAction,
   updateAcademyRegistrationFeeAction,
+  migrateStudentLoginIdsAction,
 } from "@/lib/actions/academy-applications";
+import { needsStudentLoginId } from "@/lib/academy/login-migration";
 
 const STATUS_META: Record<AcademyApplicationStatus, { label: string; className: string }> = {
   pending_payment: { label: "Awaiting payment", className: "bg-status-warning/15 text-status-warning" },
@@ -53,7 +55,15 @@ const ERRORS: Record<string, string> = {
 export default async function AcademyApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; approved?: string; resent?: string; fee?: string; error?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    approved?: string;
+    resent?: string;
+    fee?: string;
+    error?: string;
+    migrated?: string;
+    notEmailed?: string;
+  }>;
 }) {
   await requireRole(["super_admin"]);
   const params = await searchParams;
@@ -73,6 +83,7 @@ export default async function AcademyApplicationsPage({
   );
   const notice = Object.keys(NOTICES).find((k) => params[k as keyof typeof params] === "1");
   const error = params.error ? ERRORS[params.error] : undefined;
+  const studentsWithoutLoginId = users.filter(needsStudentLoginId);
 
   return (
     <div>
@@ -111,6 +122,40 @@ export default async function AcademyApplicationsPage({
           Applies to new registrations only — anyone who already submitted the form keeps the fee they were quoted.
         </p>
       </div>
+
+      {params.migrated && (
+        <div className="mt-6 rounded-xl bg-brand-blue/10 p-4 text-sm text-brand-dark dark:text-white">
+          {params.migrated} student{params.migrated === "1" ? "" : "s"} given a login ID.
+          {params.notEmailed && (
+            <span className="text-brand-red">
+              {" "}
+              Couldn&apos;t email: {params.notEmailed.split(",").join(", ")} — check their personal email, then send them
+              their ID by hand.
+            </span>
+          )}
+        </div>
+      )}
+
+      {studentsWithoutLoginId.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-status-warning/40 bg-white dark:bg-brand-dark-2 p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-status-warning">Student login IDs</h2>
+          <p className="mt-2 text-sm text-brand-dark dark:text-white">
+            {studentsWithoutLoginId.length} existing student{studentsWithoutLoginId.length === 1 ? "" : "s"} can&apos;t
+            sign in until they have a <span className="font-mono text-xs">cpcac…@cyberpolco.com</span> login ID —
+            students can no longer sign in with their Student ID or personal email.
+          </p>
+          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+            Each gets the next ID for the year they joined, keeps their password, and is emailed the new ID at their
+            personal email (template &quot;Academy — new login ID for an existing student&quot;).
+          </p>
+          <form action={migrateStudentLoginIdsAction} className="mt-4">
+            <SubmitButton pendingLabel="Assigning...">
+              Assign login IDs &amp; email {studentsWithoutLoginId.length} student
+              {studentsWithoutLoginId.length === 1 ? "" : "s"}
+            </SubmitButton>
+          </form>
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map((f) => (

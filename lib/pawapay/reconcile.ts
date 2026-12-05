@@ -39,9 +39,10 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
   } else if (transaction.referenceType === "academy_fee") {
     await markEnrollmentFeePaid(transaction.referenceId);
   } else if (transaction.referenceType === "academy_registration") {
-    // Before the receipt, so the receipt email lands after (or alongside)
-    // the login details rather than for an account that doesn't exist yet.
-    await activateAcademyApplicationFromPayment(transaction.referenceId);
+    // Activation emails the login details with the receipt inside the same
+    // PDF; generateReceiptForDeposit below then finds it already issued and
+    // only sends its own receipt email if activation didn't.
+    await activateAcademyApplicationFromPayment(transaction.referenceId, transaction);
   }
 
   // A receipt is a nice-to-have — never allowed to block "the payment was

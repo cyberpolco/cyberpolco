@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import Image from "next/image";
 import { isValidLoginIdentifier, verifyUserCredentials } from "@/lib/auth/credentials";
+import { isLoginId } from "@/lib/content/login-id-format";
 import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
 import { createSessionToken, ADMIN_COOKIE_NAME, ADMIN_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
@@ -33,13 +34,17 @@ async function login(formData: FormData) {
 
   await ensureBootstrapSuperAdmin();
 
-  if (!isValidLoginIdentifier(identifier)) {
-    redirect("/admin/login?error=format");
+  // The Student tab only takes the cpcac…@cyberpolco.com login ID; the
+  // `role` field is just which tab was showing (students are held to the same
+  // rule on every tab in verifyUserCredentials).
+  const role = String(formData.get("role") || "");
+  if (role === "student" ? !isLoginId("ac", identifier) : !isValidLoginIdentifier(identifier)) {
+    redirect(`/admin/login?error=format${role === "student" ? "&tab=student" : ""}`);
   }
 
   const user = await verifyUserCredentials(identifier, password);
   if (!user) {
-    redirect("/admin/login?error=invalid");
+    redirect(`/admin/login?error=invalid${role === "student" ? "&tab=student" : ""}`);
   }
 
   let token: string;
@@ -73,9 +78,9 @@ async function login(formData: FormData) {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; reset?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; tab?: string }>;
 }) {
-  const { error, reset } = await searchParams;
+  const { error, reset, tab } = await searchParams;
   const locale = await getLoginLocale();
   const t = LOGIN_MESSAGES[locale];
   const errorMessages = {
@@ -99,6 +104,7 @@ export default async function AdminLoginPage({
       <LoginCard
         loginAction={login}
         error={error}
+        initialRole={tab === "student" ? 2 : 0}
         errorMessages={errorMessages}
         roleLabels={[t.roleAdmin, t.roleClient, t.roleStudent]}
         roleContent={[t.roles.admin, t.roles.client, t.roles.student]}

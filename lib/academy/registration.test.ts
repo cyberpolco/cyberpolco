@@ -6,6 +6,7 @@ vi.mock("@/lib/db/academy-applications", () => ({
   setAcademyApplicationStatus: vi.fn(),
 }));
 vi.mock("@/lib/db/academy", () => ({
+  getAcademyCourseById: vi.fn(async (id: string) => ({ id, fr: { title: `Cours ${id}` }, en: { title: `Course ${id}` } })),
   getEnrollmentByStudentId: vi.fn(),
   getEnrollmentsByStudentId: vi.fn(),
   getNextStudentId: vi.fn(),
@@ -15,6 +16,8 @@ vi.mock("@/lib/db/login-ids", () => ({ nextLoginId: vi.fn() }));
 vi.mock("@/lib/db/users", () => ({ getUserById: vi.fn(), saveUser: vi.fn(), updateUserPassword: vi.fn() }));
 vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn(async () => ({ subject: "s", html: "h" })) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/lib/receipts/generate", () => ({ issueRegistrationReceipt: vi.fn() }));
+vi.mock("@/lib/db/receipts", () => ({ getReceiptsForReference: vi.fn(async () => []) }));
 
 const apps = await import("@/lib/db/academy-applications");
 const academy = await import("@/lib/db/academy");
@@ -22,9 +25,19 @@ const { nextLoginId } = await import("@/lib/db/login-ids");
 const { saveUser } = await import("@/lib/db/users");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
+const { issueRegistrationReceipt } = await import("@/lib/receipts/generate");
+const { PDFDocument } = await import("pdf-lib");
+
+async function onePagePdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  return doc.save();
+}
 const { activateAcademyApplicationFromPayment, approveAcademyApplicationManually, generateTempPassword } = await import(
   "./registration"
 );
+
+const TX = { id: "tx-1", pawapayId: "pp-1", referenceType: "academy_registration", referenceId: "app-1", amount: "5.00", currency: "USD" } as const;
 
 function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyApplication {
   return {
@@ -61,20 +74,20 @@ describe("activateAcademyApplicationFromPayment", () => {
 
   it("does nothing when the application can't be claimed (already activated or rejected)", async () => {
     vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(undefined);
-    await activateAcademyApplicationFromPayment("app-1");
+    await activateAcademyApplicationFromPayment("app-1", TX);
     expect(academy.saveAcademyEnrollment).not.toHaveBeenCalled();
     expect(saveUser).not.toHaveBeenCalled();
   });
 
   it("only activates from pending_payment/payment_failed when triggered by a payment", async () => {
     vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(undefined);
-    await activateAcademyApplicationFromPayment("app-1");
+    await activateAcademyApplicationFromPayment("app-1", TX);
     expect(apps.claimAcademyApplicationForActivation).toHaveBeenCalledWith("app-1", ["pending_payment", "payment_failed"]);
   });
 
   it("creates one enrollment per course, a must-change-password viewer login, emails it, and completes", async () => {
     vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
-    await activateAcademyApplicationFromPayment("app-1");
+    await activateAcademyApplicationFromPayment("app-1", TX);
 
     expect(academy.saveAcademyEnrollment).toHaveBeenCalledTimes(2);
     expect(vi.mocked(academy.saveAcademyEnrollment).mock.calls.map(([e]) => e.courseId)).toEqual(["course-a", "course-b"]);
@@ -96,12 +109,39 @@ describe("activateAcademyApplicationFromPayment", () => {
     expect(apps.setAcademyApplicationStatus).toHaveBeenLastCalledWith("app-1", "completed");
   });
 
+  it("attaches one PDF with the proof of registration and the deposit's receipt to that first email", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
+    vi.mocked(issueRegistrationReceipt).mockResolvedValue({
+      receiptNumber: "REC-CPC-ACAD-26001",
+      fileName: "REC-CPC-ACAD-26001.pdf",
+      pdfBytes: await onePagePdf(),
+    });
+    await activateAcademyApplicationFromPayment("app-1", TX);
+
+    expect(issueRegistrationReceipt).toHaveBeenCalledWith(expect.objectContaining({ id: "app-1" }), TX);
+    const [{ attachments }] = vi.mocked(sendEmail).mock.calls[0];
+    expect(attachments).toHaveLength(1);
+    expect(attachments![0].filename).toBe("CyberPolCo-Inscription-CPC26A26M003.pdf");
+    const pdf = await PDFDocument.load(Buffer.from(attachments![0].content, "base64"));
+    expect(pdf.getPageCount()).toBe(2);
+  });
+
+  it("still sends the proof of registration alone if the receipt can't be issued", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
+    vi.mocked(issueRegistrationReceipt).mockRejectedValueOnce(new Error("blob down"));
+    await activateAcademyApplicationFromPayment("app-1", TX);
+
+    const [{ attachments }] = vi.mocked(sendEmail).mock.calls[0];
+    const pdf = await PDFDocument.load(Buffer.from(attachments![0].content, "base64"));
+    expect(pdf.getPageCount()).toBe(1);
+  });
+
   it("resumes a half-finished activation without a second Student ID, enrollment or login", async () => {
     vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(
       makeApplication({ studentId: "CPC26A26M003", userId: "user-1" })
     );
     vi.mocked(academy.getEnrollmentsByStudentId).mockResolvedValue([{ courseId: "course-a" }] as never);
-    await activateAcademyApplicationFromPayment("app-1");
+    await activateAcademyApplicationFromPayment("app-1", TX);
 
     expect(academy.getNextStudentId).not.toHaveBeenCalled();
     expect(vi.mocked(academy.saveAcademyEnrollment).mock.calls.map(([e]) => e.courseId)).toEqual(["course-b"]);
@@ -112,7 +152,7 @@ describe("activateAcademyApplicationFromPayment", () => {
   it("still completes when the login email fails to send", async () => {
     vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
     vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Resend down"));
-    await activateAcademyApplicationFromPayment("app-1");
+    await activateAcademyApplicationFromPayment("app-1", TX);
     expect(apps.setAcademyApplicationStatus).toHaveBeenLastCalledWith("app-1", "completed");
   });
 });
@@ -130,6 +170,8 @@ describe("approveAcademyApplicationManually", () => {
     ] as never);
 
     expect(await approveAcademyApplicationManually("app-1", { userId: "admin-1" }, "paid cash")).toBe(true);
+    // Already had a login, so no second "account ready" email.
+    expect(sendEmail).not.toHaveBeenCalled();
     expect(apps.claimAcademyApplicationForActivation).toHaveBeenCalledWith("app-1", [
       "pending_payment",
       "payment_failed",
@@ -140,6 +182,18 @@ describe("approveAcademyApplicationManually", () => {
       "paid",
       expect.objectContaining({ reviewedBy: "admin-1", reviewNote: "paid cash" })
     );
+  });
+
+  it("sends the same first email with the PDF when approving a fresh application, receipting without a deposit", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication({ status: "pending_payment" }));
+    vi.mocked(academy.getNextStudentId).mockResolvedValue("CPC26A26M003");
+    vi.mocked(academy.getEnrollmentsByStudentId).mockResolvedValue([]);
+    vi.mocked(academy.getEnrollmentByStudentId).mockResolvedValue({ id: "enr-1" } as never);
+    vi.mocked(nextLoginId).mockResolvedValue("cpcac00126@cyberpolco.com");
+
+    await approveAcademyApplicationManually("app-1", { userId: "admin-1" }, "paid cash");
+    expect(issueRegistrationReceipt).toHaveBeenCalledWith(expect.objectContaining({ id: "app-1" }), null);
+    expect(vi.mocked(sendEmail).mock.calls[0][0].attachments).toHaveLength(1);
   });
 
   it("returns false when there's nothing to approve", async () => {
