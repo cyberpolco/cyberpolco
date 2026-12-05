@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { courseHasFee, formatCoursePricing, learningModeFeeCents, offeredLearningModes } from "./pricing";
+import { courseHasFee, formatCoursePricing, learningModeFeeCents, offeredLearningModes, referralDiscountedCents } from "./pricing";
 
 describe("learning-mode pricing", () => {
   it("treats a course with neither price as free", () => {
@@ -25,5 +25,15 @@ describe("learning-mode pricing", () => {
 
   it("is not a fee for an unknown course", () => {
     expect(courseHasFee(undefined)).toBe(false);
+  });
+});
+describe("referralDiscountedCents", () => {
+  it("charges 60% of the fee", () => {
+    expect(referralDiscountedCents(10000)).toBe(6000);
+  });
+
+  it("rounds to whole cents", () => {
+    expect(referralDiscountedCents(4999)).toBe(2999); // 2999.4
+    expect(referralDiscountedCents(25)).toBe(15);
   });
 });

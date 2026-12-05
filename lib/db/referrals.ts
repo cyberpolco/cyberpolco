@@ -1,0 +1,141 @@
+import crypto from "crypto";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { db } from "./client";
+import { academyReferralCodes, academyReferrals, pawapayTransactions } from "./schema";
+
+// Refer-a-friend storage. The rules (agreed 2026-12-05):
+// - a referral counts once the friend's account is created (payment or
+//   super-admin approval), never on a bare form submission;
+// - the referrer holds at most one unused discount at a time;
+// - the discount applies only to a mobile money course payment, and is used
+//   up only when that payment completes.
+
+// No 0/O/1/I/L — read aloud and typed by hand from a WhatsApp message.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 8;
+
+function newCode(): string {
+  return Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join("");
+}
+
+/** The learner's referral code, created on first use. */
+export async function getOrCreateReferralCode(studentId: string): Promise<string> {
+  const [existing] = await db.select().from(academyReferralCodes).where(eq(academyReferralCodes.studentId, studentId));
+  if (existing) return existing.code;
+
+  // A code collision (31^8 space) is vanishingly rare; retry a few times.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const [row] = await db
+      .insert(academyReferralCodes)
+      .values({ studentId, code: newCode(), createdAt: new Date().toISOString() })
+      .onConflictDoNothing()
+      .returning();
+    if (row) return row.code;
+    // Either the code collided or a concurrent request created this
+    // learner's row first — in the latter case, use theirs.
+    const [raced] = await db.select().from(academyReferralCodes).where(eq(academyReferralCodes.studentId, studentId));
+    if (raced) return raced.code;
+  }
+  throw new Error(`Could not allocate a referral code for ${studentId}.`);
+}
+
+export async function getReferrerByCode(code: string): Promise<string | undefined> {
+  if (!code) return undefined;
+  const [row] = await db
+    .select({ studentId: academyReferralCodes.studentId })
+    .from(academyReferralCodes)
+    .where(eq(academyReferralCodes.code, code.trim().toUpperCase()));
+  return row?.studentId;
+}
+
+export async function isKnownReferralCode(code: string): Promise<boolean> {
+  return (await getReferrerByCode(code)) !== undefined;
+}
+
+// Payment statuses that release a reserved discount (the deposit is over and
+// didn't take the money).
+const RELEASED_STATUSES = ["FAILED", "REJECTED"];
+
+type ReferralRow = typeof academyReferrals.$inferSelect;
+
+async function unusedRewards(studentId: string): Promise<(ReferralRow & { reservedStatus: string | null })[]> {
+  const rows = await db
+    .select({ referral: academyReferrals, reservedStatus: pawapayTransactions.status })
+    .from(academyReferrals)
+    .leftJoin(pawapayTransactions, eq(pawapayTransactions.pawapayId, academyReferrals.reservedPawapayId))
+    .where(
+      and(
+        eq(academyReferrals.referrerStudentId, studentId),
+        eq(academyReferrals.rewardGranted, true),
+        isNull(academyReferrals.redeemedAt)
+      )
+    );
+  return rows.map((r) => ({ ...r.referral, reservedStatus: r.reservedStatus }));
+}
+
+/**
+ * The learner's discount that a new payment may use right now: earned, not
+ * redeemed, and not held by a payment that's still in flight.
+ */
+export async function getAvailableReferralReward(studentId: string): Promise<ReferralRow | undefined> {
+  return (await unusedRewards(studentId)).find(
+    (r) => !r.reservedPawapayId || (r.reservedStatus !== null && RELEASED_STATUSES.includes(r.reservedStatus))
+  );
+}
+
+/** Holds the discount for this deposit; it's redeemed when the deposit completes. */
+export async function reserveReferralReward(referralId: string, pawapayId: string): Promise<void> {
+  await db.update(academyReferrals).set({ reservedPawapayId: pawapayId }).where(eq(academyReferrals.id, referralId));
+}
+
+/** Called when a course deposit completes. No-op unless it had reserved a discount. */
+export async function redeemReferralRewardForDeposit(pawapayId: string, enrollmentId: string): Promise<void> {
+  await db
+    .update(academyReferrals)
+    .set({ redeemedAt: new Date().toISOString(), redeemedEnrollmentId: enrollmentId })
+    .where(and(eq(academyReferrals.reservedPawapayId, pawapayId), isNull(academyReferrals.redeemedAt)));
+}
+
+/**
+ * Records that `referredStudentId` joined through `code`, on activation of
+ * their application. Idempotent per application. Grants a discount only if
+ * the referrer doesn't already hold an unused one.
+ */
+export async function creditReferral(params: {
+  code: string;
+  referredApplicationId: string;
+  referredStudentId: string;
+}): Promise<void> {
+  const referrerStudentId = await getReferrerByCode(params.code);
+  if (!referrerStudentId || referrerStudentId === params.referredStudentId) return;
+
+  const rewardGranted = (await unusedRewards(referrerStudentId)).length === 0;
+  await db
+    .insert(academyReferrals)
+    .values({
+      id: crypto.randomUUID(),
+      referrerStudentId,
+      referredApplicationId: params.referredApplicationId,
+      referredStudentId: params.referredStudentId,
+      rewardGranted,
+      createdAt: new Date().toISOString(),
+    })
+    .onConflictDoNothing();
+}
+
+export type ReferralSummary = { code: string; friendsJoined: number; rewardReady: boolean; rewardInUse: boolean };
+
+export async function getReferralSummary(studentId: string): Promise<ReferralSummary> {
+  const [code, [{ count }], unused] = await Promise.all([
+    getOrCreateReferralCode(studentId),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(academyReferrals)
+      .where(eq(academyReferrals.referrerStudentId, studentId)),
+    unusedRewards(studentId),
+  ]);
+  const available = unused.some(
+    (r) => !r.reservedPawapayId || (r.reservedStatus !== null && RELEASED_STATUSES.includes(r.reservedStatus))
+  );
+  return { code, friendsJoined: count, rewardReady: available, rewardInUse: unused.length > 0 && !available };
+}

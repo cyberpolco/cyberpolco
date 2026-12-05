@@ -18,6 +18,7 @@ vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn(async () => ({ s
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/receipts/generate", () => ({ issueRegistrationReceipt: vi.fn() }));
 vi.mock("@/lib/db/receipts", () => ({ getReceiptsForReference: vi.fn(async () => []) }));
+vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 
 const apps = await import("@/lib/db/academy-applications");
 const academy = await import("@/lib/db/academy");
@@ -26,6 +27,7 @@ const { saveUser } = await import("@/lib/db/users");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
 const { issueRegistrationReceipt } = await import("@/lib/receipts/generate");
+const { creditReferral } = await import("@/lib/db/referrals");
 const { PDFDocument } = await import("pdf-lib");
 
 async function onePagePdf(): Promise<Uint8Array> {
@@ -48,6 +50,7 @@ function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyAp
     lastName: "Mbuyi",
     email: "ada@example.com",
     phone: "+243991234567",
+    referralCode: null,
     locale: "fr",
     courseIds: ["course-a", "course-b"],
     answers: {},
@@ -77,6 +80,28 @@ describe("activateAcademyApplicationFromPayment", () => {
     await activateAcademyApplicationFromPayment("app-1", TX);
     expect(academy.saveAcademyEnrollment).not.toHaveBeenCalled();
     expect(saveUser).not.toHaveBeenCalled();
+  });
+
+  it("credits the referrer when the friend's account is created", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication({ referralCode: "ABCD2345" }));
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(creditReferral).toHaveBeenCalledWith({
+      code: "ABCD2345",
+      referredApplicationId: "app-1",
+      referredStudentId: "CPC26A26M003",
+    });
+    expect(apps.setAcademyApplicationStatus).toHaveBeenLastCalledWith("app-1", "completed");
+  });
+
+  it("doesn't credit anyone without a referral code, and a credit failure doesn't block activation", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(creditReferral).not.toHaveBeenCalled();
+
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication({ referralCode: "ABCD2345" }));
+    vi.mocked(creditReferral).mockRejectedValueOnce(new Error("db down"));
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(apps.setAcademyApplicationStatus).toHaveBeenLastCalledWith("app-1", "completed");
   });
 
   it("only activates from pending_payment/payment_failed when triggered by a payment", async () => {

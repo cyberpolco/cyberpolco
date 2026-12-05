@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoneyButton";
-import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pricing";
+import {
+  LEARNING_MODE_LABELS,
+  CLASSROOM_TIMETABLE_NOTE,
+  REFERRAL_PAY_PERCENT,
+  referralDiscountedCents,
+} from "@/lib/academy/pricing";
 import { formatUsdCents } from "@/lib/content/money";
 import type { LearningMode } from "@/lib/db/academy";
 
@@ -19,6 +24,7 @@ export default function LearningModePayment({
   paymentInFlight,
   action,
   refreshAction,
+  referralDiscount = false,
 }: {
   enrollmentId: string;
   options: { mode: LearningMode; feeCents: number }[];
@@ -30,7 +36,11 @@ export default function LearningModePayment({
   paymentInFlight: boolean;
   action: (formData: FormData) => Promise<{ ok: true } | { ok: false; message: string }>;
   refreshAction: (pawapayId: string) => Promise<{ status: string }>;
+  // The learner has an unused refer-a-friend reward: they pay
+  // REFERRAL_PAY_PERCENT of the price (applied again server-side).
+  referralDiscount?: boolean;
 }) {
+  const charge = (cents: number) => (referralDiscount ? referralDiscountedCents(cents) : cents);
   const [mode, setMode] = useState<LearningMode>(
     options.find((o) => o.mode === initialMode)?.mode ?? options[0].mode
   );
@@ -38,6 +48,11 @@ export default function LearningModePayment({
 
   return (
     <div className="w-full">
+      {referralDiscount && (
+        <p className="mb-3 rounded-xl bg-status-good/10 px-4 py-3 text-sm font-medium text-status-good">
+          Referral reward: you pay only {REFERRAL_PAY_PERCENT}% for this course.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {options.map((o) => (
           <label
@@ -60,7 +75,12 @@ export default function LearningModePayment({
               />
               {LEARNING_MODE_LABELS[o.mode]}
             </span>
-            <span className="mt-1 text-lg font-bold text-brand-dark dark:text-white">{formatUsdCents(o.feeCents)}</span>
+            <span className="mt-1 flex items-baseline gap-2">
+              <span className="text-lg font-bold text-brand-dark dark:text-white">{formatUsdCents(charge(o.feeCents))}</span>
+              {referralDiscount && (
+                <span className="text-sm text-brand-gray line-through dark:text-white/50">{formatUsdCents(o.feeCents)}</span>
+              )}
+            </span>
             {o.mode === "classroom" && (
               <span className="mt-1 text-xs text-brand-gray dark:text-white/60">{CLASSROOM_TIMETABLE_NOTE}</span>
             )}
@@ -73,7 +93,7 @@ export default function LearningModePayment({
           fieldName="enrollmentId"
           fieldValue={enrollmentId}
           extraFields={{ learningMode: selected.mode }}
-          priceLabel={formatUsdCents(selected.feeCents)}
+          priceLabel={formatUsdCents(charge(selected.feeCents))}
           defaultPhone={defaultPhone}
           pendingDeposit={pendingDeposit}
           action={action}

@@ -175,6 +175,7 @@
     }
   },
   "academyRegister": {
+    "referredBy": "{name} vous invite à rejoindre Cyber PolCo Academy.",
     "title": "Inscription à Cyber PolCo Academy",
     "subtitle": "Remplissez le formulaire, payez les frais d'inscription uniques de {fee} par mobile money, et vos identifiants arrivent immédiatement par e-mail.",
     "existingStudentHint": "Déjà étudiant ?",

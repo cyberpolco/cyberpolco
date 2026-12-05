@@ -39,3 +39,11 @@ export function formatCoursePricing(course: CoursePrices): string {
   if (offered.length === 0) return "Free";
   return offered.map(({ mode, feeCents }) => `${SHORT_LABELS[mode]} ${formatUsdCents(feeCents)}`).join(" · ");
 }
+
+// Refer-a-friend: a referrer with an unused reward pays this share of their
+// next mobile money course payment (see lib/db/referrals.ts).
+export const REFERRAL_PAY_PERCENT = 60;
+
+export function referralDiscountedCents(feeCents: number): number {
+  return Math.round((feeCents * REFERRAL_PAY_PERCENT) / 100);
+}

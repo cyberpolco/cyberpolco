@@ -26,9 +26,12 @@ function normalizePhone(value: string): string {
 export default function RegistrationForm({
   courses,
   feeLabel,
+  referralCode,
 }: {
   courses: RegistrationCourseOption[];
   feeLabel: string;
+  // From a refer-a-friend link (?ref=), already checked server-side.
+  referralCode?: string;
 }) {
   const t = useTranslations("academyRegister");
   const locale = useLocale() as "fr" | "en";
@@ -101,6 +104,7 @@ export default function RegistrationForm({
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {/* Honeypot field — bots that fill hidden fields trip this */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" />
+      {referralCode && <input type="hidden" name="ref" value={referralCode} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

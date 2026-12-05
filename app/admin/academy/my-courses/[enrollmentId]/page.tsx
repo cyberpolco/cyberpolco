@@ -6,6 +6,7 @@ import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/db/payments";
 import { getReceiptsForReference } from "@/lib/db/receipts";
+import { getAvailableReferralReward } from "@/lib/db/referrals";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
 import { courseHasFee, offeredLearningModes, LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
@@ -47,6 +48,7 @@ export default async function CourseDetailPage({
     ? await getPawaPayTransactionsForReference("academy_fee", enrollment.id)
     : [];
   const receipts = await getReceiptsForReference("academy_fee", enrollment.id);
+  const referralDiscount = locked && !!(await getAvailableReferralReward(enrollment.studentId));
   // paymentHistory is ordered newest-first, so the latest transaction is paymentHistory[0].
   const pendingDeposit = paymentHistory[0]
     ? { pawapayId: paymentHistory[0].pawapayId, status: paymentHistory[0].status }
@@ -120,6 +122,7 @@ export default async function CourseDetailPage({
             paymentInFlight={paymentHistory.some((t) => IN_PROGRESS_STATUSES.has(t.status))}
             action={initiateAcademyDepositAction}
             refreshAction={refreshAcademyDepositStatusAction}
+            referralDiscount={referralDiscount}
           />
         </section>
       )}

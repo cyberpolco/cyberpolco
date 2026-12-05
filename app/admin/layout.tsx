@@ -38,6 +38,9 @@ import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
 import AdminProgressBar from "@/app/admin/_components/AdminProgressBar";
 import StudentBottomNav from "@/app/admin/academy/_components/learner/StudentBottomNav";
+import ReferFriendCard from "@/app/admin/academy/_components/learner/ReferFriendCard";
+import { getReferralSummary, type ReferralSummary } from "@/lib/db/referrals";
+import { BASE_URL } from "@/lib/seo";
 import { ToastProvider } from "@/components/ui/toast";
 import { APP_VERSION } from "@/lib/version";
 import "../globals.css";
@@ -236,6 +239,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   });
 
   const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
+  // Refer-a-friend card on every learner page. A failure here must never
+  // take the learner's pages down, so it just hides the card.
+  let referral: ReferralSummary | null = null;
+  if (isStudent && session.linkedId && !session.mustChangePassword) {
+    try {
+      const linked = await getAcademyEnrollmentById(session.linkedId);
+      if (linked) referral = await getReferralSummary(linked.studentId);
+    } catch (err) {
+      console.error("Failed to load referral summary:", err);
+    }
+  }
 
   const cookieStore = await cookies();
   const isDark = cookieStore.get(THEME_COOKIE_NAME)?.value === "dark";
@@ -288,8 +302,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <LogoutButton />
                   </form>
                 </aside>
-                <main className={isStudent ? "min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:p-10" : "flex-1 p-6 md:p-10"}>
+                <main className={isStudent ? "min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:p-10" : "flex-1 p-6 md:p-10"}>
                   {children}
+                  {referral && (
+                    <ReferFriendCard
+                      link={`${BASE_URL}/fr/academy/register?ref=${referral.code}`}
+                      friendsJoined={referral.friendsJoined}
+                      rewardReady={referral.rewardReady}
+                      rewardInUse={referral.rewardInUse}
+                    />
+                  )}
                 </main>
                 {isStudent && (
                   <StudentBottomNav

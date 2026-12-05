@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/starlink", () => ({ markStarlinkSiteSubscriptionPaid: vi.fn() }));
 vi.mock("@/lib/db/academy", () => ({ markEnrollmentFeePaid: vi.fn() }));
+vi.mock("@/lib/db/referrals", () => ({ redeemReferralRewardForDeposit: vi.fn() }));
 vi.mock("@/lib/receipts/generate", () => ({ generateReceiptForDeposit: vi.fn() }));
 vi.mock("@/lib/academy/registration", () => ({ activateAcademyApplicationFromPayment: vi.fn() }));
 vi.mock("@/lib/db/academy-applications", () => ({
@@ -11,6 +12,7 @@ vi.mock("@/lib/db/academy-applications", () => ({
 
 const { markStarlinkSiteSubscriptionPaid } = await import("@/lib/db/starlink");
 const { markEnrollmentFeePaid } = await import("@/lib/db/academy");
+const { redeemReferralRewardForDeposit } = await import("@/lib/db/referrals");
 const { generateReceiptForDeposit } = await import("@/lib/receipts/generate");
 const { activateAcademyApplicationFromPayment } = await import("@/lib/academy/registration");
 const { getAcademyApplicationById, setAcademyApplicationStatus } = await import("@/lib/db/academy-applications");
@@ -39,6 +41,17 @@ describe("applyDepositOutcome", () => {
     await applyDepositOutcome(tx, "COMPLETED");
     expect(markStarlinkSiteSubscriptionPaid).toHaveBeenCalledWith("site-1");
     expect(generateReceiptForDeposit).toHaveBeenCalledWith(tx);
+  });
+
+  it("marks the course paid and uses up a reserved referral discount on a COMPLETED academy_fee deposit", async () => {
+    await applyDepositOutcome(makeTransaction({ referenceType: "academy_fee", referenceId: "enr-1" }), "COMPLETED");
+    expect(markEnrollmentFeePaid).toHaveBeenCalledWith("enr-1");
+    expect(redeemReferralRewardForDeposit).toHaveBeenCalledWith("pp-1", "enr-1");
+  });
+
+  it("never uses up a referral discount for a FAILED academy_fee deposit", async () => {
+    await applyDepositOutcome(makeTransaction({ referenceType: "academy_fee", referenceId: "enr-1" }), "FAILED");
+    expect(redeemReferralRewardForDeposit).not.toHaveBeenCalled();
   });
 
   it("does nothing for a FAILED deposit", async () => {

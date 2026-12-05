@@ -559,6 +559,35 @@ export const academyApplications = pgTable("academy_applications", {
   reviewedBy: text("reviewed_by"),
   reviewedAt: text("reviewed_at"),
   reviewNote: text("review_note"),
+  // The referral code from the friend's "refer a friend" link, if they came
+  // through one (see academyReferralCodes). Credited on activation.
+  referralCode: text("referral_code"),
+});
+
+// Each learner's personal refer-a-friend code, keyed by Student ID (a
+// learner has one row per course in academyEnrollments, so the code can't
+// live there). Created the first time the learner sees their link.
+export const academyReferralCodes = pgTable("academy_referral_codes", {
+  studentId: text("student_id").primaryKey(),
+  code: text("code").notNull().unique(),
+  createdAt: text("created_at").notNull(),
+});
+
+// One row per friend whose account was created through a learner's link
+// (lib/academy/referrals.ts). rewardGranted is false when the referrer
+// already held an unused discount ("one at a time"). The discount is
+// reserved by a mobile money deposit (reservedPawapayId) and only marked
+// redeemed when that deposit completes, so a failed payment frees it again.
+export const academyReferrals = pgTable("academy_referrals", {
+  id: text("id").primaryKey(),
+  referrerStudentId: text("referrer_student_id").notNull(),
+  referredApplicationId: text("referred_application_id").notNull().unique(),
+  referredStudentId: text("referred_student_id").notNull(),
+  rewardGranted: boolean("reward_granted").notNull(),
+  reservedPawapayId: text("reserved_pawapay_id"),
+  redeemedAt: text("redeemed_at"),
+  redeemedEnrollmentId: text("redeemed_enrollment_id"),
+  createdAt: text("created_at").notNull(),
 });
 
 // One counter per login-ID kind ("ac" = Academy, "sl" = Starlink) per year,

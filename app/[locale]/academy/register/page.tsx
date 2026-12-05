@@ -2,7 +2,8 @@ import NextLink from "next/link";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getAcademyCourses } from "@/lib/db/academy";
+import { getAcademyCourses, getEnrollmentByStudentId } from "@/lib/db/academy";
+import { getReferrerByCode } from "@/lib/db/referrals";
 import { getSettings } from "@/lib/db/settings";
 import { formatUsdCents } from "@/lib/content/money";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
@@ -19,12 +20,25 @@ export async function generateMetadata({
   return { title: t("title"), alternates: localeAlternates("academy/register") };
 }
 
-export default async function AcademyRegisterPage({ params }: { params: Promise<{ locale: "fr" | "en" }> }) {
+export default async function AcademyRegisterPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: "fr" | "en" }>;
+  searchParams: Promise<{ ref?: string }>;
+}) {
   const { locale } = await params;
+  const { ref } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("academyRegister");
   const [courses, { academyRegistrationFeeCents }] = await Promise.all([getAcademyCourses(), getSettings()]);
   const feeLabel = formatUsdCents(academyRegistrationFeeCents);
+
+  // Refer-a-friend link: show who invited them (first name only) and carry
+  // the code through the form. An unknown code is silently ignored.
+  const referralCode = typeof ref === "string" ? ref.trim().toUpperCase().slice(0, 32) : "";
+  const referrerStudentId = referralCode ? await getReferrerByCode(referralCode) : undefined;
+  const referrer = referrerStudentId ? await getEnrollmentByStudentId(referrerStudentId) : undefined;
 
   const options: RegistrationCourseOption[] = courses
     .map((c) => ({
@@ -37,6 +51,11 @@ export default async function AcademyRegisterPage({ params }: { params: Promise<
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-20 lg:px-8">
+      {referrer && (
+        <p className="mb-6 rounded-2xl bg-brand-blue/10 px-5 py-4 font-medium text-brand-dark">
+          {t("referredBy", { name: referrer.studentName.split(/\s+/)[0] })}
+        </p>
+      )}
       <h1 className="text-4xl font-bold text-brand-dark">{t("title")}</h1>
       <p className="mt-3 text-lg text-brand-gray">{t("subtitle", { fee: feeLabel })}</p>
       <p className="mt-2 text-sm text-brand-gray">
@@ -47,7 +66,11 @@ export default async function AcademyRegisterPage({ params }: { params: Promise<
       </p>
 
       <div className="mt-10 rounded-2xl border border-black/5 p-7">
-        <RegistrationForm courses={options} feeLabel={feeLabel} />
+        <RegistrationForm
+          courses={options}
+          feeLabel={feeLabel}
+          referralCode={referrer ? referralCode : undefined}
+        />
       </div>
 
       <p className="mt-6 text-sm text-brand-gray">

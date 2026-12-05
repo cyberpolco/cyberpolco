@@ -36,7 +36,8 @@ import {
 import { isValidCourseIdPrefix } from "@/lib/content/academy-options";
 import { parseUsdToCents } from "@/lib/content/money";
 import { progressPercent } from "@/lib/academy/progress";
-import { courseHasFee, learningModeFeeCents } from "@/lib/academy/pricing";
+import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
+import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
 import { lessonAvailability } from "@/lib/academy/availability";
 import {
   isQuizAvailable,
@@ -508,7 +509,12 @@ export async function initiateAcademyDepositAction(
   }
   await setEnrollmentLearningMode(enrollment.id, learningMode);
 
-  const amount = (feeCents / 100).toFixed(2);
+  // Refer-a-friend: an unused reward makes this payment 60% of the fee. It's
+  // reserved for this deposit below and only used up when it completes.
+  const reward = await getAvailableReferralReward(studentId);
+  const chargeCents = reward ? referralDiscountedCents(feeCents) : feeCents;
+
+  const amount = (chargeCents / 100).toFixed(2);
   const depositId = crypto.randomUUID();
 
   await createPendingPawaPayTransaction({
@@ -520,6 +526,7 @@ export async function initiateAcademyDepositAction(
     referenceType: "academy_fee",
     referenceId: enrollment.id,
   });
+  if (reward) await reserveReferralReward(reward.id, depositId);
 
   let result;
   try {

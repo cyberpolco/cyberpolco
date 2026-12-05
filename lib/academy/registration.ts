@@ -14,6 +14,7 @@ import {
   saveAcademyEnrollment,
 } from "@/lib/db/academy";
 import { nextLoginId } from "@/lib/db/login-ids";
+import { creditReferral } from "@/lib/db/referrals";
 import { getUserById, saveUser, updateUserPassword } from "@/lib/db/users";
 import { renderTemplate } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email";
@@ -148,6 +149,21 @@ async function activate(
       await sendLearnerAccountEmail(learnerFromApplication(application, studentId), loginId, tempPassword, receipt);
     } catch (err) {
       console.error(`Failed to email login details for application ${application.id}:`, err);
+    }
+  }
+
+  // Refer-a-friend: the friend's account now exists, so credit whoever
+  // referred them. Idempotent per application, and never allowed to block
+  // the activation itself.
+  if (application.referralCode) {
+    try {
+      await creditReferral({
+        code: application.referralCode,
+        referredApplicationId: application.id,
+        referredStudentId: studentId,
+      });
+    } catch (err) {
+      console.error(`Failed to credit referral for application ${application.id}:`, err);
     }
   }
 

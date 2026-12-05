@@ -175,6 +175,7 @@
     }
   },
   "academyRegister": {
+    "referredBy": "{name} invited you to Cyber PolCo Academy.",
     "title": "Register for Cyber PolCo Academy",
     "subtitle": "Fill in the form, pay the one-time {fee} registration fee by mobile money, and your login details arrive by email straight away.",
     "existingStudentHint": "Already a student?",

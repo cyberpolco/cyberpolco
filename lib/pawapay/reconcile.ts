@@ -1,5 +1,6 @@
 import { markStarlinkSiteSubscriptionPaid } from "@/lib/db/starlink";
 import { markEnrollmentFeePaid } from "@/lib/db/academy";
+import { redeemReferralRewardForDeposit } from "@/lib/db/referrals";
 import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type PawaPayTransaction } from "@/lib/db/payments";
 import { generateReceiptForDeposit } from "@/lib/receipts/generate";
 import { activateAcademyApplicationFromPayment } from "@/lib/academy/registration";
@@ -38,6 +39,8 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
     await markStarlinkSiteSubscriptionPaid(transaction.referenceId);
   } else if (transaction.referenceType === "academy_fee") {
     await markEnrollmentFeePaid(transaction.referenceId);
+    // Uses up a refer-a-friend discount if this deposit reserved one.
+    await redeemReferralRewardForDeposit(transaction.pawapayId, transaction.referenceId);
   } else if (transaction.referenceType === "academy_registration") {
     // Activation emails the login details with the receipt inside the same
     // PDF; generateReceiptForDeposit below then finds it already issued and
