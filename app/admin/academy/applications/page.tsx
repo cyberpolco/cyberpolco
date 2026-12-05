@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyApplications, type AcademyApplicationStatus } from "@/lib/db/academy-applications";
-import { getAcademyCourses } from "@/lib/db/academy";
+import { getAcademyCourses, getAcademyEnrollments } from "@/lib/db/academy";
+import { getReferralsForAdmin, getReferralCodeOwners, type ReferralStatus } from "@/lib/db/referrals";
+import { REFERRAL_PAY_PERCENT } from "@/lib/academy/pricing";
 import { getUsers } from "@/lib/db/users";
 import { getSettings } from "@/lib/db/settings";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -40,6 +42,16 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 const ATTENTION = new Set<AcademyApplicationStatus>(["payment_failed", "paid"]);
 
+const REFERRAL_STATUS: Record<ReferralStatus, { label: string; className: string }> = {
+  available: { label: "Discount ready", className: "bg-status-good/15 text-status-good" },
+  in_use: { label: "Payment in progress", className: "bg-status-warning/15 text-status-warning" },
+  redeemed: { label: "Discount used", className: "bg-brand-blue/10 text-brand-blue" },
+  not_granted: {
+    label: "No discount (one was already unused)",
+    className: "bg-black/5 text-brand-gray dark:bg-white/10 dark:text-white/60",
+  },
+};
+
 const NOTICES: Record<string, string> = {
   approved: "Application approved — the account was created and login details emailed.",
   resent: "New temporary password emailed.",
@@ -67,14 +79,22 @@ export default async function AcademyApplicationsPage({
 }) {
   await requireRole(["super_admin"]);
   const params = await searchParams;
+  const showReferrals = params.status === "referrals";
   const filter = (FILTERS.some((f) => f.value === params.status) ? params.status : "attention") as Filter;
 
-  const [applications, courses, users, settings] = await Promise.all([
+  const [applications, courses, users, settings, referrals, codeOwners, enrollments] = await Promise.all([
     getAcademyApplications(),
     getAcademyCourses(),
     getUsers(),
     getSettings(),
+    getReferralsForAdmin(),
+    getReferralCodeOwners(),
+    getAcademyEnrollments(),
   ]);
+  const studentName = new Map(enrollments.map((e) => [e.studentId, e.studentName]));
+  const courseIdByEnrollment = new Map(enrollments.map((e) => [e.id, e.courseId]));
+  const referralByApplication = new Map(referrals.map((r) => [r.referredApplicationId, r]));
+  const who = (studentId: string) => `${studentName.get(studentId) ?? "Unknown"} (${studentId})`;
   const courseTitle = new Map(courses.map((c) => [c.id, c.en.title]));
   const loginIdByUserId = new Map(users.map((u) => [u.id, u.email]));
 
@@ -171,9 +191,72 @@ export default async function AcademyApplicationsPage({
             {f.label}
           </Link>
         ))}
+        <Link
+          href="/admin/academy/applications?status=referrals"
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+            showReferrals
+              ? "bg-brand-blue text-white"
+              : "border border-black/10 text-brand-gray hover:border-brand-blue dark:border-white/15 dark:text-white/60"
+          }`}
+        >
+          Referrals ({referrals.length})
+        </Link>
       </div>
 
-      <div className="mt-4 space-y-4">
+      {showReferrals && (
+        <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
+          <p className="border-b border-black/5 px-5 py-3 text-xs text-brand-gray dark:border-white/10 dark:text-white/60">
+            A referral counts once the friend&apos;s account is created. The referrer then pays {REFERRAL_PAY_PERCENT}% of
+            their next mobile money course payment. A learner holds at most one unused discount, and a failed payment
+            keeps it.
+          </p>
+          {referrals.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">No referrals yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
+                  <tr>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Referrer</th>
+                    <th className="px-5 py-3">Friend who joined</th>
+                    <th className="px-5 py-3">Discount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {referrals.map((r) => {
+                    const meta = REFERRAL_STATUS[r.status];
+                    const redeemedCourse = r.redeemedEnrollmentId
+                      ? courseTitle.get(courseIdByEnrollment.get(r.redeemedEnrollmentId) ?? "")
+                      : undefined;
+                    return (
+                      <tr key={r.id} className="border-t border-black/5 align-top dark:border-white/10">
+                        <td className="whitespace-nowrap px-5 py-3 text-brand-gray dark:text-white/60">
+                          {formatDateTime(r.createdAt)}
+                        </td>
+                        <td className="px-5 py-3 text-brand-dark dark:text-white">{who(r.referrerStudentId)}</td>
+                        <td className="px-5 py-3 text-brand-dark dark:text-white">{who(r.referredStudentId)}</td>
+                        <td className="px-5 py-3">
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>
+                            {meta.label}
+                          </span>
+                          {r.status === "redeemed" && (
+                            <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                              {redeemedCourse ?? "Course"} · {r.redeemedAt ? formatDateTime(r.redeemedAt) : ""}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className={showReferrals ? "hidden" : "mt-4 space-y-4"}>
         {visible.length === 0 && (
           <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">
             No applications here.
@@ -202,6 +285,21 @@ export default async function AcademyApplicationsPage({
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
               </div>
 
+              {a.referralCode && (
+                <p className="mt-2 text-sm text-brand-dark dark:text-white">
+                  <span className="text-brand-gray dark:text-white/60">Referred by: </span>
+                  {codeOwners.get(a.referralCode) ? who(codeOwners.get(a.referralCode)!) : a.referralCode}
+                  {referralByApplication.get(a.id) && (
+                    <span
+                      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        REFERRAL_STATUS[referralByApplication.get(a.id)!.status].className
+                      }`}
+                    >
+                      {REFERRAL_STATUS[referralByApplication.get(a.id)!.status].label}
+                    </span>
+                  )}
+                </p>
+              )}
               <p className="mt-3 text-sm text-brand-dark dark:text-white">
                 <span className="text-brand-gray dark:text-white/60">Courses: </span>
                 {a.courseIds.map((id) => courseTitle.get(id) ?? "(deleted course)").join(", ")}

@@ -145,3 +145,32 @@ export async function getReferralSummary(studentId: string): Promise<ReferralSum
   const available = unused.some(isRewardAvailable);
   return { code, friendsJoined: count, rewardReady: available, rewardInUse: unused.length > 0 && !available };
 }
+
+export type ReferralStatus = "available" | "in_use" | "redeemed" | "not_granted";
+
+export type ReferralForAdmin = ReferralRow & { status: ReferralStatus };
+
+/** Every referral, newest first, with what happened to its discount — for the admin Applications page. */
+export async function getReferralsForAdmin(): Promise<ReferralForAdmin[]> {
+  const rows = await db
+    .select({ referral: academyReferrals, reservedStatus: pawapayTransactions.status })
+    .from(academyReferrals)
+    .leftJoin(pawapayTransactions, eq(pawapayTransactions.pawapayId, academyReferrals.reservedPawapayId))
+    .orderBy(sql`${academyReferrals.createdAt} desc`);
+  return rows.map(({ referral, reservedStatus }) => ({
+    ...referral,
+    status: !referral.rewardGranted
+      ? "not_granted"
+      : referral.redeemedAt
+        ? "redeemed"
+        : isRewardAvailable({ reservedPawapayId: referral.reservedPawapayId, reservedStatus })
+          ? "available"
+          : "in_use",
+  }));
+}
+
+/** Referral code → referrer's Student ID, for labelling applications. */
+export async function getReferralCodeOwners(): Promise<Map<string, string>> {
+  const rows = await db.select().from(academyReferralCodes);
+  return new Map(rows.map((r) => [r.code, r.studentId]));
+}
