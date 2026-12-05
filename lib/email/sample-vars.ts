@@ -1,0 +1,40 @@
+import type { TemplateKey } from "./template-registry";
+
+// Made-up values for the template preview and "Send me a test" on
+// /admin/templates. Every {{variable}} any template uses should be here.
+export const SAMPLE_VARS: Record<string, string> = {
+  firstName: "Ada",
+  name: "Ada Mbuyi",
+  subject: "Starlink installation",
+  jobTitle: "Network Engineer",
+  clientName: "Ada Mbuyi",
+  clientId: "STK-0007",
+  siteName: "Mbujimayi HQ",
+  expiryDate: "12-12-2026",
+  payerName: "Ada Mbuyi",
+  receiptNumber: "CPC-R-000123",
+  productLabel: "Cyber Security Basics (Self-paced)",
+  amount: "$60.00",
+  loginId: "cpcac00726@cyberpolco.com",
+  tempPassword: "Hq7mPz3kRt9a",
+  loginUrl: "https://cyberpolco.com/admin/login",
+  resetUrl: "https://cyberpolco.com/admin/forgot-password",
+};
+
+function fill(text: string): string {
+  return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, n: string) => SAMPLE_VARS[n] ?? `{{${n}}}`);
+}
+
+type Draft = { fr: { subject: string; body: string }; en: { subject: string; body: string } };
+
+/**
+ * The subject and body a draft would send, filled with sample values. The
+ * Starlink reminder goes out as one bilingual email (French, then English),
+ * like renderBilingualTemplate.
+ */
+export function sampleEmail(key: TemplateKey, draft: Draft, locale: "fr" | "en"): { subject: string; body: string } {
+  if (key === "starlink_reminder") {
+    return { subject: fill(draft.fr.subject), body: `${fill(draft.fr.body)}<hr />${fill(draft.en.body)}` };
+  }
+  return { subject: fill(draft[locale].subject), body: fill(draft[locale].body) };
+}

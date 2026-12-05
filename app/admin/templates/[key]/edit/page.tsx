@@ -14,7 +14,7 @@ export default async function EditTemplatePage({
 }: {
   params: Promise<{ key: string }>;
 }) {
-  await requireRole(["super_admin", "hr_recruiter"]);
+  const session = await requireRole(["super_admin", "hr_recruiter"]);
 
   const { key } = await params;
   if (!isTemplateKey(key)) notFound();
@@ -34,7 +34,7 @@ export default async function EditTemplatePage({
       </p>
 
       <div className="mt-6">
-        <TemplateForm templateKey={key} content={content} />
+        <TemplateForm templateKey={key} content={content} defaultTestTo={session.email} />
       </div>
     </div>
   );
