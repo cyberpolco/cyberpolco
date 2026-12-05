@@ -343,10 +343,13 @@ export async function saveAcademyEnrollment(enrollment: AcademyEnrollment): Prom
     .onConflictDoUpdate({ target: academyEnrollmentsTable.id, set: enrollment });
 }
 
-export async function markEnrollmentFeePaid(id: string): Promise<void> {
+// learningMode is passed when an admin marks the fee paid by hand (cash,
+// bank transfer…) — the PawaPay path records the mode when the deposit
+// starts (setEnrollmentLearningMode), so it omits it.
+export async function markEnrollmentFeePaid(id: string, learningMode?: LearningMode): Promise<void> {
   await db
     .update(academyEnrollmentsTable)
-    .set({ feePaid: true, feePaidAt: new Date().toISOString() })
+    .set({ feePaid: true, feePaidAt: new Date().toISOString(), ...(learningMode ? { learningMode } : {}) })
     .where(eq(academyEnrollmentsTable.id, id));
 }
 

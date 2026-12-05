@@ -5,17 +5,27 @@ import { createEnrollmentAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import LinkedRecordSearch from "@/app/admin/_components/LinkedRecordSearch";
 import type { AcademyCourse } from "@/lib/db/academy";
+import { LEARNING_MODE_LABELS, offeredLearningModes } from "@/lib/academy/pricing";
+import { formatUsdCents } from "@/lib/content/money";
 
 type ExistingStudent = { studentId: string; studentName: string; email: string; phone: string };
 
 export default function EnrollmentForm({
   courses,
   existingStudents,
+  canMarkPaid,
+  defaultStudentId,
 }: {
   courses: AcademyCourse[];
   existingStudents: ExistingStudent[];
+  // Super admins can record that the learner already paid (cash, transfer…).
+  canMarkPaid: boolean;
+  // Preselects "Existing student" with this Student ID (from a student's page).
+  defaultStudentId?: string;
 }) {
-  const [mode, setMode] = useState<"new" | "existing">("new");
+  const [mode, setMode] = useState<"new" | "existing">(defaultStudentId ? "existing" : "new");
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
+  const offered = offeredLearningModes(courses.find((c) => c.id === courseId) ?? courses[0]);
 
   return (
     <form
@@ -82,6 +92,7 @@ export default function EnrollmentForm({
           <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Student</label>
           <LinkedRecordSearch
             name="existingStudentId"
+            defaultValue={defaultStudentId}
             emptyLabel="Select a student"
             searchPlaceholder="Search students..."
             items={existingStudents.map((s) => ({
@@ -99,7 +110,12 @@ export default function EnrollmentForm({
 
       <div>
         <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Course</label>
-        <select name="courseId" required className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white">
+        <select
+          name="courseId"
+          required
+          value={courseId}
+          onChange={(e) => setCourseId(e.target.value)}
+          className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white">
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
               {c.en.title}
@@ -107,6 +123,29 @@ export default function EnrollmentForm({
           ))}
         </select>
       </div>
+
+      {canMarkPaid && offered.length > 0 && (
+        <div>
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Payment</label>
+          {/* key: reset the choice when the course (and its prices) change. */}
+          <select
+            key={courseId}
+            name="paidMode"
+            defaultValue=""
+            className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+          >
+            <option value="">Not paid yet: the learner pays from their dashboard</option>
+            {offered.map(({ mode: m, feeCents }) => (
+              <option key={m} value={m}>
+                Paid: {LEARNING_MODE_LABELS[m]} ({formatUsdCents(feeCents)})
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+            Marking it paid unlocks the course right away. Upload the receipt on the student&apos;s page.
+          </p>
+        </div>
+      )}
 
       <SubmitButton pendingLabel="Enrolling...">Enroll student</SubmitButton>
     </form>

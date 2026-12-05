@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { markEnrollmentPaidAction } from "@/lib/actions/academy";
+import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { progressPercent } from "@/lib/academy/progress";
@@ -12,7 +15,8 @@ import StudentProgressForm from "./StudentProgressForm";
 import LessonAvailabilityForm, { type AvailabilityRow } from "./LessonAvailabilityForm";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { formatDateTime } from "@/lib/utils/date-format";
-import { courseHasFee, LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
+import { courseHasFee, LEARNING_MODE_LABELS, offeredLearningModes } from "@/lib/academy/pricing";
+import { formatUsdCents } from "@/lib/content/money";
 
 export default async function StudentDetailPage({
   params,
@@ -66,6 +70,12 @@ export default async function StudentDetailPage({
       <p className="mt-1 text-brand-gray dark:text-white/60">
         {enrollment.studentId} · {course?.en.title ?? "Unknown course"}
       </p>
+      <Link
+        href={`/admin/academy/students/new?student=${encodeURIComponent(enrollment.studentId)}`}
+        className="mt-2 inline-block text-sm font-semibold text-brand-blue hover:underline"
+      >
+        + Enroll in another course
+      </Link>
 
       {/* Password reset stays super_admin-only — see the identical comment
           in app/admin/starlink/[id]/edit/page.tsx. */}
@@ -89,6 +99,29 @@ export default async function StudentDetailPage({
               {enrollment.feePaid ? "Paid" : "Unpaid"}
             </span>
           </div>
+        )}
+        {course && courseHasFee(course) && !enrollment.feePaid && session.role === "super_admin" && (
+          <form
+            action={markEnrollmentPaidAction}
+            className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/5"
+          >
+            <input type="hidden" name="enrollmentId" value={enrollment.id} />
+            <span className="text-brand-gray dark:text-white/60">Paid outside mobile money?</span>
+            <select
+              name="learningMode"
+              defaultValue={enrollment.learningMode ?? offeredLearningModes(course)[0]?.mode}
+              className="rounded-lg border border-black/10 px-3 py-1.5 dark:border-white/15 dark:bg-white/5 dark:text-white"
+            >
+              {offeredLearningModes(course).map(({ mode, feeCents }) => (
+                <option key={mode} value={mode}>
+                  {LEARNING_MODE_LABELS[mode]} ({formatUsdCents(feeCents)})
+                </option>
+              ))}
+            </select>
+            <SubmitButton variant="subtle" pendingLabel="Saving...">
+              Mark as paid
+            </SubmitButton>
+          </form>
         )}
         {courseHasFee(course) && enrollment.learningMode && (
           <div className="mb-4 flex items-center justify-between text-sm">

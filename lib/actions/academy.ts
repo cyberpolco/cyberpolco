@@ -23,6 +23,7 @@ import {
   recomputeSubmissionScore,
   getQuizAnswerById,
   setEnrollmentLearningMode,
+  markEnrollmentFeePaid,
   type AcademyCourse,
   type AcademyEnrollment,
   type Module,
@@ -270,24 +271,62 @@ export async function createEnrollmentAction(formData: FormData) {
     };
   }
 
+  const courseId = field(formData, "courseId");
+  const course = await getAcademyCourseById(courseId);
+  if (!course) throw new Error("Unknown course.");
+
+  if (existingStudentId) {
+    const already = (await getEnrollmentsByStudentId(existingStudentId)).find((e) => e.courseId === courseId);
+    if (already) redirect(`/admin/academy/students/${already.id}`);
+  }
+
+  // Optional "already paid" (cash, bank transfer, …): the mode they paid
+  // for. Super-admin only, like marking paid from the student page, and only
+  // for a mode this course actually prices.
+  const paidMode = field(formData, "paidMode") as LearningMode | "";
+  const markPaid =
+    session.role === "super_admin" &&
+    (paidMode === "self_paced" || paidMode === "classroom") &&
+    learningModeFeeCents(course, paidMode) !== null;
+  const now = new Date().toISOString();
+
   const enrollment: AcademyEnrollment = {
     id: crypto.randomUUID(),
     ...identity,
-    courseId: field(formData, "courseId"),
+    courseId,
     completedLessonIds: [],
     certificateIssued: false,
     certificateFileUrl: null,
-    feePaid: false,
-    feePaidAt: null,
-    learningMode: null,
+    feePaid: markPaid,
+    feePaidAt: markPaid ? now : null,
+    learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
-    createdAt: new Date().toISOString(),
+    createdAt: now,
     createdBy: session.userId,
   };
 
   await saveAcademyEnrollment(enrollment);
   revalidatePath("/admin/academy/students");
-  redirect("/admin/academy/students");
+  redirect(existingStudentId ? `/admin/academy/students/${enrollment.id}` : "/admin/academy/students");
+}
+
+// Unlocks a paid course for a learner who paid outside PawaPay (cash, bank
+// transfer, …). Records the learning mode they paid for, which drives lesson
+// availability. Super-admin only: it's a financial decision.
+export async function markEnrollmentPaidAction(formData: FormData) {
+  await requireRole(["super_admin"]);
+
+  const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
+  if (!enrollment) throw new Error("Unknown enrollment.");
+  const course = await getAcademyCourseById(enrollment.courseId);
+  const mode = field(formData, "learningMode") as LearningMode;
+  if (!course || (mode !== "self_paced" && mode !== "classroom") || learningModeFeeCents(course, mode) === null) {
+    throw new Error("Choose one of this course's pricing options.");
+  }
+
+  if (!enrollment.feePaid) await markEnrollmentFeePaid(enrollment.id, mode);
+  revalidatePath(`/admin/academy/students/${enrollment.id}`);
+  revalidatePath("/admin/academy/students");
 }
 
 export async function deleteEnrollmentAction(formData: FormData) {
