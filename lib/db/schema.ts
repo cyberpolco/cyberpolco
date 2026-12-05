@@ -386,6 +386,9 @@ export const academyEnrollments = pgTable("academy_enrollments", {
   // no payment gateway is involved. See feePaidAt for when.
   feePaid: boolean("fee_paid").notNull().default(false),
   feePaidAt: text("fee_paid_at"),
+  // The super admin (users.id) who marked the fee paid by hand. Null when it
+  // was paid by mobile money, or marked paid before this column existed.
+  feePaidBy: text("fee_paid_by"),
   // The pricing option the student chose, set when they start a payment
   // (initiateAcademyDepositAction) — can't change while a deposit is in
   // flight, so once feePaid flips this is the mode they paid for. Null for

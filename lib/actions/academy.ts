@@ -298,6 +298,7 @@ export async function createEnrollmentAction(formData: FormData) {
     certificateFileUrl: null,
     feePaid: markPaid,
     feePaidAt: markPaid ? now : null,
+    feePaidBy: markPaid ? session.userId : null,
     learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
     createdAt: now,
@@ -313,7 +314,7 @@ export async function createEnrollmentAction(formData: FormData) {
 // transfer, …). Records the learning mode they paid for, which drives lesson
 // availability. Super-admin only: it's a financial decision.
 export async function markEnrollmentPaidAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
   if (!enrollment) throw new Error("Unknown enrollment.");
@@ -323,7 +324,7 @@ export async function markEnrollmentPaidAction(formData: FormData) {
     throw new Error("Choose one of this course's pricing options.");
   }
 
-  if (!enrollment.feePaid) await markEnrollmentFeePaid(enrollment.id, mode);
+  if (!enrollment.feePaid) await markEnrollmentFeePaid(enrollment.id, { learningMode: mode, paidBy: session.userId });
   revalidatePath(`/admin/academy/students/${enrollment.id}`);
   revalidatePath("/admin/academy/students");
 }
@@ -646,6 +647,7 @@ export async function selfEnrollAction(formData: FormData) {
     certificateFileUrl: null,
     feePaid: false,
     feePaidAt: null,
+    feePaidBy: null,
     learningMode: null,
     lessonAvailability: {},
     createdAt: new Date().toISOString(),

@@ -1,0 +1,1 @@
+ALTER TABLE "academy_enrollments" ADD COLUMN "fee_paid_by" text;

@@ -61,6 +61,9 @@ export default async function StudentDetailPage({
 
   const users = await getUsers();
   const hasLinkedAccount = users.some((u) => u.linkedId === enrollment.id);
+  const paidByUser = enrollment.feePaidBy ? users.find((u) => u.id === enrollment.feePaidBy) : undefined;
+  // The account may have been deleted since — still say it was done by hand.
+  const paidByLabel = paidByUser ? paidByUser.name || paidByUser.email : "an admin (account since removed)";
 
   return (
     <div className="max-w-2xl">
@@ -124,6 +127,12 @@ export default async function StudentDetailPage({
               Mark as paid
             </SubmitButton>
           </form>
+        )}
+        {courseHasFee(course) && enrollment.feePaid && (enrollment.feePaidBy || enrollment.feePaidAt) && (
+          <p className="-mt-3 mb-4 text-right text-xs text-brand-gray dark:text-white/60">
+            {enrollment.feePaidBy ? `Marked paid by ${paidByLabel}` : "Paid"}
+            {enrollment.feePaidAt && ` on ${formatDateTime(enrollment.feePaidAt)}`}
+          </p>
         )}
         {courseHasFee(course) && enrollment.learningMode && (
           <div className="mb-4 flex items-center justify-between text-sm">

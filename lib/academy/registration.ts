@@ -97,6 +97,7 @@ async function activate(
       certificateFileUrl: null,
       feePaid: false,
       feePaidAt: null,
+      feePaidBy: null,
       learningMode: null,
       lessonAvailability: {},
       createdAt: new Date().toISOString(),

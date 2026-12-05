@@ -124,6 +124,7 @@ export type AcademyEnrollment = {
   certificateFileUrl: string | null;
   feePaid: boolean;
   feePaidAt: string | null;
+  feePaidBy: string | null;
   learningMode: LearningMode | null;
   lessonAvailability: Record<string, string | null>;
   createdAt: string;
@@ -346,10 +347,17 @@ export async function saveAcademyEnrollment(enrollment: AcademyEnrollment): Prom
 // learningMode is passed when an admin marks the fee paid by hand (cash,
 // bank transfer…) — the PawaPay path records the mode when the deposit
 // starts (setEnrollmentLearningMode), so it omits it.
-export async function markEnrollmentFeePaid(id: string, learningMode?: LearningMode): Promise<void> {
+export async function markEnrollmentFeePaid(
+  id: string,
+  manual?: { learningMode: LearningMode; paidBy: string }
+): Promise<void> {
   await db
     .update(academyEnrollmentsTable)
-    .set({ feePaid: true, feePaidAt: new Date().toISOString(), ...(learningMode ? { learningMode } : {}) })
+    .set({
+      feePaid: true,
+      feePaidAt: new Date().toISOString(),
+      ...(manual ? { learningMode: manual.learningMode, feePaidBy: manual.paidBy } : {}),
+    })
     .where(eq(academyEnrollmentsTable.id, id));
 }
 
