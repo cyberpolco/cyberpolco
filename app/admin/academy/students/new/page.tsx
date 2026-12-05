@@ -8,7 +8,7 @@ export default async function NewEnrollmentPage({
 }: {
   searchParams: Promise<{ student?: string }>;
 }) {
-  const session = await requireRole(["super_admin", "teacher"]);
+  await requireRole(["super_admin"]);
   const { student } = await searchParams;
 
   const [courses, existingStudents] = await Promise.all([getAcademyCourses(), getDistinctStudents()]);
@@ -27,7 +27,6 @@ export default async function NewEnrollmentPage({
           <EnrollmentForm
             courses={courses}
             existingStudents={existingStudents}
-            canMarkPaid={session.role === "super_admin"}
             defaultStudentId={existingStudents.some((s) => s.studentId === student) ? student : undefined}
           />
         </div>

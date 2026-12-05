@@ -35,12 +35,14 @@ export default async function AcademyStudentsPage({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Students</h1>
-        <Link
-          href="/admin/academy/students/new"
-          className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
-        >
-          <Plus size={16} /> New student
-        </Link>
+        {session.role === "super_admin" && (
+          <Link
+            href="/admin/academy/students/new"
+            className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
+          >
+            <Plus size={16} /> New student
+          </Link>
+        )}
       </div>
 
       <div className="mt-6">

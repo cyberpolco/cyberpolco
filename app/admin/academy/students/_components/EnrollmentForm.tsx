@@ -13,13 +13,10 @@ type ExistingStudent = { studentId: string; studentName: string; email: string; 
 export default function EnrollmentForm({
   courses,
   existingStudents,
-  canMarkPaid,
   defaultStudentId,
 }: {
   courses: AcademyCourse[];
   existingStudents: ExistingStudent[];
-  // Super admins can record that the learner already paid (cash, transfer…).
-  canMarkPaid: boolean;
   // Preselects "Existing student" with this Student ID (from a student's page).
   defaultStudentId?: string;
 }) {
@@ -124,7 +121,7 @@ export default function EnrollmentForm({
         </select>
       </div>
 
-      {canMarkPaid && offered.length > 0 && (
+      {offered.length > 0 && (
         <div>
           <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Payment</label>
           {/* key: reset the choice when the course (and its prices) change. */}

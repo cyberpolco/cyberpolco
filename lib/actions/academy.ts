@@ -245,8 +245,9 @@ export async function deleteAcademyCourseAction(formData: FormData) {
   revalidatePath("/admin/academy/courses");
 }
 
+// Manual enrollment is super-admin only, like marking a fee paid.
 export async function createEnrollmentAction(formData: FormData) {
-  const session = await requireRole(["super_admin", "teacher"]);
+  const session = await requireRole(["super_admin"]);
 
   // "Existing student" mode reuses an already-registered student's identity
   // (id/name/email/phone) so the same person can be enrolled in more than one
@@ -281,11 +282,9 @@ export async function createEnrollmentAction(formData: FormData) {
   }
 
   // Optional "already paid" (cash, bank transfer, …): the mode they paid
-  // for. Super-admin only, like marking paid from the student page, and only
-  // for a mode this course actually prices.
+  // for — only a mode this course actually prices.
   const paidMode = field(formData, "paidMode") as LearningMode | "";
   const markPaid =
-    session.role === "super_admin" &&
     (paidMode === "self_paced" || paidMode === "classroom") &&
     learningModeFeeCents(course, paidMode) !== null;
   const now = new Date().toISOString();

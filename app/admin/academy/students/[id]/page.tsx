@@ -70,12 +70,14 @@ export default async function StudentDetailPage({
       <p className="mt-1 text-brand-gray dark:text-white/60">
         {enrollment.studentId} · {course?.en.title ?? "Unknown course"}
       </p>
-      <Link
-        href={`/admin/academy/students/new?student=${encodeURIComponent(enrollment.studentId)}`}
-        className="mt-2 inline-block text-sm font-semibold text-brand-blue hover:underline"
-      >
-        + Enroll in another course
-      </Link>
+      {session.role === "super_admin" && (
+        <Link
+          href={`/admin/academy/students/new?student=${encodeURIComponent(enrollment.studentId)}`}
+          className="mt-2 inline-block text-sm font-semibold text-brand-blue hover:underline"
+        >
+          + Enroll in another course
+        </Link>
+      )}
 
       {/* Password reset stays super_admin-only — see the identical comment
           in app/admin/starlink/[id]/edit/page.tsx. */}
