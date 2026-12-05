@@ -4,7 +4,7 @@
  * development without any external account set up.
  */
 
-import { appendSignature } from "./signature";
+import { renderEmailLayout } from "./layout";
 
 // Every email the app sends is automated, so they all go out from noreply@
 // (an alias of info@ — replies still land in the info@ inbox).
@@ -21,7 +21,8 @@ type SendEmailInput = {
 export async function sendEmail({ to, subject, html: body, attachments }: SendEmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = FROM;
-  const html = appendSignature(body, from);
+  // Every email gets the same design: header, house-styled body, signature.
+  const html = renderEmailLayout({ body, subject, from });
 
   if (!apiKey) {
     console.log("[email:dev-fallback] RESEND_API_KEY not set — logging instead of sending.");

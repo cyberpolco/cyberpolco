@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendSignature, extractAddress, renderSignature } from "./signature";
+import { extractAddress, renderSignature } from "./signature";
 
 describe("extractAddress", () => {
   it("pulls the address out of a display-name header", () => {
@@ -35,13 +35,5 @@ describe("renderSignature", () => {
     const html = renderSignature("Cyber PolCo <notifications@cyberpolco.com>");
     expect(html).toContain("General Enquiries");
     expect(html).toContain('href="mailto:info@cyberpolco.com"');
-  });
-});
-
-describe("appendSignature", () => {
-  it("keeps the body and adds the signature after it", () => {
-    const html = appendSignature("<p>Hello</p>", "support@cyberpolco.com");
-    expect(html.startsWith("<p>Hello</p>")).toBe(true);
-    expect(html).toContain("Client Support");
   });
 });

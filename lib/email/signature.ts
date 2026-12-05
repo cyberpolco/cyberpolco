@@ -8,7 +8,19 @@
  */
 
 const ASSET_BASE = "https://www.cyberpolco.com/email-signature";
-const FONT = "'Poppins', Arial, Helvetica, sans-serif";
+// Shared with lib/email/layout.ts so the message body and the footer use
+// the same fonts and colours.
+export const EMAIL_FONT = "'Poppins', Arial, Helvetica, sans-serif";
+export const HEADING_FONT = `'Telegraf', ${EMAIL_FONT}`;
+export const BRAND = {
+  blue: "#626fda",
+  red: "#e3484f",
+  yellow: "#e69c3f",
+  navy: "#2f3555",
+  text: "#424242",
+  page: "#f1f2f7",
+} as const;
+const FONT = EMAIL_FONT;
 
 type SignatureIdentity = {
   name: string;
@@ -62,7 +74,9 @@ function socialCell(href: string, file: string, alt: string): string {
   return `<td style="padding:0 7px 0 0;"><a href="${href}" style="text-decoration:none;">${icon(file, alt, 26)}</a></td>`;
 }
 
-export function renderSignature(from: string): string {
+// width: 560 matches the hand-pasted webmail signature; the email layout
+// passes its narrower content width.
+export function renderSignature(from: string, width = 560): string {
   const known = extractAddress(from);
   const address = IDENTITIES[known] ? known : FALLBACK_ADDRESS;
   const id = IDENTITIES[address];
@@ -77,9 +91,9 @@ export function renderSignature(from: string): string {
   const bar = (height: number, color: string) =>
     `<tr><td width="3" height="${height}" bgcolor="${color}" style="width:3px;height:${height}px;background:${color};font-size:0;line-height:0;">&nbsp;</td></tr>`;
 
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="border-collapse:collapse;width:560px;max-width:100%;font-family:${FONT};">
+  return `<table role="presentation" class="cp-sig" cellpadding="0" cellspacing="0" border="0" width="${width}" style="border-collapse:collapse;width:${width}px;max-width:100%;font-family:${FONT};">
 <tr>
-<td width="104" valign="top" style="padding:2px 18px 0 0;width:104px;">${icon("logo.png", "Cyber PolCo", 92)}</td>
+<td class="cp-sig-logo" width="104" valign="top" style="padding:2px 18px 0 0;width:104px;">${icon("logo.png", "Cyber PolCo", 92)}</td>
 <td width="3" style="width:3px;padding:0;" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${bar(84, "#626fda")}${bar(50, "#e3484f")}${bar(36, "#e69c3f")}</table></td>
 <td valign="top" style="padding:0 0 0 18px;">
 <div style="font-family:${FONT};"><span style="font-family:'Telegraf', ${FONT};font-size:18px;line-height:24px;font-weight:bold;color:#2f3555;letter-spacing:0.2px;">${id.name}</span><br><span style="font-size:12.5px;line-height:18px;color:#626fda;font-weight:bold;">${id.titleFr}</span>${titleEn}${companyLine}</div>
@@ -89,10 +103,6 @@ ${spacer}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>${socialCell("https://www.linkedin.com/company/cyberpolco", "linkedin.png", "LinkedIn")}${socialCell("https://www.x.com/cyber_polco", "x.png", "X")}${socialCell("https://www.youtube.com/cyberpolco", "youtube.png", "YouTube")}${socialCell("https://www.tiktok.com/@cyberpolco", "tiktok.png", "TikTok")}${socialCell("https://www.github.com/cyberpolco", "github.png", "GitHub")}</tr></table>
 </td></tr>
 <tr><td colspan="3" style="padding:16px 0 0 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td bgcolor="#2f3555" style="background:#2f3555;padding:11px 16px;border-radius:8px 0 0 8px;"><span style="font-family:${FONT};font-size:11.5px;line-height:16px;letter-spacing:2.2px;white-space:nowrap;text-transform:uppercase;font-weight:bold;color:#ffffff;">Limit the risk now</span></td><td bgcolor="#2f3555" align="right" style="background:#2f3555;padding:11px 16px;border-radius:0 8px 8px 0;white-space:nowrap;"><a href="https://www.cyberpolco.com" style="font-family:${FONT};font-size:12px;font-weight:bold;color:#e69c3f;text-decoration:none;">cyberpolco.com &rarr;</a></td></tr></table></td></tr>
-<tr><td colspan="3" style="padding:14px 0 0 0;font-family:${FONT};font-size:9.5px;line-height:13px;color:#8a8fa3;max-width:560px;"><b>CONFIDENTIEL</b> &ndash; Ce message et ses pi&egrave;ces jointes sont destin&eacute;s exclusivement &agrave; leurs destinataires. Si vous l&rsquo;avez re&ccedil;u par erreur, merci d&rsquo;en informer l&rsquo;exp&eacute;diteur et de le supprimer. Toute utilisation ou diffusion non autoris&eacute;e est interdite.<br><b>CONFIDENTIAL</b> &ndash; This message and any attachments are intended solely for the named recipients. If you received it in error, please notify the sender and delete it. Any unauthorised use or disclosure is prohibited.</td></tr>
+<tr><td colspan="3" style="padding:14px 0 0 0;font-family:${FONT};font-size:9.5px;line-height:13px;color:#8a8fa3;max-width:${width}px;"><b>CONFIDENTIEL</b> &ndash; Ce message et ses pi&egrave;ces jointes sont destin&eacute;s exclusivement &agrave; leurs destinataires. Si vous l&rsquo;avez re&ccedil;u par erreur, merci d&rsquo;en informer l&rsquo;exp&eacute;diteur et de le supprimer. Toute utilisation ou diffusion non autoris&eacute;e est interdite.<br><b>CONFIDENTIAL</b> &ndash; This message and any attachments are intended solely for the named recipients. If you received it in error, please notify the sender and delete it. Any unauthorised use or disclosure is prohibited.</td></tr>
 </table>`;
-}
-
-export function appendSignature(html: string, from: string): string {
-  return `${html}<div style="margin-top:32px;">${renderSignature(from)}</div>`;
 }
