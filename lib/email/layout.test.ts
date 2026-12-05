@@ -19,6 +19,11 @@ describe("applyHouseStyles", () => {
     expect(html).toBe("<pre>x</pre><br><abbr>y</abbr><bdi>z</bdi>");
   });
 
+  it("renders a link with class=\"button\" as the brand button", () => {
+    const html = applyHouseStyles('<a class="button" href="x">Log in</a>');
+    expect(html).toMatch(/<a style="display:inline-block;[^"]*background:#626fda[^"]*" class="button" href="x">/);
+  });
+
   it("handles self-closing hr", () => {
     expect(applyHouseStyles("<hr />")).toMatch(/^<hr style="[^"]+" \/>$/);
   });

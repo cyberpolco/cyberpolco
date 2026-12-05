@@ -152,7 +152,8 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
           <li>Identifiant : <strong>{{loginId}}</strong></li>
           <li>Mot de passe temporaire : <strong>{{tempPassword}}</strong></li>
         </ul>
-        <p>Connectez-vous ici : <a href="{{loginUrl}}">{{loginUrl}}</a>. Vous devrez choisir un nouveau mot de passe lors de votre première connexion.</p>
+        <p>Vous devrez choisir un nouveau mot de passe lors de votre première connexion.</p>
+        <p><a class="button" href="{{loginUrl}}">Me connecter</a></p>
         <p>Vos cours sélectionnés vous attendent dans « Mes cours ».</p>
         <p>Votre attestation d'inscription et le reçu de vos frais d'inscription sont joints à cet e-mail (PDF).</p>
         <p>— L'équipe Cyber PolCo</p>`,
@@ -165,7 +166,8 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
           <li>Login ID: <strong>{{loginId}}</strong></li>
           <li>Temporary password: <strong>{{tempPassword}}</strong></li>
         </ul>
-        <p>Log in here: <a href="{{loginUrl}}">{{loginUrl}}</a>. You'll be asked to choose a new password the first time you log in.</p>
+        <p>You'll be asked to choose a new password the first time you log in.</p>
+        <p><a class="button" href="{{loginUrl}}">Log in</a></p>
         <p>The courses you picked are waiting for you under "My courses".</p>
         <p>Your proof of registration and the receipt for your registration fee are attached to this email (PDF).</p>
         <p>— The Cyber PolCo team</p>`,
@@ -182,7 +184,8 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>Pour vous connecter à Cyber PolCo Academy, vous utiliserez désormais ce nouvel identifiant :</p>
         <p><strong>{{loginId}}</strong></p>
         <p>Votre mot de passe ne change pas. Votre matricule et votre adresse e-mail personnelle ne permettent plus de vous connecter.</p>
-        <p>Connectez-vous ici : <a href="{{loginUrl}}">{{loginUrl}}</a> (onglet « Étudiant »). Mot de passe oublié ? Utilisez le lien « Mot de passe oublié ? » sur la page de connexion.</p>
+        <p>Connectez-vous dans l'onglet « Étudiant ». Mot de passe oublié ? Utilisez le lien « Mot de passe oublié ? » sur la page de connexion.</p>
+        <p><a class="button" href="{{loginUrl}}">Me connecter</a></p>
         <p>— L'équipe Cyber PolCo</p>`,
     },
     defaultEn: {
@@ -191,7 +194,8 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>From now on, you sign in to Cyber PolCo Academy with this new login ID:</p>
         <p><strong>{{loginId}}</strong></p>
         <p>Your password stays the same. Your Student ID and personal email can no longer be used to sign in.</p>
-        <p>Log in here: <a href="{{loginUrl}}">{{loginUrl}}</a> ("Student" tab). Forgot your password? Use "Forgot password?" on the login page.</p>
+        <p>Sign in on the "Student" tab. Forgot your password? Use "Forgot password?" on the login page.</p>
+        <p><a class="button" href="{{loginUrl}}">Log in</a></p>
         <p>— The Cyber PolCo team</p>`,
     },
   },
@@ -203,16 +207,18 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     defaultFr: {
       subject: "Réinitialisez votre mot de passe Cyber PolCo",
       body: `<h2>Bonjour {{name}},</h2>
-        <p>Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le lien ci-dessous pour en choisir un nouveau (valable 1 heure) :</p>
-        <p><a href="{{resetUrl}}">{{resetUrl}}</a></p>
+        <p>Nous avons reçu une demande de réinitialisation de votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau (lien valable 1 heure) :</p>
+        <p><a class="button" href="{{resetUrl}}">Choisir un nouveau mot de passe</a></p>
+        <p>Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>{{resetUrl}}</p>
         <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste inchangé.</p>
         <p>— L'équipe Cyber PolCo</p>`,
     },
     defaultEn: {
       subject: "Reset your Cyber PolCo password",
       body: `<h2>Hello {{name}},</h2>
-        <p>We received a request to reset your password. Click the link below to choose a new one (valid for 1 hour):</p>
-        <p><a href="{{resetUrl}}">{{resetUrl}}</a></p>
+        <p>We received a request to reset your password. Click the button below to choose a new one (the link is valid for 1 hour):</p>
+        <p><a class="button" href="{{resetUrl}}">Choose a new password</a></p>
+        <p>If the button doesn't work, copy this link into your browser:<br>{{resetUrl}}</p>
         <p>If you didn't ask for this, just ignore this email — your current password stays the same.</p>
         <p>— The Cyber PolCo team</p>`,
     },

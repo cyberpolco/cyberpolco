@@ -31,14 +31,18 @@ const TAG_STYLES: Record<string, string> = {
   th: `font-family:${EMAIL_FONT};font-size:13px;line-height:20px;font-weight:bold;color:${BRAND.navy};text-align:left;`,
 };
 
+// <a class="button"> in a template body renders as the brand button.
+const BUTTON_STYLE = `display:inline-block;padding:13px 26px;background:${BRAND.blue};border-radius:999px;font-family:${EMAIL_FONT};font-size:15px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;`;
+const BUTTON_CLASS = /\sclass\s*=\s*(["'])[^"']*\bbutton\b[^"']*\1/i;
+
 const TAG_PATTERN = new RegExp(`<(${Object.keys(TAG_STYLES).join("|")})(\\s[^>]*)?>`, "gi");
 const STYLE_ATTR = /\sstyle\s*=\s*(["'])([\s\S]*?)\1/i;
 
 /** Adds the house style to each known tag; an existing style attribute is kept and takes precedence. */
 export function applyHouseStyles(html: string): string {
   return html.replace(TAG_PATTERN, (match, tag: string, attrs: string | undefined) => {
-    const base = TAG_STYLES[tag.toLowerCase()];
     const rest = attrs ?? "";
+    const base = tag.toLowerCase() === "a" && BUTTON_CLASS.test(rest) ? BUTTON_STYLE : TAG_STYLES[tag.toLowerCase()];
     const existing = rest.match(STYLE_ATTR);
     if (existing) {
       const merged = rest.replace(STYLE_ATTR, ` style=${existing[1]}${base}${existing[2]}${existing[1]}`);
