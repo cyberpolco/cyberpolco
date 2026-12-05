@@ -10,6 +10,8 @@ import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
 import NextStepLink from "@/app/admin/academy/_components/NextStepLink";
 import { formatDateTime } from "@/lib/utils/date-format";
+import { Hourglass } from "lucide-react";
+import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
 
 // Border/background for a submitted question's review card: green/red for
 // instantly-graded types, a neutral amber for a free_text answer still
@@ -52,9 +54,9 @@ export default async function QuizPage({
 
   if (!submission && !isQuizAvailable(quiz, new Date())) {
     return (
-      <div className="max-w-2xl">
-        <BackLink href={backHref} label={`Back to ${course.en.title}`} />
-        <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">{quiz.title}</h1>
+      <div className="mx-auto max-w-3xl">
+        <BackLink href={backHref} label={course.en.title} />
+        <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
         <p className="mt-4 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
           {quiz.availableAt
             ? `This isn't available yet — it opens ${formatDateTime(quiz.availableAt)}.`
@@ -69,25 +71,41 @@ export default async function QuizPage({
     const isGraded = submission.gradingStatus === "graded";
 
     return (
-      <div className="max-w-2xl">
-        <BackLink href={backHref} label={`Back to ${course.en.title}`} />
-        <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">{quiz.title}</h1>
-        <p className="mt-1 text-brand-gray dark:text-white/60">
-          Submitted {formatDateTime(submission.submittedAt)}
-          {isGraded ? ` — Score: ${submission.scorePercent}%` : " — pending review"}
-        </p>
-        {!isGraded && (
-          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-            One or more answers here are graded by an instructor. Your score and the next step unlock once every
-            answer has been reviewed.
-          </p>
-        )}
+      <div className="mx-auto max-w-3xl">
+        <BackLink href={backHref} label={course.en.title} />
+        <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
+        <div
+          className={`mt-4 flex items-center gap-4 rounded-3xl p-5 ${
+            isGraded ? "bg-brand-blue/10" : "bg-status-warning/10"
+          }`}
+        >
+          {isGraded ? (
+            <ProgressRing percent={submission.scorePercent} size={64} />
+          ) : (
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-status-warning/15 text-status-warning">
+              <Hourglass size={26} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="font-semibold text-brand-dark dark:text-white">
+              {isGraded ? "Your score" : "Waiting for review"}
+            </p>
+            <p className="mt-0.5 text-xs text-brand-gray dark:text-white/60">
+              Submitted {formatDateTime(submission.submittedAt)}
+            </p>
+            {!isGraded && (
+              <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                Your instructor grades some answers by hand. Your score and the next step appear once they&apos;re done.
+              </p>
+            )}
+          </div>
+        </div>
 
         <div className="mt-6 space-y-4">
           {quiz.questions.map((q, i) => {
             const answer = answersByQuestion.get(q.id);
             return (
-              <div key={q.id} className={`rounded-xl border p-4 ${cardClass(q, answer)}`}>
+              <div key={q.id} className={`rounded-2xl border p-4 sm:p-5 ${cardClass(q, answer)}`}>
                 <p className="text-sm font-medium text-brand-dark dark:text-white">
                   {i + 1}. {q.text}
                 </p>
@@ -164,34 +182,44 @@ export default async function QuizPage({
           })}
         </div>
 
-        {isGraded && <NextStepLink step={nextStepAfterQuiz(course, quizId)} enrollmentId={enrollment.id} />}
+        {isGraded && (
+          <div className="mt-2">
+            <NextStepLink step={nextStepAfterQuiz(course, quizId)} enrollmentId={enrollment.id} />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl">
-      <BackLink href={backHref} label={`Back to ${course.en.title}`} />
-      <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">{quiz.title}</h1>
+    <div className="mx-auto max-w-3xl pb-24 md:pb-0">
+      <BackLink href={backHref} label={course.en.title} />
+      <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
+      <p className="mt-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
+        {quiz.questions.length} question{quiz.questions.length === 1 ? "" : "s"} · You have one attempt, so check
+        your answers before you submit.
+      </p>
 
-      <form action={submitQuizAction} className="mt-6 space-y-6">
+      <form action={submitQuizAction} className="mt-6 space-y-4">
         <input type="hidden" name="enrollmentId" value={enrollment.id} />
         <input type="hidden" name="quizId" value={quizId} />
 
         {quiz.questions.map((q, i) => (
-          <div
+          <fieldset
             key={q.id}
-            className="rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-4"
+            className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5"
           >
-            <p className="text-sm font-medium text-brand-dark dark:text-white">
-              {i + 1}. {q.text}
+            <legend className="sr-only">Question {i + 1}</legend>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-blue">
+              Question {i + 1} of {quiz.questions.length}
             </p>
+            <p className="mt-1 font-medium leading-snug text-brand-dark dark:text-white">{q.text}</p>
 
             {q.type === "multiple_choice" && (
-              <div className="mt-2 space-y-1.5">
+              <div className="mt-3 space-y-2">
                 {q.options.map((opt, oi) => (
-                  <label key={oi} className="flex items-center gap-2 text-sm text-brand-gray dark:text-white/60">
-                    <input type="radio" name={`question_${q.id}`} value={oi} required className="h-4 w-4" />
+                  <label key={oi} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-dark transition-colors hover:border-brand-blue/50 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15">
+                    <input type="radio" name={`question_${q.id}`} value={oi} required className="h-5 w-5 shrink-0 accent-brand-blue" />
                     {opt}
                   </label>
                 ))}
@@ -199,11 +227,11 @@ export default async function QuizPage({
             )}
 
             {q.type === "multiple_select" && (
-              <div className="mt-2 space-y-1.5">
+              <div className="mt-3 space-y-2">
                 <p className="text-xs text-brand-gray dark:text-white/60">Select all that apply.</p>
                 {q.options.map((opt, oi) => (
-                  <label key={oi} className="flex items-center gap-2 text-sm text-brand-gray dark:text-white/60">
-                    <input type="checkbox" name={`question_${q.id}`} value={oi} className="h-4 w-4" />
+                  <label key={oi} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-dark transition-colors hover:border-brand-blue/50 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15">
+                    <input type="checkbox" name={`question_${q.id}`} value={oi} className="h-5 w-5 shrink-0 accent-brand-blue" />
                     {opt}
                   </label>
                 ))}
@@ -211,25 +239,34 @@ export default async function QuizPage({
             )}
 
             {q.type === "free_text" && (
-              <div className="mt-2 space-y-1">
+              <div className="mt-3 space-y-1">
                 <textarea
                   name={`question_${q.id}`}
                   required
                   rows={6}
-                  className="w-full rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
+                  placeholder="Type your answer..."
+                  className="w-full rounded-xl border border-black/10 px-4 py-3 text-base focus:border-brand-blue focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white sm:text-sm"
                 />
                 <p className="text-xs text-brand-gray dark:text-white/60">
                   This answer is graded by AI and reviewed by an instructor before it counts toward your score.
                 </p>
               </div>
             )}
-          </div>
+          </fieldset>
         ))}
         {quiz.questions.length === 0 && (
           <p className="text-sm text-brand-gray dark:text-white/60">This quiz has no questions yet.</p>
         )}
 
-        <SubmitButton pendingLabel="Submitting...">Submit</SubmitButton>
+        {quiz.questions.length > 0 && (
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-black/5 bg-white/95 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-brand-dark/95 md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none md:dark:bg-transparent">
+            <div className="mx-auto max-w-3xl">
+              <SubmitButton pendingLabel="Submitting..." className="min-h-11 w-full py-0! md:w-auto">
+                Submit answers
+              </SubmitButton>
+            </div>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -13,7 +13,7 @@ export default function NextStepLink({ step, enrollmentId }: { step: NextStep; e
   return (
     <Link
       href={href}
-      className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue/90"
+      className="mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue/90 sm:inline-flex sm:w-auto"
     >
       {step.label} <ArrowRight size={14} />
     </Link>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Lock, FileQuestion } from "lucide-react";
+import { Lock, FileQuestion, CircleCheckBig, Hourglass, ChevronRight } from "lucide-react";
 import { isQuizAvailable } from "@/lib/academy/quiz";
 import type { Quiz, QuizSubmission } from "@/lib/db/academy";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -18,36 +18,61 @@ export default function QuizStatusCard({
   if (!quiz) return null;
 
   const available = isQuizAvailable(quiz, new Date());
+  const pendingReview = submission?.gradingStatus === "pending_review";
 
-  return (
-    <div className="mt-4 rounded-xl border border-black/5 dark:border-white/10 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-brand-dark dark:text-white">
-          <FileQuestion size={16} className="text-brand-blue" />
-          {label}: {quiz.title}
-        </div>
-        {submission?.gradingStatus === "pending_review" ? (
-          <span className="rounded-full bg-status-warning/15 px-2.5 py-0.5 text-xs font-semibold text-status-warning">
-            Pending review
-          </span>
-        ) : submission ? (
-          <span className="rounded-full bg-status-good/15 px-2.5 py-0.5 text-xs font-semibold text-status-good">
-            Completed — {submission.scorePercent}%
-          </span>
-        ) : available ? (
-          <Link
-            href={href}
-            className="rounded-full bg-brand-blue/10 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue/15"
-          >
-            Take {label.toLowerCase()}
-          </Link>
-        ) : (
-          <span className="flex items-center gap-1 rounded-full bg-black/5 dark:bg-white/10 px-2.5 py-0.5 text-xs font-medium text-brand-gray dark:text-white/60">
-            <Lock size={11} />
-            {quiz.availableAt ? `Available ${formatDateTime(quiz.availableAt)}` : "Not yet scheduled"}
-          </span>
-        )}
-      </div>
-    </div>
+  const icon = pendingReview ? (
+    <Hourglass size={18} />
+  ) : submission ? (
+    <CircleCheckBig size={18} />
+  ) : available ? (
+    <FileQuestion size={18} />
+  ) : (
+    <Lock size={16} />
   );
+  const iconClass = pendingReview
+    ? "bg-status-warning/15 text-status-warning"
+    : submission
+      ? "bg-status-good/15 text-status-good"
+      : available
+        ? "bg-brand-red/10 text-brand-red"
+        : "bg-black/5 text-brand-gray dark:bg-white/10 dark:text-white/50";
+  const status = pendingReview
+    ? "Submitted · waiting for your instructor's review"
+    : submission
+      ? `Completed · score ${submission.scorePercent}%`
+      : available
+        ? "Open now · one attempt"
+        : quiz.availableAt
+          ? `Opens ${formatDateTime(quiz.availableAt)}`
+          : "Not scheduled yet";
+
+  const body = (
+    <>
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${iconClass}`}>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold uppercase tracking-wide text-brand-gray dark:text-white/50">
+          {label}
+        </span>
+        <span className="block font-medium leading-snug text-brand-dark dark:text-white">{quiz.title}</span>
+        <span className="mt-0.5 block text-xs text-brand-gray dark:text-white/60">{status}</span>
+      </span>
+    </>
+  );
+  const base =
+    "mt-4 flex min-h-16 items-center gap-3 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2";
+
+  // Clickable once there's something to do or see: take it, or review it.
+  if (submission || available) {
+    return (
+      <Link href={href} className={`${base} transition-shadow hover:shadow-md active:bg-black/[0.02]`}>
+        {body}
+        {available && !submission ? (
+          <span className="shrink-0 rounded-full bg-brand-red px-4 py-2 text-xs font-semibold text-white">Start</span>
+        ) : (
+          <ChevronRight size={18} className="shrink-0 text-brand-gray/50" />
+        )}
+      </Link>
+    );
+  }
+  return <div className={base}>{body}</div>;
 }

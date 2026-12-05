@@ -20,6 +20,7 @@ import {
   Phone,
   Mail,
   Wallet,
+  Home,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { logoutAction } from "@/lib/actions/auth";
@@ -36,6 +37,7 @@ import AdminNavLink from "@/app/admin/_components/AdminNavLink";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
 import AdminProgressBar from "@/app/admin/_components/AdminProgressBar";
+import StudentBottomNav from "@/app/admin/academy/_components/learner/StudentBottomNav";
 import { ToastProvider } from "@/components/ui/toast";
 import { APP_VERSION } from "@/lib/version";
 import "../globals.css";
@@ -233,6 +235,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return { ...item, badge: count > 0 ? count : undefined };
   });
 
+  const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
+
   const cookieStore = await cookies();
   const isDark = cookieStore.get(THEME_COOKIE_NAME)?.value === "dark";
 
@@ -284,7 +288,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <LogoutButton />
                   </form>
                 </aside>
-                <main className="flex-1 p-6 md:p-10">{children}</main>
+                <main className={isStudent ? "min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:p-10" : "flex-1 p-6 md:p-10"}>
+                  {children}
+                </main>
+                {isStudent && (
+                  <StudentBottomNav
+                    tabs={[
+                      { href: "/admin/dashboard", label: "Home", icon: <Home size={20} /> },
+                      { href: "/admin/academy/my-courses", label: "Courses", icon: <BookOpen size={20} /> },
+                      { href: "/admin/academy/progress", label: "Progress", icon: <TrendingUp size={20} /> },
+                      { href: "/admin/academy/profile", label: "Profile", icon: <UserCircle size={20} /> },
+                    ]}
+                  />
+                )}
               </div>
             </NavProgressProvider>
           ) : (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CircleCheckBig, Circle, Lock } from "lucide-react";
+import { CircleCheckBig, Lock, ChevronRight, FileText } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
@@ -29,60 +29,113 @@ export default async function ModuleDetailPage({
   // re-check here too so a direct link can't bypass it.
   if (courseHasFee(course) && !enrollment.feePaid) redirect(`/admin/academy/my-courses/${enrollment.id}`);
 
-  const courseModule = course.modules.find((m) => m.id === moduleId);
+  const moduleIndex = course.modules.findIndex((m) => m.id === moduleId);
+  const courseModule = course.modules[moduleIndex];
   if (!courseModule) notFound();
 
   const completed = new Set(enrollment.completedLessonIds);
   const now = new Date();
+  const total = courseModule.lessons.length;
+  const done = courseModule.lessons.filter((l) => completed.has(l.id)).length;
+  // The first open lesson not yet done gets highlighted as "up next".
+  const nextLessonId = courseModule.lessons.find(
+    (l) => !completed.has(l.id) && lessonAvailability(enrollment, l, now).available
+  )?.id;
 
   return (
-    <div className="max-w-2xl">
-      <BackLink href={`/admin/academy/my-courses/${enrollment.id}`} label={`Back to ${course.en.title}`} />
+    <div className="mx-auto max-w-3xl">
+      <BackLink href={`/admin/academy/my-courses/${enrollment.id}`} label={course.en.title} />
 
-      <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">{courseModule.title}</h1>
+      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-brand-blue">
+        Module {moduleIndex + 1} of {course.modules.length}
+      </p>
+      <h1 className="mt-1 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{courseModule.title}</h1>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
+          <div
+            className={`h-full rounded-full ${done === total && total > 0 ? "bg-status-good" : "bg-brand-blue"}`}
+            style={{ width: `${total ? (done / total) * 100 : 0}%` }}
+          />
+        </div>
+        <span className="text-sm tabular-nums text-brand-gray dark:text-white/60">
+          {done}/{total}
+        </span>
+      </div>
 
-      <div className="mt-6 space-y-3">
-        {courseModule.lessons.map((l) => {
+      <ol className="mt-6 space-y-2.5">
+        {courseModule.lessons.map((l, i) => {
           const isDone = completed.has(l.id);
+          const isNext = l.id === nextLessonId;
           const availability = lessonAvailability(enrollment, l, now);
           if (!availability.available) {
             return (
-              <div
+              <li
                 key={l.id}
-                className="flex items-center gap-2 rounded-xl border border-dashed border-black/10 dark:border-white/15 p-4 text-sm text-brand-gray dark:text-white/50"
+                className="flex min-h-16 items-center gap-3 rounded-2xl border border-dashed border-black/10 p-4 text-brand-gray dark:border-white/15 dark:text-white/50"
               >
-                <Lock size={16} className="text-black/30 dark:text-white/30" />
-                <span className="flex-1">{l.title}</span>
-                <span className="text-xs">
-                  {availability.opensAt ? `Available ${formatDateTime(availability.opensAt)}` : "Not available yet"}
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/5 dark:bg-white/10">
+                  <Lock size={15} />
                 </span>
-              </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium leading-snug">{l.title}</span>
+                  <span className="mt-0.5 block text-xs">
+                    {availability.opensAt ? `Opens ${formatDateTime(availability.opensAt)}` : "Not available yet"}
+                  </span>
+                </span>
+              </li>
             );
           }
           return (
-            <Link
-              key={l.id}
-              href={`/admin/academy/my-courses/${enrollment.id}/modules/${moduleId}/lessons/${l.id}`}
-              className="flex items-center gap-2 rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-4 text-sm font-medium text-brand-dark dark:text-white transition-shadow hover:shadow-md"
-            >
-              {isDone ? (
-                <CircleCheckBig size={16} className="text-brand-blue" />
-              ) : (
-                <Circle size={16} className="text-black/20 dark:text-white/20" />
-              )}
-              {l.title}
-            </Link>
+            <li key={l.id}>
+              <Link
+                href={`/admin/academy/my-courses/${enrollment.id}/modules/${moduleId}/lessons/${l.id}`}
+                className={`flex min-h-16 items-center gap-3 rounded-2xl border bg-white p-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:bg-brand-dark-2 ${
+                  isNext ? "border-brand-blue/40 ring-1 ring-brand-blue/20" : "border-black/5 dark:border-white/10"
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    isDone
+                      ? "bg-status-good/15 text-status-good"
+                      : isNext
+                        ? "bg-brand-blue text-white"
+                        : "bg-brand-blue/10 text-brand-blue"
+                  }`}
+                >
+                  {isDone ? <CircleCheckBig size={18} /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium leading-snug text-brand-dark dark:text-white">{l.title}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-brand-gray dark:text-white/60">
+                    {isDone ? (
+                      "Completed"
+                    ) : isNext ? (
+                      <span className="font-semibold text-brand-blue">Up next</span>
+                    ) : (
+                      "Not started"
+                    )}
+                    {l.materialUrl && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <FileText size={11} /> Material
+                      </>
+                    )}
+                  </span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-brand-gray/50" />
+              </Link>
+            </li>
           );
         })}
         {courseModule.lessons.length === 0 && (
-          <p className="rounded-xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
+          <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
             This module has no lessons yet.
-          </p>
+          </li>
         )}
-      </div>
+      </ol>
 
       <QuizStatusCard
-        label="Module Test"
+        label="Module test"
         quiz={courseModule.test}
         submission={courseModule.test ? submissions.find((s) => s.quizId === courseModule.test?.id) : undefined}
         href={courseModule.test ? `/admin/academy/my-courses/${enrollment.id}/quiz/${courseModule.test.id}` : ""}

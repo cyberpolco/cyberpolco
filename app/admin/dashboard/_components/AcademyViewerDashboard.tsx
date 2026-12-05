@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { GraduationCap, Award, TrendingUp } from "lucide-react";
+import { GraduationCap, Award, TrendingUp, PlayCircle, ChevronRight, Lock, Compass } from "lucide-react";
 import { progressPercent } from "@/lib/academy/progress";
+import { courseHasFee } from "@/lib/academy/pricing";
+import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
+import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
+import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
 
-// Read-only overview — the interactive parts (lesson access, marking
-// progress, paying, self-enrolling) live on the My Courses page now.
+// The learner's home: a greeting, one big "pick up where you left off"
+// card, quick stats and their courses. Paying, enrolling and lessons live on
+// the My Courses pages.
 export default function AcademyViewerDashboard({
   enrollments,
   courses,
@@ -12,76 +17,140 @@ export default function AcademyViewerDashboard({
   enrollments: AcademyEnrollment[];
   courses: AcademyCourse[];
 }) {
+  const firstName = enrollments[0]?.studentName.split(/\s+/)[0];
+
   if (enrollments.length === 0) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
-        <p className="mt-4 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
-          You&apos;re not enrolled in any courses yet. Contact your administrator, or browse{" "}
-          <Link href="/admin/academy/my-courses" className="text-brand-blue hover:underline">
-            available courses
+      <div className="mx-auto max-w-3xl">
+        <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Welcome</h1>
+        <div className="mt-6 rounded-3xl border border-dashed border-black/15 p-8 text-center dark:border-white/15">
+          <Compass className="mx-auto text-brand-blue" size={32} />
+          <p className="mt-3 font-semibold text-brand-dark dark:text-white">You&apos;re not enrolled in any courses yet</p>
+          <Link
+            href="/admin/academy/my-courses"
+            className="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand-blue px-6 text-sm font-semibold text-white"
+          >
+            Browse courses
           </Link>
-          .
-        </p>
+        </div>
       </div>
     );
   }
 
+  const now = new Date();
   const courseById = new Map(courses.map((c) => [c.id, c]));
-  const percents = enrollments.map((e) => progressPercent(e, courseById.get(e.courseId)));
-  const averageProgress = Math.round(percents.reduce((sum, p) => sum + p, 0) / percents.length);
+  const rows = enrollments.map((e) => {
+    const course = courseById.get(e.courseId);
+    const locked = courseHasFee(course) && !e.feePaid;
+    return {
+      enrollment: e,
+      course,
+      percent: progressPercent(e, course),
+      locked,
+      resume: locked ? null : resumeTarget(e, course, now),
+    };
+  });
+
+  // The course to feature: the furthest-along one that still has an open
+  // lesson to do, so the main button always leads somewhere useful.
+  const featured = rows
+    .filter((r) => r.resume)
+    .sort((a, b) => b.percent - a.percent)[0];
+
+  const averageProgress = Math.round(rows.reduce((sum, r) => sum + r.percent, 0) / rows.length);
   const certificatesEarned = enrollments.filter((e) => e.certificateIssued).length;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
-      <p className="mt-1 text-brand-gray dark:text-white/60">An overview of your Academy progress.</p>
+    <div className="mx-auto max-w-3xl">
+      <p className="text-sm text-brand-gray dark:text-white/60">Welcome back</p>
+      <h1 className="text-2xl font-bold text-brand-dark dark:text-white sm:text-3xl">{firstName}</h1>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-3">
-        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-          <GraduationCap className="text-brand-blue" size={22} />
-          <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{enrollments.length}</p>
-          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Enrolled courses</p>
-        </div>
-        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-          <TrendingUp className="text-brand-blue" size={22} />
-          <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{averageProgress}%</p>
-          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Average progress</p>
-        </div>
-        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-          <Award className="text-brand-blue" size={22} />
-          <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{certificatesEarned}</p>
-          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Certificates earned</p>
-        </div>
+      {featured?.resume && (
+        <Link
+          href={lessonPath(featured.enrollment.id, featured.resume.moduleId, featured.resume.lessonId)}
+          className="group mt-6 block overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-[#4b55b8] p-5 text-white shadow-lg shadow-brand-blue/20 transition-transform active:scale-[0.99] sm:p-6"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
+            {featured.resume.started ? "Continue learning" : "Start learning"}
+          </p>
+          <p className="mt-1 text-lg font-bold leading-snug">{featured.course?.en.title}</p>
+          <p className="mt-0.5 line-clamp-1 text-sm text-white/80">
+            {featured.resume.moduleTitle} · {featured.resume.lessonTitle}
+          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white" style={{ width: `${featured.percent}%` }} />
+            </div>
+            <span className="text-sm font-semibold tabular-nums">{featured.percent}%</span>
+          </div>
+          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-brand-blue">
+            <PlayCircle size={18} /> {featured.resume.started ? "Resume lesson" : "Start first lesson"}
+          </span>
+        </Link>
+      )}
+
+      <div className="mt-6 grid grid-cols-3 gap-3">
+        <Stat icon={<GraduationCap size={18} />} value={enrollments.length} label="Courses" />
+        <Stat icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label="Avg. progress" />
+        <Stat icon={<Award size={18} />} value={certificatesEarned} label="Certificates" />
       </div>
 
-      <div className="mt-8 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-blue">Your courses</h2>
-          <Link href="/admin/academy/my-courses" className="text-sm font-semibold text-brand-blue hover:underline">
-            View all
-          </Link>
-        </div>
-        <div className="mt-4 space-y-4">
-          {enrollments.map((e) => {
-            const course = courseById.get(e.courseId);
-            const percent = progressPercent(e, course);
-            return (
-              <div key={e.id}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-brand-dark dark:text-white">
-                    {course?.en.title ?? "Unknown course"}
-                  </span>
-                  <span className="text-brand-gray dark:text-white/60">{percent}%</span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
-                  <div className="h-full rounded-full bg-brand-blue" style={{ width: `${percent}%` }} />
-                </div>
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-lg font-bold text-brand-dark dark:text-white">Your courses</h2>
+        <Link href="/admin/academy/my-courses" className="text-sm font-semibold text-brand-blue">
+          See all
+        </Link>
+      </div>
+      <ul className="mt-3 space-y-3">
+        {rows.map(({ enrollment, course, percent, locked }) => (
+          <li key={enrollment.id}>
+            <Link
+              href={`/admin/academy/my-courses/${enrollment.id}`}
+              className="flex items-center gap-4 overflow-hidden rounded-2xl border border-black/5 bg-white p-3 pr-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:border-white/10 dark:bg-brand-dark-2"
+            >
+              <CourseCover
+                seed={enrollment.courseId}
+                title={course?.en.title ?? ""}
+                className="h-14 w-14 shrink-0 rounded-xl"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-brand-dark dark:text-white">
+                  {course?.en.title ?? "Unknown course"}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-brand-gray dark:text-white/60">
+                  {locked ? (
+                    <>
+                      <Lock size={11} className="text-brand-yellow" /> Payment needed to start
+                    </>
+                  ) : enrollment.certificateIssued ? (
+                    <>
+                      <Award size={11} className="text-status-good" /> Certificate earned
+                    </>
+                  ) : percent === 100 ? (
+                    "All lessons done"
+                  ) : percent > 0 ? (
+                    "In progress"
+                  ) : (
+                    "Not started"
+                  )}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <ProgressRing percent={percent} size={44} stroke={5} />
+              <ChevronRight size={18} className="hidden text-brand-gray/50 sm:block" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Stat({ icon, value, label }: { icon: React.ReactNode; value: React.ReactNode; label: string }) {
+  return (
+    <div className="rounded-2xl border border-black/5 bg-white p-3 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5">
+      <span className="text-brand-blue">{icon}</span>
+      <p className="mt-2 text-xl font-bold tabular-nums text-brand-dark dark:text-white sm:text-2xl">{value}</p>
+      <p className="text-[11px] text-brand-gray dark:text-white/60 sm:text-sm">{label}</p>
     </div>
   );
 }
