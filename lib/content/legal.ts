@@ -7,11 +7,11 @@ export const legalContent = {
       sections: [
         {
           heading: "1. Données que nous collectons",
-          body: "Formulaire de contact : nom, entreprise, poste, adresse e-mail professionnelle, sujet, message. Candidatures : nom, coordonnées, CV, message de motivation. Automatiquement : journaux serveur standards (adresse IP, type de navigateur) à des fins de sécurité uniquement.",
+          body: "Formulaire de contact : nom, entreprise, poste, adresse e-mail professionnelle, sujet, message. Candidatures : nom, coordonnées, CV, message de motivation. Inscription à l'Academy : nom, e-mail, téléphone, cours choisis et informations de paiement ; pour certains cours, comme l'anglais : niveau, objectif, langues parlées, horaire préféré, tranche d'âge, occupation, ville, comment vous nous avez connus et, pour les mineurs, le nom, le téléphone et l'accord d'un parent ou tuteur. Automatiquement : journaux serveur standards (adresse IP, type de navigateur) à des fins de sécurité uniquement.",
         },
         {
           heading: "2. Pourquoi nous les collectons",
-          body: "Pour répondre à vos demandes concernant nos services (consulting, SOC/MSSP, formations, background checks, autres services), pour évaluer les candidatures, et pour assurer la sécurité et l'intégrité de nos systèmes.",
+          body: "Pour répondre à vos demandes concernant nos services (consulting, SOC/MSSP, formations, background checks, autres services), pour évaluer les candidatures, pour gérer les inscriptions à l'Academy, former les groupes et adapter les cours, contacter le parent ou tuteur d'un mineur et savoir comment nos apprenants nous trouvent, et pour assurer la sécurité et l'intégrité de nos systèmes.",
         },
         {
           heading: "3. Base légale et principes",
@@ -19,11 +19,11 @@ export const legalContent = {
         },
         {
           heading: "4. Partage des données",
-          body: "Nous ne vendons aucune donnée personnelle. Les données peuvent être traitées par nos prestataires d'infrastructure (hébergement, envoi d'e-mails, stockage de fichiers) strictement pour faire fonctionner le site, sous obligation de confidentialité.",
+          body: "Nous ne vendons aucune donnée personnelle. Les données peuvent être traitées par nos prestataires d'infrastructure (hébergement, envoi d'e-mails, stockage de fichiers) strictement pour faire fonctionner le site, sous obligation de confidentialité. Pour les paiements mobile money, votre numéro et le montant sont transmis à notre prestataire de paiement. Au sein de l'Academy, les enseignants voient vos coordonnées, votre progression et les réponses utiles à leurs cours (niveau, objectif, langues, horaire, tranche d'âge) ; les autres réponses sont réservées aux administrateurs.",
         },
         {
           heading: "5. Conservation des données",
-          body: "Demandes de contact : conservées pendant une durée limitée puis supprimées ou archivées. Candidatures : conservées après la clôture du poste, puis supprimées, sauf consentement à une conservation plus longue pour de futures opportunités.",
+          body: "Demandes de contact : conservées pendant une durée limitée puis supprimées ou archivées. Candidatures : conservées après la clôture du poste, puis supprimées, sauf consentement à une conservation plus longue pour de futures opportunités. Academy : conservées pendant votre formation, puis pas plus longtemps que nécessaire ; vous pouvez demander leur suppression à tout moment.",
         },
         {
           heading: "6. Vos droits",
@@ -48,11 +48,11 @@ export const legalContent = {
       sections: [
         {
           heading: "1. Data we collect",
-          body: "Contact form: name, company, position, work email address, subject, message. Career applications: name, contact details, CV/resume file, cover message. Automatically: standard server logs (IP address, browser type) for security purposes only.",
+          body: "Contact form: name, company, position, work email address, subject, message. Career applications: name, contact details, CV/resume file, cover message. Academy registration: name, email, phone, chosen courses and payment details; for some courses, such as English: level, goal, languages spoken, preferred class time, age group, occupation, city, how you heard about us and, for minors, a parent or guardian's name, phone number and consent. Automatically: standard server logs (IP address, browser type) for security purposes only.",
         },
         {
           heading: "2. Why we collect it",
-          body: "To respond to inquiries about our services (consulting, SOC/MSSP, trainings, background checks, other services), to evaluate job applications, and to maintain the security and integrity of our systems.",
+          body: "To respond to inquiries about our services (consulting, SOC/MSSP, trainings, background checks, other services), to evaluate job applications, to manage Academy registrations, form class groups and adapt lessons, contact a minor's parent or guardian and learn how learners find us, and to maintain the security and integrity of our systems.",
         },
         {
           heading: "3. Legal basis and principles",
@@ -60,11 +60,11 @@ export const legalContent = {
         },
         {
           heading: "4. Data sharing",
-          body: "We do not sell personal data. Data may be processed by our infrastructure providers (hosting, email delivery, file storage) strictly to operate the site, under confidentiality obligations.",
+          body: "We do not sell personal data. Data may be processed by our infrastructure providers (hosting, email delivery, file storage) strictly to operate the site, under confidentiality obligations. For mobile money payments, your number and the amount are sent to our payment provider. Within the Academy, teachers see your contact details, your progress and the answers they need to teach (level, goal, languages, class time, age group); your other answers are limited to administrators.",
         },
         {
           heading: "5. Data retention",
-          body: "Contact inquiries: retained for a limited period then deleted or archived. Job applications: retained after the position closes, then deleted, unless you consent to longer retention for future openings.",
+          body: "Contact inquiries: retained for a limited period then deleted or archived. Job applications: retained after the position closes, then deleted, unless you consent to longer retention for future openings. Academy: kept while you are a learner and no longer than necessary afterwards; you can ask for deletion at any time.",
         },
         {
           heading: "6. Your rights",

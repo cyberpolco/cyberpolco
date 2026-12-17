@@ -38,6 +38,8 @@ import { parseUsdToCents } from "@/lib/content/money";
 import { progressPercent } from "@/lib/academy/progress";
 import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
 import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
+import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
+import { deleteLearnerProfile, getLearnerProfile, saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { lessonAvailability } from "@/lib/academy/availability";
 import {
@@ -202,9 +204,12 @@ export async function upsertAcademyCourseAction(formData: FormData) {
   // in the UI. A blank field means that mode isn't offered.
   let selfPacedFeeCents = existing?.selfPacedFeeCents ?? null;
   let classroomFeeCents = existing?.classroomFeeCents ?? null;
+  // Also super_admin-only: it decides what personal data learners are asked for.
+  let collectsLearnerProfile = existing?.collectsLearnerProfile ?? false;
   if (session.role === "super_admin") {
     selfPacedFeeCents = parseFeeField(formData, "selfPacedFeeUsd", "self-paced price");
     classroomFeeCents = parseFeeField(formData, "classroomFeeUsd", "classroom price");
+    collectsLearnerProfile = formData.get("collectsLearnerProfile") === "on";
   }
 
   const course: AcademyCourse = {
@@ -216,6 +221,7 @@ export async function upsertAcademyCourseAction(formData: FormData) {
     modules: parseModules(formData),
     selfPacedFeeCents,
     classroomFeeCents,
+    collectsLearnerProfile,
     finalExam: parseQuiz(formData, "finalExam"),
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     createdBy: existing ? existing.createdBy : session.userId,
@@ -335,7 +341,12 @@ export async function deleteEnrollmentAction(formData: FormData) {
   await requireRole(["super_admin"]);
 
   const id = field(formData, "id");
+  const enrollment = await getAcademyEnrollmentById(id);
   await deleteAcademyEnrollment(id);
+  // Don't keep personal answers for someone who is no longer a student.
+  if (enrollment && (await getEnrollmentsByStudentId(enrollment.studentId)).length === 0) {
+    await deleteLearnerProfile(enrollment.studentId);
+  }
   revalidatePath("/admin/academy/students");
 }
 
@@ -643,6 +654,14 @@ export async function selfEnrollAction(formData: FormData) {
 
   const existing = await getEnrollmentsByStudentId(identity.studentId);
   if (existing.some((e) => e.courseId === courseId)) redirect("/admin/academy/my-courses");
+
+  // Asked once per learner: a first submission without (valid) answers is
+  // sent to the questions page, which posts back here.
+  if (course.collectsLearnerProfile && !(await getLearnerProfile(identity.studentId))) {
+    const parsed = parseRegistrationAnswers(formData);
+    if (!parsed.ok) redirect(`/admin/academy/my-courses/enroll?course=${encodeURIComponent(courseId)}`);
+    await saveLearnerProfile(identity.studentId, parsed.answers);
+  }
 
   const enrollment: AcademyEnrollment = {
     id: crypto.randomUUID(),

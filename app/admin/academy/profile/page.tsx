@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import { IdCard, Mail, Phone, User, KeyRound } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { getAcademyEnrollmentById } from "@/lib/db/academy";
+import { getLearnerProfile } from "@/lib/db/learner-profiles";
 import { getUserById } from "@/lib/db/users";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { describeAnswers } from "@/lib/academy/registration-questions";
+import AnswersList from "@/app/admin/academy/_components/AnswersList";
 import LanguageToggle from "@/app/admin/_components/LanguageToggle";
 
 export default async function MyInformationPage() {
@@ -14,7 +17,9 @@ export default async function MyInformationPage() {
     session.linkedId ? getAcademyEnrollmentById(session.linkedId) : Promise.resolve(undefined),
     getUserById(session.userId),
   ]);
-  const { t } = await getPortalI18n();
+  const { locale, t } = await getPortalI18n();
+  const profile = enrollment ? await getLearnerProfile(enrollment.studentId) : undefined;
+  const answers = describeAnswers(profile ?? {}, locale, "learner");
   const initials = (enrollment?.studentName ?? "")
     .split(/\s+/)
     .filter(Boolean)
@@ -45,6 +50,12 @@ export default async function MyInformationPage() {
             <Row icon={<Mail size={16} />} label={t.profile.personalEmail} value={enrollment.email} />
             <Row icon={<Phone size={16} />} label={t.profile.phone} value={enrollment.phone} />
           </dl>
+          {answers.length > 0 && (
+            <div className="mt-6 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2">
+              <p className="text-sm font-semibold text-brand-dark dark:text-white">{t.profile.answers}</p>
+              <AnswersList answers={answers} />
+            </div>
+          )}
           <p className="mt-2 px-1 text-xs text-brand-gray dark:text-white/60">
             {t.profile.contactAdmin}
           </p>

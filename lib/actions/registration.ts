@@ -72,14 +72,16 @@ export async function submitAcademyRegistrationAction(
   const ip = getClientIp(await headers());
   if (!(await verifyTurnstileToken(input.turnstileToken, ip))) return { ok: false, error: "captcha" };
 
-  const answers = parseRegistrationAnswers(raw);
-  if (!answers.ok) return { ok: false, error: "invalid" };
-
   // Course ids come from the client — keep only ones that really exist.
   const courses = await getAcademyCourses();
   const knownIds = new Set(courses.map((c) => c.id));
   const courseIds = [...new Set(input.courseIds)].filter((id) => knownIds.has(id));
   if (courseIds.length === 0) return { ok: false, error: "invalid" };
+
+  // Only ask for (and store) profile answers when a chosen course needs them.
+  const needsProfile = courses.some((c) => c.collectsLearnerProfile && courseIds.includes(c.id));
+  const answers = parseRegistrationAnswers(formData, needsProfile ? undefined : []);
+  if (!answers.ok) return { ok: false, error: "invalid" };
 
   // A returning learner adds courses from their dashboard instead, so they
   // never pay the registration fee twice.

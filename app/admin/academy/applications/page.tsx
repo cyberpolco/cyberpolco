@@ -8,6 +8,8 @@ import { getUsers } from "@/lib/db/users";
 import { getSettings } from "@/lib/db/settings";
 import { formatDateTime } from "@/lib/utils/date-format";
 import { formatUsdCents } from "@/lib/content/money";
+import { describeAnswers } from "@/lib/academy/registration-questions";
+import AnswersList from "@/app/admin/academy/_components/AnswersList";
 import BackLink from "@/app/admin/_components/BackLink";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import {
@@ -305,14 +307,7 @@ export default async function AcademyApplicationsPage({
                 {a.courseIds.map((id) => courseTitle.get(id) ?? "(deleted course)").join(", ")}
               </p>
               {Object.keys(a.answers).length > 0 && (
-                <dl className="mt-2 grid gap-1 text-sm">
-                  {Object.entries(a.answers).map(([q, v]) => (
-                    <div key={q}>
-                      <dt className="inline text-brand-gray dark:text-white/60">{q}: </dt>
-                      <dd className="inline text-brand-dark dark:text-white">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <AnswersList answers={describeAnswers(a.answers, "en", "super_admin")} />
               )}
               {(loginId || a.studentId) && (
                 <p className="mt-2 text-sm text-brand-dark dark:text-white">

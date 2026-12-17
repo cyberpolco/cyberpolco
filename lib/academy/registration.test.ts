@@ -18,6 +18,7 @@ vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn(async () => ({ s
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/receipts/generate", () => ({ issueRegistrationReceipt: vi.fn() }));
 vi.mock("@/lib/db/receipts", () => ({ getReceiptsForReference: vi.fn(async () => []) }));
+vi.mock("@/lib/db/learner-profiles", () => ({ saveLearnerProfile: vi.fn() }));
 vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 
 const apps = await import("@/lib/db/academy-applications");

@@ -5,6 +5,9 @@ import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { progressPercent } from "@/lib/academy/progress";
+import { getLearnerProfile } from "@/lib/db/learner-profiles";
+import { describeAnswers } from "@/lib/academy/registration-questions";
+import AnswersList from "@/app/admin/academy/_components/AnswersList";
 import { getUsers } from "@/lib/db/users";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -32,6 +35,13 @@ export default async function StudentDetailPage({
   const course = await getAcademyCourseById(enrollment.courseId);
   const percent = progressPercent(enrollment, course);
   const receipts = await getReceiptsForReference("academy_fee", enrollment.id);
+
+  // Teachers see the profile only from a course that asks for it, and only
+  // the answers they need to teach; a super_admin sees everything.
+  const isSuperAdmin = session.role === "super_admin";
+  const profile =
+    isSuperAdmin || course?.collectsLearnerProfile ? await getLearnerProfile(enrollment.studentId) : undefined;
+  const profileAnswers = describeAnswers(profile ?? {}, "en", isSuperAdmin ? "super_admin" : "teacher");
 
   // "Default" for this student: self-paced = every lesson open, otherwise
   // the class schedule — see lib/academy/availability.ts.
@@ -87,6 +97,13 @@ export default async function StudentDetailPage({
       {hasLinkedAccount && session.role === "super_admin" && (
         <div className="mt-6">
           <ResetLinkedPasswordButton linkedId={enrollment.id} />
+        </div>
+      )}
+
+      {profileAnswers.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Learner profile</h2>
+          <AnswersList answers={profileAnswers} />
         </div>
       )}
 

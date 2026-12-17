@@ -290,6 +290,9 @@ export const academyCourses = pgTable("academy_courses", {
   // picks one when paying — see academyEnrollments.learningMode.
   selfPacedFeeCents: integer("self_paced_fee_cents"),
   classroomFeeCents: integer("classroom_fee_cents"),
+  // super_admin-only switch: ask learners the profile questions (level, goal,
+  // languages, …) before they join — see lib/academy/registration-questions.ts.
+  collectsLearnerProfile: boolean("collects_learner_profile").notNull().default(false),
   // The course-wide exam, taken after every module — same shape/rules as a
   // per-module test above. Nullable: most existing courses won't have one.
   finalExam: jsonb("final_exam").$type<AcademyQuiz | null>(),
@@ -562,6 +565,17 @@ export const academyApplications = pgTable("academy_applications", {
   // The referral code from the friend's "refer a friend" link, if they came
   // through one (see academyReferralCodes). Credited on activation.
   referralCode: text("referral_code"),
+});
+
+// Answers to the learner-profile questions, one row per student (not on
+// academyEnrollments: those rows are sent whole to client components that
+// teachers see, and answers include guardian contacts of minors). Who may
+// see which answer: describeAnswers in lib/academy/registration-questions.ts.
+export const academyLearnerProfiles = pgTable("academy_learner_profiles", {
+  studentId: text("student_id").primaryKey(),
+  answers: jsonb("answers").$type<Record<string, string>>().notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 });
 
 // Each learner's personal refer-a-friend code, keyed by Student ID (a

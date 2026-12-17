@@ -2,15 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useToast } from "@/components/ui/toast";
 import SubmitButton from "@/components/ui/SubmitButton";
+import ProfileQuestionFields from "@/components/academy/ProfileQuestionFields";
 import TurnstileWidget from "@/components/forms/TurnstileWidget";
 import { submitAcademyRegistrationAction } from "@/lib/actions/registration";
-import { ACADEMY_REGISTRATION_QUESTIONS } from "@/lib/academy/registration-questions";
+import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 
-export type RegistrationCourseOption = { id: string; title: string; description: string; priceLabel: string };
+export type RegistrationCourseOption = { id: string; title: string; description: string; priceLabel: string; asksProfile: boolean };
 
 type FieldName = "firstName" | "lastName" | "email" | "phone" | "courseIds" | (string & {});
 
@@ -40,6 +41,8 @@ export default function RegistrationForm({
   const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [phone, setPhone] = useState("+243");
+  const [chosenCourseIds, setChosenCourseIds] = useState<string[]>([]);
+  const asksProfile = courses.some((c) => c.asksProfile && chosenCourseIds.includes(c.id));
   const [turnstileToken, setTurnstileToken] = useState("");
   const captchaRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
@@ -60,8 +63,11 @@ export default function RegistrationForm({
     if (!EMAIL_PATTERN.test(String(formData.get("email") ?? "").trim())) next.email = t("invalidEmail");
     if (!PHONE_REGEX.test(phone)) next.phone = t("invalidPhone");
     if (formData.getAll("courseIds").length === 0) next.courseIds = t("chooseCourse");
-    for (const q of ACADEMY_REGISTRATION_QUESTIONS) {
-      if (q.required && !String(formData.get(q.id) ?? "").trim()) next[q.id] = t("required");
+    const answers = parseRegistrationAnswers(formData, asksProfile ? undefined : []);
+    if (!answers.ok) {
+      for (const id of answers.questionIds) {
+        next[id] = String(formData.get(id) ?? "").trim() ? t("invalidAnswer") : t("required");
+      }
     }
     return next;
   }
@@ -184,7 +190,11 @@ export default function RegistrationForm({
                 type="checkbox"
                 name="courseIds"
                 value={course.id}
-                onChange={() => clearError("courseIds")}
+                onChange={(e) => {
+                  const { checked } = e.currentTarget;
+                  setChosenCourseIds((ids) => (checked ? [...ids, course.id] : ids.filter((id) => id !== course.id)));
+                  clearError("courseIds");
+                }}
                 className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
               />
               <span className="min-w-0">
@@ -200,40 +210,16 @@ export default function RegistrationForm({
         {errorText("courseIds")}
       </fieldset>
 
-      {ACADEMY_REGISTRATION_QUESTIONS.map((q) => (
-        <div key={q.id}>
-          <label htmlFor={`reg-q-${q.id}`} className={labelClass}>
-            {q.label[locale]}
-          </label>
-          {q.type === "select" ? (
-            <select
-              id={`reg-q-${q.id}`}
-              name={q.id}
-              defaultValue=""
-              onChange={() => clearError(q.id)}
-              className={inputClass(q.id)}
-            >
-              <option value="" />
-              {q.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label[locale]}
-                </option>
-              ))}
-            </select>
-          ) : q.type === "textarea" ? (
-            <textarea
-              id={`reg-q-${q.id}`}
-              name={q.id}
-              rows={4}
-              onChange={() => clearError(q.id)}
-              className={inputClass(q.id)}
-            />
-          ) : (
-            <input id={`reg-q-${q.id}`} name={q.id} onChange={() => clearError(q.id)} className={inputClass(q.id)} />
-          )}
-          {errorText(q.id)}
-        </div>
-      ))}
+      {asksProfile && (
+        <ProfileQuestionFields locale={locale} errors={errors} onAnswer={clearError} />
+      )}
+
+      <p className="text-xs text-brand-gray">
+        {t("privacyNotice")}{" "}
+        <Link href="/privacy" target="_blank" className="font-semibold text-brand-blue underline">
+          {t("privacyLink")}
+        </Link>
+      </p>
 
       <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
 

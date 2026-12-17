@@ -187,6 +187,25 @@ export default function CourseForm({
         )}
       </div>
 
+      {isSuperAdmin && (
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="collectsLearnerProfile"
+            defaultChecked={course?.collectsLearnerProfile}
+            className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
+          />
+          <span>
+            <span className="block text-sm font-medium text-brand-dark dark:text-white">
+              Ask learner profile questions (English class)
+            </span>
+            <span className="block text-xs text-brand-gray dark:text-white/60">
+              Level, goal, languages, class time, age group and guardian contact for minors, asked before joining.
+            </span>
+          </span>
+        </label>
+      )}
+
       <div className="grid gap-8 md:grid-cols-2">
         <fieldset className="space-y-4 rounded-2xl border border-black/5 dark:border-white/10 p-5">
           <legend className="px-1 text-sm font-semibold text-brand-blue">Français</legend>

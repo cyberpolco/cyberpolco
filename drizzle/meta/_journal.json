@@ -225,6 +225,13 @@
       "when": 1796509115688,
       "tag": "0031_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797509411852,
+      "tag": "0032_learner_profiles",
+      "breakpoints": true
     }
   ]
 }

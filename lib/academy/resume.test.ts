@@ -13,6 +13,7 @@ function course(modules: { lessons: { id: string; availableAt?: string | null }[
     en: { title: "", description: "" },
     selfPacedFeeCents: null,
     classroomFeeCents: null,
+    collectsLearnerProfile: false,
     finalExam: null,
     createdAt: "",
     createdBy: null,

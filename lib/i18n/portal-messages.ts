@@ -164,10 +164,18 @@ const en = {
     name: "Name",
     personalEmail: "Personal email",
     phone: "Phone",
+    answers: "My learning profile",
     contactAdmin: "To change these details, contact your administrator.",
     notLinked: "Your account isn't linked to an Academy enrollment yet. Contact your administrator.",
     language: "Language",
     languageHint: "Used for your pages and the link you share with friends.",
+  },
+  enrollProfile: {
+    intro: "Your answers help us place you in the right class.",
+    required: "This field is required.",
+    invalid: "Please check this answer.",
+    privacy: "We use this information to manage your registration and classes.",
+    privacyLink: "Read our privacy policy",
   },
   payment: {
     referralReward: (percent: number) => `Referral reward: you pay only ${percent}% for this course.`,
@@ -397,11 +405,19 @@ const fr: PortalMessages = {
     name: "Nom",
     personalEmail: "E-mail personnel",
     phone: "Téléphone",
+    answers: "Mon profil d'apprentissage",
     contactAdmin: "Pour modifier ces informations, contactez votre administrateur.",
     notLinked:
       "Votre compte n'est pas encore relié à une inscription à l'Académie. Contactez votre administrateur.",
     language: "Langue",
     languageHint: "Utilisée pour vos pages et pour le lien que vous partagez avec vos amis.",
+  },
+  enrollProfile: {
+    intro: "Vos réponses nous aident à vous placer dans le bon groupe.",
+    required: "Ce champ est obligatoire.",
+    invalid: "Veuillez vérifier cette réponse.",
+    privacy: "Nous utilisons ces informations pour gérer votre inscription et vos cours.",
+    privacyLink: "Lire notre politique de confidentialité",
   },
   payment: {
     referralReward: (percent: number) => `Récompense de parrainage : vous ne payez que ${percent} % de ce cours.`,

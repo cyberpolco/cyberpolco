@@ -14,6 +14,7 @@ import {
   saveAcademyEnrollment,
 } from "@/lib/db/academy";
 import { nextLoginId } from "@/lib/db/login-ids";
+import { saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { creditReferral } from "@/lib/db/referrals";
 import { getUserById, saveUser, updateUserPassword } from "@/lib/db/users";
 import { renderTemplate } from "@/lib/email/templates";
@@ -104,6 +105,15 @@ async function activate(
       createdAt: new Date().toISOString(),
       createdBy: actorId,
     });
+  }
+
+  // Never blocks a paid activation: the answers stay on the application too.
+  if (Object.keys(application.answers).length > 0) {
+    try {
+      await saveLearnerProfile(studentId, application.answers);
+    } catch (err) {
+      console.error(`Failed to save learner profile for application ${application.id}:`, err);
+    }
   }
 
   if (!application.userId) {

@@ -66,6 +66,7 @@ export type AcademyCourse = {
   modules: Module[];
   selfPacedFeeCents: number | null;
   classroomFeeCents: number | null;
+  collectsLearnerProfile: boolean;
   finalExam: Quiz | null;
   createdAt: string;
   createdBy: string | null;

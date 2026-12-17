@@ -46,6 +46,7 @@ export default async function AcademyRegisterPage({
       title: c[locale].title,
       description: c[locale].description,
       priceLabel: courseHasFee(c) ? formatCoursePricing(c) : t("free"),
+      asksProfile: c.collectsLearnerProfile,
     }))
     .sort((a, b) => a.title.localeCompare(b.title, locale));
 
