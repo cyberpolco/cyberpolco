@@ -171,6 +171,9 @@ const en = {
     languageHint: "Used for your pages and the link you share with friends.",
   },
   enrollProfile: {
+    promptTitle: "Complete your profile",
+    promptBody: (course: string) => `A few questions for your course: ${course}.`,
+    save: "Save my answers",
     intro: "Your answers help us place you in the right class.",
     required: "This field is required.",
     invalid: "Please check this answer.",
@@ -413,6 +416,9 @@ const fr: PortalMessages = {
     languageHint: "Utilisée pour vos pages et pour le lien que vous partagez avec vos amis.",
   },
   enrollProfile: {
+    promptTitle: "Complétez votre profil",
+    promptBody: (course: string) => `Quelques questions pour votre cours : ${course}.`,
+    save: "Enregistrer mes réponses",
     intro: "Vos réponses nous aident à vous placer dans le bon groupe.",
     required: "Ce champ est obligatoire.",
     invalid: "Veuillez vérifier cette réponse.",

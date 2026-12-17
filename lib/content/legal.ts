@@ -23,7 +23,7 @@ export const legalContent = {
         },
         {
           heading: "5. Conservation des données",
-          body: "Demandes de contact : conservées pendant une durée limitée puis supprimées ou archivées. Candidatures : conservées après la clôture du poste, puis supprimées, sauf consentement à une conservation plus longue pour de futures opportunités. Academy : conservées pendant votre formation, puis pas plus longtemps que nécessaire ; vous pouvez demander leur suppression à tout moment.",
+          body: "Demandes de contact : conservées pendant une durée limitée puis supprimées ou archivées. Candidatures : conservées après la clôture du poste, puis supprimées, sauf consentement à une conservation plus longue pour de futures opportunités. Academy : les dossiers des apprenants, y compris les cours terminés, sont conservés après la formation afin de pouvoir confirmer les résultats et les certificats ; vous pouvez demander leur suppression à tout moment.",
         },
         {
           heading: "6. Vos droits",
@@ -64,7 +64,7 @@ export const legalContent = {
         },
         {
           heading: "5. Data retention",
-          body: "Contact inquiries: retained for a limited period then deleted or archived. Job applications: retained after the position closes, then deleted, unless you consent to longer retention for future openings. Academy: kept while you are a learner and no longer than necessary afterwards; you can ask for deletion at any time.",
+          body: "Contact inquiries: retained for a limited period then deleted or archived. Job applications: retained after the position closes, then deleted, unless you consent to longer retention for future openings. Academy: learner records, including completed courses, are kept after the training so that we can confirm results and certificates; you can ask for deletion at any time.",
         },
         {
           heading: "6. Your rights",

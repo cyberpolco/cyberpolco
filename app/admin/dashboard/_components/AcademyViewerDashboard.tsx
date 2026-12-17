@@ -5,6 +5,7 @@ import { courseHasFee } from "@/lib/academy/pricing";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
+import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
 import { getPortalI18n } from "@/lib/i18n/portal";
 
@@ -66,6 +67,8 @@ export default async function AcademyViewerDashboard({
     <div className="mx-auto max-w-3xl">
       <p className="text-sm text-brand-gray dark:text-white/60">{t.home.welcomeBack}</p>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white sm:text-3xl">{firstName}</h1>
+
+      <ProfilePrompt enrollments={enrollments} courses={courses} />
 
       {featured?.resume && (
         <Link

@@ -652,16 +652,19 @@ export async function selfEnrollAction(formData: FormData) {
   const course = await getAcademyCourseById(courseId);
   if (!course) redirect("/admin/academy/my-courses");
 
-  const existing = await getEnrollmentsByStudentId(identity.studentId);
-  if (existing.some((e) => e.courseId === courseId)) redirect("/admin/academy/my-courses");
-
-  // Asked once per learner: a first submission without (valid) answers is
-  // sent to the questions page, which posts back here.
+  // Asked once per learner, enrolled in this course or not: a submission
+  // without (valid) answers is sent to the questions page, which posts back.
   if (course.collectsLearnerProfile && !(await getLearnerProfile(identity.studentId))) {
     const parsed = parseRegistrationAnswers(formData);
     if (!parsed.ok) redirect(`/admin/academy/my-courses/enroll?course=${encodeURIComponent(courseId)}`);
     await saveLearnerProfile(identity.studentId, parsed.answers);
+    revalidatePath("/admin/academy/profile");
+    revalidatePath("/admin/dashboard");
   }
+
+  // Already enrolled: they only came to complete their profile (ProfilePrompt).
+  const existing = await getEnrollmentsByStudentId(identity.studentId);
+  if (existing.some((e) => e.courseId === courseId)) redirect("/admin/academy/my-courses");
 
   const enrollment: AcademyEnrollment = {
     id: crypto.randomUUID(),

@@ -11,6 +11,7 @@ import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import { selfEnrollAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
+import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
 
 export default async function MyCoursesPage() {
@@ -35,6 +36,8 @@ export default async function MyCoursesPage() {
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
         {enrollments.length === 0 ? t.courses.pickToStart : t.courses.count(enrollments.length)}
       </p>
+
+      <ProfilePrompt enrollments={enrollments} courses={courses} />
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {enrollments.map((enrollment) => {

@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/rbac";
-import { getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
+import { getAcademyCourseById, getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
+import { getLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import BackLink from "@/app/admin/_components/BackLink";
 import EnrollProfileForm from "./EnrollProfileForm";
 
 // Where selfEnrollAction sends a learner who picks a course that needs the
-// learner-profile questions and hasn't answered them yet.
+// learner-profile questions and hasn't answered them yet, and where
+// ProfilePrompt sends a learner who is already enrolled in one.
 export default async function EnrollProfilePage({
   searchParams,
 }: {
@@ -22,6 +24,13 @@ export default async function EnrollProfilePage({
   ]);
   if (!course?.collectsLearnerProfile || !enrollment) redirect("/admin/academy/my-courses");
 
+  const [profile, enrollments] = await Promise.all([
+    getLearnerProfile(enrollment.studentId),
+    getEnrollmentsByStudentId(enrollment.studentId),
+  ]);
+  if (profile) redirect("/admin/academy/profile");
+  const isEnrolled = enrollments.some((e) => e.courseId === course.id);
+
   const { locale, t } = await getPortalI18n();
   return (
     <div className="mx-auto max-w-lg">
@@ -32,9 +41,12 @@ export default async function EnrollProfilePage({
         courseId={course.id}
         locale={locale}
         text={{
-          ...t.enrollProfile,
-          submit: t.courses.enroll,
-          submitting: t.courses.enrolling,
+          required: t.enrollProfile.required,
+          invalid: t.enrollProfile.invalid,
+          privacy: t.enrollProfile.privacy,
+          privacyLink: t.enrollProfile.privacyLink,
+          submit: isEnrolled ? t.enrollProfile.save : t.courses.enroll,
+          submitting: isEnrolled ? t.common.saving : t.courses.enrolling,
         }}
       />
     </div>
