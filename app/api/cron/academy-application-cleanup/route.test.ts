@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import * as applications from "@/lib/db/academy-applications";
+import { GET } from "./route";
+
+const call = (authorization?: string) =>
+  GET(new NextRequest("http://localhost/api/cron/x", { headers: authorization ? { authorization } : {} }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("academy application cleanup", () => {
+  it("rejects callers without the secret, and everyone when it isn't configured", async () => {
+    const run = vi.spyOn(applications, "deleteAbandonedApplications").mockResolvedValue(0);
+    vi.stubEnv("CRON_SECRET", "s3cret");
+    expect((await call()).status).toBe(401);
+    expect((await call("Bearer wrong")).status).toBe(401);
+    vi.stubEnv("CRON_SECRET", undefined);
+    expect((await call("Bearer undefined")).status).toBe(401);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("runs with the secret", async () => {
+    vi.spyOn(applications, "deleteAbandonedApplications").mockResolvedValue(2);
+    vi.stubEnv("CRON_SECRET", "s3cret");
+    expect(await (await call("Bearer s3cret")).json()).toEqual({ ok: true, deleted: 2 });
+  });
+
+  it("only targets unpaid or rejected applications untouched for 6 months", () => {
+    const { sql, params } = applications.deleteAbandonedApplicationsQuery(new Date("2026-12-17T00:00:00Z")).toSQL();
+    expect(params.slice(0, 4)).toEqual(["pending_payment", "payment_failed", "rejected", "2026-06-17T00:00:00.000Z"]);
+    expect(sql).toContain('"student_id" is null');
+    expect(sql).toContain('"user_id" is null');
+    expect(sql.match(/not exists/g)).toHaveLength(2);
+    expect(sql).toMatch(/"pawapay_transactions"\."reference_id" = "academy_applications"\."id"/);
+    expect(sql).toMatch(/"receipts"\."reference_id" = "academy_applications"\."id"/);
+  });
+});

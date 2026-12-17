@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/starlink-subscription-reminders",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/academy-application-cleanup",
+      "schedule": "0 3 * * *"
     }
   ]
 }

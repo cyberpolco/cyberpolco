@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, notExists, notInArray, sql } from "drizzle-orm";
 import { db } from "./client";
-import { academyApplications as academyApplicationsTable } from "./schema";
+import { academyApplications as academyApplicationsTable, pawapayTransactions, receipts } from "./schema";
 
 export type AcademyApplicationStatus = "pending_payment" | "payment_failed" | "paid" | "completed" | "rejected";
 
@@ -100,4 +100,54 @@ export async function updateAcademyApplicationDetails(
     .update(academyApplicationsTable)
     .set({ ...details, updatedAt: new Date().toISOString() })
     .where(eq(academyApplicationsTable.id, id));
+}
+
+export const ABANDONED_APPLICATION_MONTHS = 6;
+
+export function abandonedApplicationCutoff(now: Date): string {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - ABANDONED_APPLICATION_MONTHS);
+  return cutoff.toISOString();
+}
+
+// Applications that were never paid, or were rejected, and haven't changed
+// for 6 months. Never one that became (or started becoming) a learner, or
+// that has a receipt or any payment that didn't clearly fail: those are
+// financial records, e.g. someone who paid and was then rejected.
+export function deleteAbandonedApplicationsQuery(now: Date) {
+  return db
+    .delete(academyApplicationsTable)
+    .where(
+      and(
+        inArray(academyApplicationsTable.status, ["pending_payment", "payment_failed", "rejected"]),
+        lt(academyApplicationsTable.updatedAt, abandonedApplicationCutoff(now)),
+        isNull(academyApplicationsTable.studentId),
+        isNull(academyApplicationsTable.userId),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(pawapayTransactions)
+            .where(
+              and(
+                eq(pawapayTransactions.referenceType, "academy_registration"),
+                eq(pawapayTransactions.referenceId, academyApplicationsTable.id),
+                notInArray(pawapayTransactions.status, ["FAILED", "REJECTED"])
+              )
+            )
+        ),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(receipts)
+            .where(
+              and(eq(receipts.referenceType, "academy_registration"), eq(receipts.referenceId, academyApplicationsTable.id))
+            )
+        )
+      )
+    )
+    .returning({ id: academyApplicationsTable.id });
+}
+
+export async function deleteAbandonedApplications(now: Date): Promise<number> {
+  return (await deleteAbandonedApplicationsQuery(now)).length;
 }
