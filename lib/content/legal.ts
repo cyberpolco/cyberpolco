@@ -399,7 +399,7 @@ export const legalContent = {
         },
         {
           heading: "16. Droit applicable et litiges",
-          body: "Les présentes conditions sont régies par le droit de la République Démocratique du Congo, sans préjudice des dispositions impératives de protection des consommateurs ou des données applicables dans votre pays de résidence (par exemple, la Namibie). En cas de litige, contactez-nous d'abord : nous chercherons une solution amiable dans un délai de 30 jours. À défaut, le litige sera porté devant les juridictions compétentes de Kolwezi (RD Congo) et/ou de Windhoek (Namibie).",
+          body: "Les présentes conditions sont régies par le droit de la République Démocratique du Congo ; pour un litige porté devant les juridictions de Windhoek, le droit namibien s'applique. Dans tous les cas, les dispositions impératives de protection des consommateurs ou des données applicables dans votre pays de résidence restent applicables. En cas de litige, contactez-nous d'abord : nous chercherons une solution amiable dans un délai de 30 jours. À défaut, le litige sera porté devant les juridictions compétentes de Kolwezi (RD Congo) et/ou de Windhoek (Namibie).",
         },
         {
           heading: "17. Modifications",
@@ -507,7 +507,7 @@ export const legalContent = {
         },
         {
           heading: "16. Governing law and disputes",
-          body: "These terms are governed by the laws of the Democratic Republic of Congo, without prejudice to mandatory consumer or data protection provisions in your country of residence (e.g., Namibia). If a dispute arises, please contact us first: we will seek an amicable solution within 30 days. Failing that, the dispute will be brought before the competent courts of Kolwezi (DR Congo) and/or Windhoek (Namibia).",
+          body: "These terms are governed by the laws of the Democratic Republic of Congo; for a dispute brought before the courts of Windhoek, Namibian law applies. In all cases, mandatory consumer or data protection provisions in your country of residence continue to apply. If a dispute arises, please contact us first: we will seek an amicable solution within 30 days. Failing that, the dispute will be brought before the competent courts of Kolwezi (DR Congo) and/or Windhoek (Namibia).",
         },
         {
           heading: "17. Changes",
