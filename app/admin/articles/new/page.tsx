@@ -7,7 +7,7 @@ import BackLink from "@/app/admin/_components/BackLink";
 export const maxDuration = 300;
 
 export default async function NewArticlePage() {
-  await requireRole(["super_admin", "content_editor"]);
+  const session = await requireRole(["super_admin", "content_editor"]);
   const subscribers = await getConfirmedSubscribers();
 
   return (
@@ -16,7 +16,7 @@ export default async function NewArticlePage() {
 
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">New article</h1>
       <div className="mt-6">
-        <ArticleForm subscriberCount={subscribers.length} canSendToSubscribers />
+        <ArticleForm subscriberCount={subscribers.length} canSendToSubscribers defaultTestTo={session.email} />
       </div>
     </div>
   );

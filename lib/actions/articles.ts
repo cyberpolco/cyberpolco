@@ -15,6 +15,11 @@ import {
   requestArticleNotification,
 } from "@/lib/db/article-subscribers";
 import { sendDueArticleNotifications } from "@/lib/articles/notify-subscribers";
+import { renderTemplate } from "@/lib/email/templates";
+import { escapeHtml } from "@/lib/email/escape-html";
+import { sendEmail } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { BASE_URL } from "@/lib/seo";
 
 function textAlign(formData: FormData, name: string): TextAlign {
   const value = formData.get(name);
@@ -55,7 +60,8 @@ export async function upsertArticleAction(formData: FormData) {
       excerptAlign: textAlign(formData, "excerptAlign_fr"),
       body: String(formData.get("body_fr") || "")
         .split(/\n\s*\n/)
-        .map((p) => p.trim())
+        // Keep leading indentation: it's meaningful in Markdown (nested lists).
+        .map((p) => p.replace(/^\n+/, "").trimEnd())
         .filter(Boolean),
       bodyAlign: textAlign(formData, "bodyAlign_fr"),
     },
@@ -65,7 +71,8 @@ export async function upsertArticleAction(formData: FormData) {
       excerptAlign: textAlign(formData, "excerptAlign_en"),
       body: String(formData.get("body_en") || "")
         .split(/\n\s*\n/)
-        .map((p) => p.trim())
+        // Keep leading indentation: it's meaningful in Markdown (nested lists).
+        .map((p) => p.replace(/^\n+/, "").trimEnd())
         .filter(Boolean),
       bodyAlign: textAlign(formData, "bodyAlign_en"),
     },
@@ -131,4 +138,43 @@ export async function deleteArticleAction(formData: FormData) {
   revalidatePath("/[locale]/articles/[slug]", "page");
   revalidatePath("/[locale]", "page");
   revalidatePath("/sitemap.xml");
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// "Send me a test" on the article form: the subscriber email exactly as it
+// would go out, built from what's in the form now (saved or not), sent only
+// to the address typed in. Same shape as sendTemplateTestAction.
+export async function sendArticleTestAction(
+  formData: FormData
+): Promise<{ ok: true; to: string } | { ok: false; message: string }> {
+  const session = await requireRole(["super_admin", "content_editor"]);
+  if (!(await checkRateLimit(`article-test:${session.userId}`, 10, 10 * 60_000)).success) {
+    return { ok: false, message: "Too many test emails — wait a few minutes and try again." };
+  }
+
+  const to = String(formData.get("testTo") || "").trim();
+  if (!EMAIL_PATTERN.test(to)) return { ok: false, message: "Enter a valid email address to send the test to." };
+  const locale = formData.get("testLocale") === "fr" ? "fr" : "en";
+  const title = String(formData.get(`title_${locale}`) || "").trim();
+  const excerpt = String(formData.get(`excerpt_${locale}`) || "").trim();
+  if (!title || !excerpt) {
+    return { ok: false, message: `Fill in the ${locale === "fr" ? "French" : "English"} title and excerpt first.` };
+  }
+  const slug = slugify(String(formData.get("slug") || "")) || slugify(title);
+
+  const { subject, html } = await renderTemplate("article_new", locale, {
+    articleTitle: escapeHtml(title),
+    articleExcerpt: escapeHtml(excerpt),
+    articleUrl: `${BASE_URL}/${locale}/articles/${slug}`,
+    // A test recipient isn't on the list, so there's nothing to unsubscribe.
+    unsubscribeUrl: `${BASE_URL}/${locale}/articles`,
+  });
+  try {
+    await sendEmail({ to, subject: `[TEST] ${subject}`, html });
+  } catch (err) {
+    console.error("Article test email failed:", err);
+    return { ok: false, message: "The email provider refused the message. Check the address and try again." };
+  }
+  return { ok: true, to };
 }

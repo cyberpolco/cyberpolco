@@ -9,6 +9,7 @@ import { isArticlePublished } from "@/lib/articles/visibility";
 import ShareButton from "@/components/articles/ShareButton";
 import ArticleViewTracker from "@/components/articles/ArticleViewTracker";
 import SubscribeForm from "@/components/articles/SubscribeForm";
+import ArticleBody from "@/components/articles/ArticleBody";
 
 // Content edits already trigger an immediate revalidatePath; this is a
 // ceiling so a scheduled-publish date takes effect without an edit.
@@ -97,12 +98,8 @@ export default async function ArticleDetailPage({
         }
       />
 
-      <div className="prose prose-lg mt-8 max-w-none text-brand-gray" style={{ textAlign: content.bodyAlign || "left" }}>
-        {content.body.map((paragraph, i) => (
-          <p key={i} className="mb-5 leading-relaxed">
-            {paragraph}
-          </p>
-        ))}
+      <div className="mt-8">
+        <ArticleBody body={content.body} align={content.bodyAlign || "left"} />
       </div>
 
       <div className="mt-10 rounded-2xl bg-brand-dark-2/5 p-6 text-sm text-brand-gray">

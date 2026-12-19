@@ -32,7 +32,9 @@ export default async function EditArticlePage({
 
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Edit article</h1>
       <div className="mt-6">
-        <ArticleForm article={article} subscriberCount={subscribers.length} canSendToSubscribers={!editGoesToApproval} />
+        <ArticleForm article={article} subscriberCount={subscribers.length} canSendToSubscribers={!editGoesToApproval}
+          defaultTestTo={session.email}
+        />
       </div>
     </div>
   );

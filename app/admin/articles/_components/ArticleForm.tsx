@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { upsertArticleAction } from "@/lib/actions/articles";
+import { Send, Loader2 } from "lucide-react";
+import { upsertArticleAction, sendArticleTestAction } from "@/lib/actions/articles";
+import { useToast } from "@/components/ui/toast";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BlobFileField from "@/app/admin/_components/BlobFileField";
 import type { Article } from "@/lib/content/articles";
 import AlignedTextarea from "@/app/admin/_components/AlignedTextarea";
+import MarkdownBodyField from "./MarkdownBodyField";
 
 function slugify(input: string) {
   return input
@@ -21,6 +24,7 @@ export default function ArticleForm({
   article,
   subscriberCount,
   canSendToSubscribers,
+  defaultTestTo,
 }: {
   article?: Article;
   // Confirmed subscribers right now.
@@ -28,7 +32,28 @@ export default function ArticleForm({
   // False when the save goes to approval instead (content editor editing
   // an existing article) — the email is then never sent from this form.
   canSendToSubscribers: boolean;
+  // Prefills "Send me a test" with the signed-in staff member's address.
+  defaultTestTo: string;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [testTo, setTestTo] = useState(defaultTestTo);
+  const [testLocale, setTestLocale] = useState<"fr" | "en">("fr");
+  const [sending, startSending] = useTransition();
+  const { push } = useToast();
+
+  function sendTest() {
+    if (!formRef.current) return;
+    const formData = new FormData(formRef.current);
+    formData.set("testTo", testTo);
+    formData.set("testLocale", testLocale);
+    startSending(async () => {
+      const result = await sendArticleTestAction(formData);
+      push(result.ok ? `Test email sent to ${result.to}.` : result.message, {
+        variant: result.ok ? "success" : "error",
+      });
+    });
+  }
+
   const [image, setImage] = useState(article?.image || "");
   const [slug, setSlug] = useState(article?.slug || "");
   // Existing articles keep their slug fixed to the title unless the admin
@@ -39,7 +64,7 @@ export default function ArticleForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(article?.slug));
 
   return (
-    <form action={upsertArticleAction} className="space-y-8">
+    <form ref={formRef} action={upsertArticleAction} className="space-y-8">
       <input type="hidden" name="originalSlug" value={article?.slug || ""} />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -117,14 +142,14 @@ export default function ArticleForm({
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
-              Corps (séparez les paragraphes par une ligne vide)
+              Corps
             </label>
-            <AlignedTextarea
+            <MarkdownBodyField
               name="body_fr"
               alignName="bodyAlign_fr"
               defaultValue={article?.fr.body.join("\n\n")}
               defaultAlign={article?.fr.bodyAlign}
-              rows={10}
+              rows={14}
               required
             />
           </div>
@@ -157,14 +182,14 @@ export default function ArticleForm({
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
-              Body (separate paragraphs with a blank line)
+              Body
             </label>
-            <AlignedTextarea
+            <MarkdownBodyField
               name="body_en"
               alignName="bodyAlign_en"
               defaultValue={article?.en.body.join("\n\n")}
               defaultAlign={article?.en.bodyAlign}
-              rows={10}
+              rows={14}
               required
             />
           </div>
@@ -200,6 +225,50 @@ export default function ArticleForm({
             Your edits go to a super admin for approval, so this article can&apos;t be sent to subscribers from here.
           </p>
         )}
+
+        <div className="mt-4 border-t border-black/5 pt-4 dark:border-white/10">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-64 flex-1 text-sm">
+              <span className="mb-1 block font-medium text-brand-dark dark:text-white">Send a test to</span>
+              <input
+                type="email"
+                value={testTo}
+                onChange={(e) => setTestTo(e.target.value)}
+                className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+              />
+            </label>
+            <div className="flex items-center gap-0.5 rounded-lg border border-black/10 p-1 text-xs font-semibold dark:border-white/15">
+              {(["fr", "en"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setTestLocale(l)}
+                  aria-pressed={testLocale === l}
+                  className={`rounded-md px-2.5 py-1.5 ${
+                    testLocale === l
+                      ? "bg-brand-blue text-white"
+                      : "text-brand-gray hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                  }`}
+                >
+                  {l === "fr" ? "Français" : "English"}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={sendTest}
+              disabled={sending}
+              className="flex min-h-11 items-center gap-2 rounded-full border border-black/10 px-5 text-sm font-semibold text-brand-dark hover:bg-black/5 disabled:opacity-60 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            >
+              {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              Send me a test
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+            Sends the subscriber email for what&apos;s in the form now (even unsaved), only to this address, with
+            &quot;[TEST]&quot; in the subject.
+          </p>
+        </div>
       </div>
 
       <SubmitButton>Save article</SubmitButton>
