@@ -314,7 +314,7 @@
       "provider_unreachable": "We couldn't reach the mobile money provider. Please try again in a moment.",
       "rejected": "Your mobile money provider declined the payment request."
     },
-    "trustSecure": "Secure payment via pawaPay",
+    "trustSecure": "Secure payment",
     "trustReceipt": "Personal thank-you from our co-founder"
   }
 }
