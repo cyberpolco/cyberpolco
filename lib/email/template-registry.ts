@@ -6,7 +6,10 @@ export type TemplateKey =
   | "payment_receipt"
   | "academy_account_ready"
   | "academy_login_migrated"
-  | "password_reset";
+  | "password_reset"
+  | "donation_thanks"
+  | "donation_thanks_text"
+  | "donation_notify_team";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -27,6 +30,9 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "academy_account_ready",
   "academy_login_migrated",
   "password_reset",
+  "donation_thanks",
+  "donation_thanks_text",
+  "donation_notify_team",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -221,6 +227,80 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>If the button doesn't work, copy this link into your browser:<br>{{resetUrl}}</p>
         <p>If you didn't ask for this, just ignore this email — your current password stays the same.</p>
         <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  donation_thanks: {
+    label: "Donation thank-you",
+    description:
+      "Sent to a donor the moment their mobile money donation completes, with the PDF receipt attached. Sent in the language they donated in.",
+    variables: ["firstName", "amount", "donationDate", "receiptNumber", "donateUrl"],
+    defaultFr: {
+      subject: "Merci pour votre don, {{firstName}} 💙",
+      body: `<h2>Merci infiniment, {{firstName}} !</h2>
+        <p>Votre don de <strong>{{amount}}</strong> a bien été reçu. Au nom de toute l'équipe Cyber PolCo, merci pour votre générosité.</p>
+        <p>Votre soutien nous aide à poursuivre notre mission : protéger les organisations et les personnes en ligne, sensibiliser aux risques numériques et former les talents de demain en RD Congo, en Namibie et au-delà.</p>
+        <table style="width:100%;border-collapse:collapse;margin:20px 0;background:#f5f7fb;border-radius:12px">
+          <tr><td style="padding:10px 16px;color:#5b6475">Montant</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{amount}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Date</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{donationDate}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Reçu</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{receiptNumber}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Moyen de paiement</td><td style="padding:10px 16px;text-align:right;font-weight:600">Mobile money (pawaPay)</td></tr>
+        </table>
+        <p>Votre reçu est joint à cet e-mail au format PDF. Conservez-le pour vos archives.</p>
+        <p>Vous souhaitez nous aider davantage ? Partagez notre page de dons avec vos proches :</p>
+        <p><a class="button" href="{{donateUrl}}">Partager la page de dons</a></p>
+        <p>Avec toute notre gratitude,<br>— L'équipe Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Thank you for your donation, {{firstName}} 💙",
+      body: `<h2>Thank you so much, {{firstName}}!</h2>
+        <p>Your donation of <strong>{{amount}}</strong> has been received. On behalf of the whole Cyber PolCo team, thank you for your generosity.</p>
+        <p>Your support helps us carry on our mission: protecting organisations and people online, raising awareness of digital risks, and training tomorrow's talent in DR Congo, Namibia and beyond.</p>
+        <table style="width:100%;border-collapse:collapse;margin:20px 0;background:#f5f7fb;border-radius:12px">
+          <tr><td style="padding:10px 16px;color:#5b6475">Amount</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{amount}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Date</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{donationDate}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Receipt</td><td style="padding:10px 16px;text-align:right;font-weight:600">{{receiptNumber}}</td></tr>
+          <tr><td style="padding:10px 16px;color:#5b6475">Payment method</td><td style="padding:10px 16px;text-align:right;font-weight:600">Mobile money (pawaPay)</td></tr>
+        </table>
+        <p>Your receipt is attached to this email as a PDF. Keep it for your records.</p>
+        <p>Want to help even more? Share our donation page with friends and family:</p>
+        <p><a class="button" href="{{donateUrl}}">Share the donation page</a></p>
+        <p>With heartfelt thanks,<br>— The Cyber PolCo team</p>`,
+    },
+  },
+  donation_thanks_text: {
+    label: "Donation thank-you — SMS / WhatsApp",
+    description:
+      "Short plain-text thank-you for the donor's phone. NOT SENT YET: it goes out by SMS/WhatsApp once a messaging provider is connected (see lib/messaging/text-message.ts). Keep it under 160 characters; the subject is unused. \"Send me a test\" emails it to you.",
+    variables: ["firstName", "amount", "receiptNumber"],
+    defaultFr: {
+      subject: "SMS / WhatsApp",
+      body: "Cyber PolCo : merci {{firstName}} pour votre don de {{amount}} ! Votre reçu {{receiptNumber}} a été envoyé par e-mail.",
+    },
+    defaultEn: {
+      subject: "SMS / WhatsApp",
+      body: "Cyber PolCo: thank you {{firstName}} for your {{amount}} donation! Your receipt {{receiptNumber}} has been emailed to you.",
+    },
+  },
+  donation_notify_team: {
+    label: "New donation — team alert",
+    description:
+      "Sent to info@cyberpolco.com and cyberpolco@gmail.com each time a donation completes. Reply-To is the donor. Sent in English.",
+    variables: ["donorName", "donorEmail", "donorPhone", "amount", "receiptNumber", "donorMessage", "wallChoice"],
+    defaultFr: {
+      subject: "Nouveau don : {{amount}} de {{donorName}}",
+      body: `<h2>Nouveau don reçu 🎉</h2>
+        <p><strong>{{donorName}}</strong> a fait un don de <strong>{{amount}}</strong> (reçu {{receiptNumber}}).</p>
+        <p>E-mail : {{donorEmail}}<br>Téléphone : {{donorPhone}}<br>Mur des donateurs : {{wallChoice}}</p>
+        <p>Message : {{donorMessage}}</p>
+        <p>Un remerciement et le reçu ont été envoyés automatiquement. Répondez à cet e-mail pour écrire au donateur. Détails dans Admin → Dons.</p>`,
+    },
+    defaultEn: {
+      subject: "New donation: {{amount}} from {{donorName}}",
+      body: `<h2>New donation received 🎉</h2>
+        <p><strong>{{donorName}}</strong> donated <strong>{{amount}}</strong> (receipt {{receiptNumber}}).</p>
+        <p>Email: {{donorEmail}}<br>Phone: {{donorPhone}}<br>Supporters wall: {{wallChoice}}</p>
+        <p>Message: {{donorMessage}}</p>
+        <p>A thank-you and the receipt were sent automatically. Reply to this email to write to the donor. Details in Admin → Donations.</p>`,
     },
   },
 };

@@ -10,6 +10,11 @@ vi.mock("@/lib/db/academy-applications", () => ({
   setAcademyApplicationStatus: vi.fn(),
 }));
 
+vi.mock("@/lib/db/donations", () => ({ getDonationById: vi.fn(), setDonationStatus: vi.fn() }));
+vi.mock("@/lib/donations/complete", () => ({ completeDonationFromPayment: vi.fn() }));
+
+const { getDonationById, setDonationStatus } = await import("@/lib/db/donations");
+const { completeDonationFromPayment } = await import("@/lib/donations/complete");
 const { markStarlinkSiteSubscriptionPaid } = await import("@/lib/db/starlink");
 const { markEnrollmentFeePaid } = await import("@/lib/db/academy");
 const { redeemReferralRewardForDeposit } = await import("@/lib/db/referrals");
@@ -111,5 +116,25 @@ describe("applyDepositOutcome", () => {
     vi.mocked(getAcademyApplicationById).mockResolvedValueOnce({ id: "app-1", status: "completed" } as never);
     await applyDepositOutcome(makeTransaction({ referenceType: "academy_registration", referenceId: "app-1" }), "FAILED");
     expect(setAcademyApplicationStatus).not.toHaveBeenCalled();
+  });
+
+  it("completes the donation (thank-you + receipt) on a COMPLETED donation deposit", async () => {
+    const tx = makeTransaction({ referenceType: "donation", referenceId: "don-1", amount: "25.00" });
+    await applyDepositOutcome(tx, "COMPLETED");
+    expect(completeDonationFromPayment).toHaveBeenCalledWith(tx);
+    expect(generateReceiptForDeposit).toHaveBeenCalledWith(tx);
+  });
+
+  it("marks a still-pending donation as payment_failed on a FAILED deposit", async () => {
+    vi.mocked(getDonationById).mockResolvedValueOnce({ id: "don-1", status: "pending_payment" } as never);
+    await applyDepositOutcome(makeTransaction({ referenceType: "donation", referenceId: "don-1" }), "FAILED");
+    expect(setDonationStatus).toHaveBeenCalledWith("don-1", "payment_failed");
+    expect(completeDonationFromPayment).not.toHaveBeenCalled();
+  });
+
+  it("leaves a completed donation alone on a late FAILED deposit", async () => {
+    vi.mocked(getDonationById).mockResolvedValueOnce({ id: "don-1", status: "completed" } as never);
+    await applyDepositOutcome(makeTransaction({ referenceType: "donation", referenceId: "don-1" }), "FAILED");
+    expect(setDonationStatus).not.toHaveBeenCalled();
   });
 });

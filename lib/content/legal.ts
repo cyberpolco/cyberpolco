@@ -36,6 +36,7 @@ export const legalContent = {
             "Parrainage : si vous vous inscrivez avec le code d'un ami, nous enregistrons le lien entre vos deux comptes afin d'appliquer la réduction de parrainage.",
             "Clients Starlink : nom, e-mail, téléphone, sites d'installation (nom, type d'abonnement, matériel, statut d'installation, dates de renouvellement) et historique des demandes d'assistance.",
             "Comptes : identifiant de connexion, mot de passe (enregistré uniquement sous forme chiffrée irréversible, jamais en clair), numéro de téléphone et demandes de réinitialisation du mot de passe.",
+            "Dons : nom, e-mail, numéro mobile money, montant, message facultatif et votre choix d'apparaître ou non sur le mur des donateurs.",
             "Paiements : numéro mobile money, opérateur, montant, devise, statut et référence de la transaction, et reçus. Nous ne recevons jamais votre code PIN mobile money.",
             "Automatiquement : adresse IP et type de navigateur, utilisés pour la sécurité et la protection contre les abus, ainsi que des statistiques de visite anonymes et agrégées.",
           ],
@@ -47,7 +48,8 @@ export const legalContent = {
             "Évaluer les candidatures.",
             "Gérer les inscriptions à l'Academy, former les groupes, adapter les cours, corriger les évaluations, délivrer les certificats et contacter le parent ou tuteur d'un mineur.",
             "Fournir et suivre les abonnements Starlink, y compris les rappels de renouvellement et l'assistance.",
-            "Encaisser les paiements, émettre les reçus et traiter les remboursements.",
+            "Encaisser les paiements et les dons, émettre les reçus, vous remercier et traiter les remboursements.",
+            "Afficher votre prénom et l'initiale de votre nom sur le mur des donateurs, uniquement si vous l'avez choisi (jamais le montant ni votre message).",
             "Vous envoyer des e-mails liés à votre compte (accusés de réception, identifiants, reçus, rappels).",
             "Assurer la sécurité et l'intégrité de nos systèmes et respecter nos obligations légales et comptables.",
           ],
@@ -55,7 +57,7 @@ export const legalContent = {
         },
         {
           heading: "4. Paiements en ligne via pawaPay",
-          body: "Les paiements en ligne (frais d'inscription et de cours de l'Academy, abonnements Starlink) sont traités par mobile money via notre prestataire de paiement pawaPay. Lorsque vous payez, nous transmettons à pawaPay votre numéro de téléphone, le montant, la devise et une référence de transaction ; pawaPay identifie votre opérateur et transmet la demande à celui-ci, qui vous demande de confirmer le paiement avec votre code PIN sur votre téléphone. Nous recevons ensuite le résultat (réussi ou échoué) afin de confirmer votre paiement et d'émettre votre reçu. Les remboursements approuvés sont renvoyés au même numéro par la même voie. pawaPay et votre opérateur traitent ces données conformément à leurs propres politiques de confidentialité et aux règles applicables aux services financiers.",
+          body: "Les paiements en ligne (frais d'inscription et de cours de l'Academy, abonnements Starlink, dons) sont traités par mobile money via notre prestataire de paiement pawaPay. Lorsque vous payez, nous transmettons à pawaPay votre numéro de téléphone, le montant, la devise et une référence de transaction ; pawaPay identifie votre opérateur et transmet la demande à celui-ci, qui vous demande de confirmer le paiement avec votre code PIN sur votre téléphone. Nous recevons ensuite le résultat (réussi ou échoué) afin de confirmer votre paiement et d'émettre votre reçu. Les remboursements approuvés sont renvoyés au même numéro par la même voie. pawaPay et votre opérateur traitent ces données conformément à leurs propres politiques de confidentialité et aux règles applicables aux services financiers.",
         },
         {
           heading: "5. Nos prestataires techniques",
@@ -90,6 +92,7 @@ export const legalContent = {
             "Candidatures : conservées après la clôture du poste, puis supprimées, sauf consentement à une conservation plus longue pour de futures opportunités.",
             "Academy : les dossiers des apprenants, y compris les cours terminés, sont conservés après la formation afin de pouvoir confirmer les résultats et les certificats. Les inscriptions non payées ou refusées sont supprimées après 6 mois sans activité, sauf si un paiement y est lié.",
             "Clients Starlink : conservées pendant la durée de l'abonnement, puis le temps nécessaire au suivi de facturation et d'assistance.",
+            "Dons : les dons non payés ou échoués sont supprimés après 30 jours ; les dons reçus sont conservés avec les justificatifs de paiement.",
             "Paiements, reçus et remboursements : conservés aussi longtemps que l'exigent nos obligations comptables et fiscales.",
           ],
           body: "Vous pouvez demander la suppression de vos données à tout moment ; nous conserverons seulement ce que la loi nous oblige à garder (par exemple les justificatifs de paiement).",
@@ -137,6 +140,7 @@ export const legalContent = {
             "Referrals: if you sign up with a friend's code, we record the link between your two accounts so the referral discount can be applied.",
             "Starlink customers: name, email, phone, installation sites (name, subscription type, equipment, installation status, renewal dates) and support request history.",
             "Accounts: login ID, password (stored only as an irreversible hash, never in readable form), phone number and password reset requests.",
+            "Donations: name, email, mobile money number, amount, optional message, and whether you chose to appear on the supporters wall.",
             "Payments: mobile money number, operator, amount, currency, transaction status and reference, and receipts. We never receive your mobile money PIN.",
             "Automatically: IP address and browser type, used for security and abuse prevention, plus anonymous, aggregated visit statistics.",
           ],
@@ -148,7 +152,8 @@ export const legalContent = {
             "To evaluate job applications.",
             "To manage Academy registrations, form class groups, adapt lessons, grade assessments, issue certificates and contact a minor's parent or guardian.",
             "To provide and follow up Starlink subscriptions, including renewal reminders and support.",
-            "To collect payments, issue receipts and process refunds.",
+            "To collect payments and donations, issue receipts, thank you and process refunds.",
+            "To show your first name and last initial on the supporters wall, only if you chose to (never the amount or your message).",
             "To send you emails about your account (acknowledgements, login details, receipts, reminders).",
             "To keep our systems secure and meet our legal and accounting obligations.",
           ],
@@ -156,7 +161,7 @@ export const legalContent = {
         },
         {
           heading: "4. Online payments via pawaPay",
-          body: "Online payments (Academy registration and course fees, Starlink subscriptions) are processed by mobile money through our payment provider pawaPay. When you pay, we send pawaPay your phone number, the amount, the currency and a transaction reference; pawaPay identifies your mobile operator and forwards the request to it, and the operator asks you to confirm the payment with your PIN on your phone. We then receive the outcome (successful or failed) so that we can confirm your payment and issue your receipt. Approved refunds are sent back to the same number the same way. pawaPay and your operator process this data under their own privacy policies and the rules that apply to financial services.",
+          body: "Online payments (Academy registration and course fees, Starlink subscriptions, donations) are processed by mobile money through our payment provider pawaPay. When you pay, we send pawaPay your phone number, the amount, the currency and a transaction reference; pawaPay identifies your mobile operator and forwards the request to it, and the operator asks you to confirm the payment with your PIN on your phone. We then receive the outcome (successful or failed) so that we can confirm your payment and issue your receipt. Approved refunds are sent back to the same number the same way. pawaPay and your operator process this data under their own privacy policies and the rules that apply to financial services.",
         },
         {
           heading: "5. Our service providers",
@@ -191,6 +196,7 @@ export const legalContent = {
             "Job applications: retained after the position closes, then deleted, unless you consent to longer retention for future openings.",
             "Academy: learner records, including completed courses, are kept after the training so that we can confirm results and certificates. Unpaid or rejected registrations are deleted after 6 months without activity, unless a payment is linked to them.",
             "Starlink customers: kept for the duration of the subscription, then as long as needed for billing and support follow-up.",
+            "Donations: unpaid or failed donations are deleted after 30 days; completed donations are kept with the payment records.",
             "Payments, receipts and refunds: kept for as long as our accounting and tax obligations require.",
           ],
           body: "You can ask for your data to be deleted at any time; we will only keep what the law requires us to keep (such as payment records).",
@@ -225,7 +231,7 @@ export const legalContent = {
       title: "Politique de remboursement",
       lastUpdated: "décembre 2026",
       intro:
-        "Cette politique s'applique aux paiements effectués en ligne par mobile money via pawaPay sur cyberpolco.com : frais d'inscription et de cours de la Cyber PolCo Academy, et abonnements Starlink.",
+        "Cette politique s'applique aux paiements effectués en ligne par mobile money via pawaPay sur cyberpolco.com : frais d'inscription et de cours de la Cyber PolCo Academy, abonnements Starlink et dons.",
       sections: [
         {
           heading: "1. Frais d'inscription à l'Academy",
@@ -240,23 +246,27 @@ export const legalContent = {
           body: "Un paiement d'abonnement n'est pas remboursable une fois la période de service payée commencée. Pour ne pas être facturé à la période suivante, prévenez-nous avant la date de renouvellement. Si nous n'avons pas pu activer le service pour la période payée, celle-ci vous est remboursée.",
         },
         {
-          heading: "4. Paiements en double ou erronés",
+          heading: "4. Dons",
+          body: "Les dons sont définitifs et non remboursables, sauf en cas de paiement en double ou d'un montant erroné : la différence est alors remboursée selon les modalités ci-dessous.",
+        },
+        {
+          heading: "5. Paiements en double ou erronés",
           body: "Si vous avez été débité deux fois, ou d'un montant incorrect, le trop-perçu vous est remboursé une fois la vérification effectuée.",
         },
         {
-          heading: "5. Comment demander un remboursement",
+          heading: "6. Comment demander un remboursement",
           body: `Écrivez à ${REFUND_CONTACT} en indiquant votre nom, votre identifiant client ou apprenant, le numéro de téléphone utilisé pour payer, le numéro de reçu (par exemple REC-CPC-ACAD-…) et le motif de votre demande. Nous vous confirmerons par e-mail si le remboursement est accepté ou refusé.`,
         },
         {
-          heading: "6. Délai et mode de remboursement",
+          heading: "7. Délai et mode de remboursement",
           body: "Les remboursements acceptés sont envoyés via pawaPay au même numéro mobile money que celui utilisé pour le paiement, dans un délai de 14 jours après acceptation. Nous ne pouvons pas rembourser vers un autre numéro ou par un autre moyen.",
         },
         {
-          heading: "7. Frais de transaction",
+          heading: "8. Frais de transaction",
           body: "Les frais de transaction prélevés lors du paiement initial ne sont pas remboursés : ils sont déduits du montant remboursé. Par exemple, pour un paiement de 20 USD ayant entraîné 2,50 USD de frais, le remboursement est de 17,50 USD.",
         },
         {
-          heading: "8. Contact",
+          heading: "9. Contact",
           body: `Pour toute question sur un paiement ou un remboursement : ${CONTACT}.`,
         },
       ],
@@ -265,7 +275,7 @@ export const legalContent = {
       title: "Refund Policy",
       lastUpdated: "December 2026",
       intro:
-        "This policy applies to payments made online by mobile money through pawaPay on cyberpolco.com: Cyber PolCo Academy registration and course fees, and Starlink subscriptions.",
+        "This policy applies to payments made online by mobile money through pawaPay on cyberpolco.com: Cyber PolCo Academy registration and course fees, Starlink subscriptions and donations.",
       sections: [
         {
           heading: "1. Academy registration fee",
@@ -280,23 +290,27 @@ export const legalContent = {
           body: "A subscription payment is not refundable once the paid service period has started. To avoid being charged for the next period, let us know before the renewal date. If we were unable to activate the service for a paid period, that period is refunded.",
         },
         {
-          heading: "4. Duplicate or incorrect payments",
+          heading: "4. Donations",
+          body: "Donations are final and non-refundable, except for a duplicate payment or a wrong amount, where the difference is refunded as described below.",
+        },
+        {
+          heading: "5. Duplicate or incorrect payments",
           body: "If you were charged twice, or the wrong amount, the excess is refunded once we have verified it.",
         },
         {
-          heading: "5. How to request a refund",
+          heading: "6. How to request a refund",
           body: `Email ${REFUND_CONTACT} with your name, your client or learner ID, the phone number you paid with, the receipt number (for example REC-CPC-ACAD-…) and the reason for your request. We will confirm by email whether the refund is approved or declined.`,
         },
         {
-          heading: "6. Timing and method",
+          heading: "7. Timing and method",
           body: "Approved refunds are sent through pawaPay to the same mobile money number that made the payment, within 14 days of approval. We cannot refund to a different number or by any other method.",
         },
         {
-          heading: "7. Transaction fees",
+          heading: "8. Transaction fees",
           body: "Transaction fees charged on the original payment are not refunded: they are deducted from the refund. For example, for a 20 USD payment that incurred 2.50 USD in fees, the refund is 17.50 USD.",
         },
         {
-          heading: "8. Contact",
+          heading: "9. Contact",
           body: `Questions about a payment or a refund: ${CONTACT}.`,
         },
       ],
@@ -315,7 +329,7 @@ export const legalContent = {
         },
         {
           heading: "2. Nos services",
-          body: "Le site présente nos services (cybersécurité, consulting, formations, déploiement Starlink et autres services), publie des articles et des offres d'emploi, et permet de nous contacter. Il permet aussi de s'inscrire à la Cyber PolCo Academy, de suivre des cours en ligne, et de gérer et payer un abonnement Starlink. Les prestations de sécurité et de consulting font l'objet d'accords signés séparément.",
+          body: "Le site présente nos services (cybersécurité, consulting, formations, déploiement Starlink et autres services), publie des articles et des offres d'emploi, et permet de nous contacter. Il permet aussi de s'inscrire à la Cyber PolCo Academy, de suivre des cours en ligne, de gérer et payer un abonnement Starlink, et de faire un don. Les prestations de sécurité et de consulting font l'objet d'accords signés séparément.",
         },
         {
           heading: "3. Comptes",
@@ -362,6 +376,7 @@ export const legalContent = {
             "Les paiements en ligne sont effectués par mobile money via notre prestataire de paiement pawaPay, en dollars américains. Ils sont actuellement disponibles pour les numéros de la RDC (+243).",
             "Un paiement n'est confirmé qu'après validation par votre opérateur (avec votre code PIN, sur votre téléphone). Un reçu vous est alors délivré dans votre espace et par e-mail.",
             "Des frais de transaction peuvent être appliqués par l'opérateur ou le prestataire de paiement.",
+            "Les dons sont des contributions volontaires et ponctuelles, sans contrepartie ; ils sont définitifs, sauf erreur de paiement.",
             "Nous pouvons modifier nos prix ; un changement ne s'applique jamais à une période ou un cours déjà payé.",
           ],
         },
@@ -423,7 +438,7 @@ export const legalContent = {
         },
         {
           heading: "2. Our services",
-          body: "The site presents our services (cybersecurity, consulting, trainings, Starlink deployment and other services), publishes articles and job openings, and lets you contact us. It also lets you register for the Cyber PolCo Academy, follow online courses, and manage and pay for a Starlink subscription. Security and consulting engagements are governed by separately signed agreements.",
+          body: "The site presents our services (cybersecurity, consulting, trainings, Starlink deployment and other services), publishes articles and job openings, and lets you contact us. It also lets you register for the Cyber PolCo Academy, follow online courses, manage and pay for a Starlink subscription, and make a donation. Security and consulting engagements are governed by separately signed agreements.",
         },
         {
           heading: "3. Accounts",
@@ -470,6 +485,7 @@ export const legalContent = {
             "Online payments are made by mobile money through our payment provider pawaPay, in US dollars. They are currently available for DRC (+243) numbers.",
             "A payment is only confirmed once your mobile operator approves it (with your PIN, on your phone). A receipt is then issued in your account and by email.",
             "Transaction fees may be charged by the operator or the payment provider.",
+            "Donations are voluntary one-time contributions with nothing given in return; they are final, except in case of a payment error.",
             "We may change our prices; a change never applies to a period or course that is already paid.",
           ],
         },

@@ -2,7 +2,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import Image from "next/image";
 import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
-import { MessageCircle } from "lucide-react";
+import { HandHeart, MessageCircle } from "lucide-react";
 import { getServices } from "@/lib/db/services";
 import { getSettings } from "@/lib/db/settings";
 import { getBlock } from "@/lib/content/blocks";
@@ -137,6 +137,9 @@ export default async function Footer() {
             <Link href="/privacy" className="hover:text-white">{t("privacy")}</Link>
             <Link href="/terms" className="hover:text-white">{t("terms")}</Link>
             <Link href="/refunds" className="hover:text-white">{t("refunds")}</Link>
+            <Link href="/donate" className="inline-flex items-center gap-1 font-semibold text-brand-red hover:text-white">
+              <HandHeart size={13} /> {t("donate")}
+            </Link>
             <NextLink href="/admin/dashboard" className="hover:text-white">Dashboard</NextLink>
           </div>
           <p>{t("rights")}</p>

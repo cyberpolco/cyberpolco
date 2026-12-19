@@ -13,6 +13,7 @@ const STATIC_PATHS = [
   "articles",
   "careers",
   "contact",
+  "donate",
   "privacy",
   "refunds",
   "services",

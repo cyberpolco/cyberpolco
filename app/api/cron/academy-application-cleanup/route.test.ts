@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import * as applications from "@/lib/db/academy-applications";
+import * as donations from "@/lib/db/donations";
 import { GET } from "./route";
 
 const call = (authorization?: string) =>
@@ -24,8 +25,9 @@ describe("academy application cleanup", () => {
 
   it("runs with the secret", async () => {
     vi.spyOn(applications, "deleteAbandonedApplications").mockResolvedValue(2);
+    vi.spyOn(donations, "deleteAbandonedDonations").mockResolvedValue(3);
     vi.stubEnv("CRON_SECRET", "s3cret");
-    expect(await (await call("Bearer s3cret")).json()).toEqual({ ok: true, deleted: 2 });
+    expect(await (await call("Bearer s3cret")).json()).toEqual({ ok: true, deleted: 2, deletedDonations: 3 });
   });
 
   it("only targets unpaid or rejected applications untouched for 6 months", () => {
@@ -36,5 +38,12 @@ describe("academy application cleanup", () => {
     expect(sql.match(/not exists/g)).toHaveLength(2);
     expect(sql).toMatch(/"pawapay_transactions"\."reference_id" = "academy_applications"\."id"/);
     expect(sql).toMatch(/"receipts"\."reference_id" = "academy_applications"\."id"/);
+  });
+
+  it("only deletes unpaid donations older than 30 days with no live payment", () => {
+    const { sql, params } = donations.deleteAbandonedDonationsQuery(new Date("2026-12-31T00:00:00Z")).toSQL();
+    expect(params).toEqual(["completed", "2026-12-01T00:00:00.000Z", "donation", "FAILED", "REJECTED"]);
+    expect(sql).toContain("not exists");
+    expect(sql).toMatch(/"pawapay_transactions"\."reference_id" = "donations"\."id"/);
   });
 });

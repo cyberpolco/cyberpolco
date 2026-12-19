@@ -253,3 +253,35 @@ export async function updateFooterContentAction(formData: FormData) {
 
   await submitOrApply(session, bundle, "footer", "/admin/cms/footer");
 }
+
+export async function updateDonatePageAction(formData: FormData) {
+  const session = await requireRole(["super_admin", "content_editor"]);
+  const loc = (suffix: "fr" | "en") => ({
+    hero: {
+      eyebrow: field(formData, `hero_eyebrow_${suffix}`),
+      title: field(formData, `hero_title_${suffix}`),
+      subtitle: field(formData, `hero_subtitle_${suffix}`),
+    },
+    impact: {
+      title: field(formData, `impact_title_${suffix}`),
+      item1Title: field(formData, `impact_item1Title_${suffix}`),
+      item1Body: field(formData, `impact_item1Body_${suffix}`),
+      item2Title: field(formData, `impact_item2Title_${suffix}`),
+      item2Body: field(formData, `impact_item2Body_${suffix}`),
+      item3Title: field(formData, `impact_item3Title_${suffix}`),
+      item3Body: field(formData, `impact_item3Body_${suffix}`),
+    },
+  });
+  const fr = loc("fr");
+  const en = loc("en");
+
+  const bundle: ContentBundle = {
+    blocks: {
+      "donate.hero": { fr: fr.hero, en: en.hero },
+      "donate.impact": { fr: fr.impact, en: en.impact },
+    },
+    revalidate: [{ path: "/[locale]/donate", type: "page" }, { path: "/admin/cms/pages/donate" }],
+  };
+
+  await submitOrApply(session, bundle, "donate", "/admin/cms/pages/donate");
+}

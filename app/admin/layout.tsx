@@ -21,6 +21,7 @@ import {
   Mail,
   Wallet,
   Home,
+  HandHeart,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { logoutAction } from "@/lib/actions/auth";
@@ -77,6 +78,7 @@ const navItems: {
     icon: Wallet,
     roles: ["super_admin", "technician", "teacher"],
   },
+  { href: "/admin/donations", label: "Donations", icon: HandHeart, roles: ["super_admin"] },
   { href: "/admin/articles", label: "Articles", icon: Newspaper, roles: ["super_admin", "content_editor"] },
   { href: "/admin/cms", label: "CMS", icon: FileStack, roles: ["super_admin", "content_editor"] },
   { href: "/admin/jobs", label: "Jobs", icon: Briefcase, roles: ["super_admin", "hr_recruiter"] },

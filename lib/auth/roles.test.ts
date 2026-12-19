@@ -16,6 +16,7 @@ describe("isRouteAllowed", () => {
   it("restricts content routes to super_admin and content_editor", () => {
     expect(rolesAllowedFor("/admin/articles")).toEqual(["super_admin", "content_editor"]);
     expect(rolesAllowedFor("/admin/cms")).toEqual(["super_admin", "content_editor"]);
+    expect(rolesAllowedFor("/admin/donations")).toEqual(["super_admin"]);
   });
 
   it("restricts hiring routes to super_admin and hr_recruiter", () => {

@@ -3,6 +3,7 @@ import { getAllPawaPayTransactions, computePaymentsStats, isOwnCourseFee, type P
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { getAcademyEnrollments, getAcademyCourses } from "@/lib/db/academy";
 import { getAcademyApplications } from "@/lib/db/academy-applications";
+import { getDonations } from "@/lib/db/donations";
 import PaymentStatusTiles from "@/app/admin/dashboard/_components/PaymentStatusTiles";
 import TransactionsTable, { type ResolvedTransaction } from "./_components/TransactionsTable";
 
@@ -11,12 +12,13 @@ export default async function FinancialTransactionsPage() {
   const scope =
     session.role === "technician" ? "starlink_subscription" : session.role === "teacher" ? "academy_fee" : undefined;
 
-  const [allTransactions, clients, enrollments, courses, applications] = await Promise.all([
+  const [allTransactions, clients, enrollments, courses, applications, donations] = await Promise.all([
     getAllPawaPayTransactions(),
     getStarlinkClients(),
     getAcademyEnrollments(),
     getAcademyCourses(),
     getAcademyApplications(),
+    session.role === "super_admin" ? getDonations() : Promise.resolve([]),
   ]);
 
   // Resolved once from bulk-fetched clients/enrollments/courses, so each row
@@ -25,6 +27,7 @@ export default async function FinancialTransactionsPage() {
   const enrollmentById = new Map(enrollments.map((e) => [e.id, e]));
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const applicationById = new Map(applications.map((a) => [a.id, a]));
+  const donationById = new Map(donations.map((d) => [d.id, d]));
 
   const transactions = allTransactions.filter((t) => {
     if (scope && t.referenceType !== scope) return false;
@@ -83,6 +86,18 @@ export default async function FinancialTransactionsPage() {
         };
       }
     }
+    if (t.referenceType === "donation" && t.referenceId) {
+      const donation = donationById.get(t.referenceId);
+      if (donation) {
+        return {
+          ...base,
+          personName: `${donation.firstName} ${donation.lastName}`,
+          personType: "Donation",
+          productLabel: "Donation",
+          courseId: null,
+        };
+      }
+    }
     return { ...base, personName: "—", personType: "Unlinked", productLabel: "—", courseId: null };
   }
 
@@ -104,7 +119,7 @@ export default async function FinancialTransactionsPage() {
           ? "All Starlink subscription payments."
           : scope === "academy_fee"
             ? "Enrollment-fee payments for the courses you created."
-            : "Every PawaPay transaction across Starlink and Academy."}
+            : "Every PawaPay transaction across Starlink, Academy and donations."}
       </p>
 
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

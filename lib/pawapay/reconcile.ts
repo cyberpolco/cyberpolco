@@ -5,6 +5,8 @@ import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type Pa
 import { generateReceiptForDeposit } from "@/lib/receipts/generate";
 import { activateAcademyApplicationFromPayment } from "@/lib/academy/registration";
 import { setAcademyApplicationStatus, getAcademyApplicationById } from "@/lib/db/academy-applications";
+import { getDonationById, setDonationStatus } from "@/lib/db/donations";
+import { completeDonationFromPayment } from "@/lib/donations/complete";
 
 // The fields applyDepositOutcome/generateReceiptForDeposit actually need —
 // narrower than the full PawaPayTransaction row so callers building a
@@ -33,6 +35,12 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
     }
     return;
   }
+  // Same for a donation: the status page offers "try again".
+  if (status === "FAILED" && transaction.referenceType === "donation") {
+    const donation = await getDonationById(transaction.referenceId);
+    if (donation?.status === "pending_payment") await setDonationStatus(donation.id, "payment_failed");
+    return;
+  }
   if (status !== "COMPLETED") return;
 
   if (transaction.referenceType === "starlink_subscription") {
@@ -46,6 +54,10 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
     // PDF; generateReceiptForDeposit below then finds it already issued and
     // only sends its own receipt email if activation didn't.
     await activateAcademyApplicationFromPayment(transaction.referenceId, transaction);
+  } else if (transaction.referenceType === "donation") {
+    // Issues the receipt inside the thank-you email; the generic receipt
+    // below then finds it already issued and sends nothing more.
+    await completeDonationFromPayment(transaction);
   }
 
   // A receipt is a nice-to-have — never allowed to block "the payment was

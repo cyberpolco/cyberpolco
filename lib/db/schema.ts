@@ -460,7 +460,7 @@ export const pawapayTransactions = pgTable("pawapay_transactions", {
   // Nullable link to whichever domain object this payment is for. Set by
   // the future outbound-initiation code (lib/pawapay/client.ts, not built
   // yet) before calling PawaPay's API — never guessed at from the callback.
-  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration"] }),
+  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration", "donation"] }),
   referenceId: text("reference_id"),
   rawPayload: jsonb("raw_payload").notNull(),
   createdAt: text("created_at").notNull(),
@@ -480,13 +480,14 @@ export const pawapayTransactions = pgTable("pawapay_transactions", {
 // failed generation may leave a gap, which is acceptable for receipts.
 export const starlinkReceiptNumberSeq = pgSequence("starlink_receipt_number_seq", { startWith: 26000 });
 export const academyReceiptNumberSeq = pgSequence("academy_receipt_number_seq", { startWith: 26000 });
+export const donationReceiptNumberSeq = pgSequence("donation_receipt_number_seq", { startWith: 26000 });
 
 export const receipts = pgTable("receipts", {
   id: text("id").primaryKey(),
   // e.g. "REC-CPC-SL-26000" — set only for auto-generated receipts; staff
   // uploads carry whatever numbering is printed on their own file.
   receiptNumber: text("receipt_number").unique(),
-  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration"] }).notNull(),
+  referenceType: text("reference_type", { enum: ["starlink_subscription", "academy_fee", "academy_registration", "donation"] }).notNull(),
   referenceId: text("reference_id").notNull(),
   // Set only for an auto-generated receipt — lets generateReceiptForDeposit
   // check "have I already made a receipt for this transaction?" idempotently,
@@ -641,4 +642,31 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   expiresAt: text("expires_at").notNull(),
   usedAt: text("used_at"),
   createdAt: text("created_at").notNull(),
+});
+
+// A one-time gift made on the public /donate page and paid by mobile money
+// (PawaPay, referenceType "donation"). The token is the donor's private link
+// to their status/thank-you page — the same pattern as academyApplications.
+// Unpaid rows are deleted after 30 days by the daily cleanup cron.
+export const donations = pgTable("donations", {
+  id: text("id").primaryKey(),
+  token: text("token").notNull().unique(),
+  status: text("status", { enum: ["pending_payment", "payment_failed", "completed"] }).notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  // Optional note from the donor — shown to staff only, never on the wall.
+  message: text("message"),
+  // Donor opted in to appear on the public supporters wall (name only).
+  showOnWall: boolean("show_on_wall").notNull().default(false),
+  // Staff can take a name off the wall without touching the donor's choice.
+  hiddenByStaff: boolean("hidden_by_staff").notNull().default(false),
+  locale: text("locale", { enum: ["fr", "en"] }).notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  completedAt: text("completed_at"),
+  // Set once the thank-you has gone out, so webhook + poll never send twice.
+  thankedAt: text("thanked_at"),
 });

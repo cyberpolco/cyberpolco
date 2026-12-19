@@ -69,6 +69,7 @@ describe("computePaymentsStats", () => {
       { label: "Starlink", value: 15 },
       { label: "Academy", value: 50 },
       { label: "Academy registration", value: 5 },
+      { label: "Donations", value: 0 },
       { label: "Unlinked", value: 5 },
     ]);
   });

@@ -21,13 +21,13 @@ export type ResolvedTransaction = {
   referenceType: PaymentReferenceType | null;
   createdAt: string;
   personName: string;
-  personType: "Starlink" | "Academy" | "Unlinked";
+  personType: "Starlink" | "Academy" | "Donation" | "Unlinked";
   productLabel: string;
   // Set only for Academy rows that resolve to a course.
   courseId: string | null;
 };
 
-type ProductFilter = "" | "Starlink" | "Academy" | "Unlinked";
+type ProductFilter = "" | "Starlink" | "Academy" | "Donation" | "Unlinked";
 
 function csvCell(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -140,6 +140,7 @@ export default function TransactionsTable({
           <option value="">All products</option>
           <option value="Starlink">Starlink</option>
           <option value="Academy">Academy</option>
+          <option value="Donation">Donation</option>
           <option value="Unlinked">Unlinked</option>
         </select>
 

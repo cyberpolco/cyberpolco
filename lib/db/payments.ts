@@ -5,7 +5,7 @@ import { monthlyTrend } from "@/lib/utils/monthly-trend";
 import { getAcademyCourses, getAcademyEnrollments } from "./academy";
 
 export type PawaPayTransactionType = "checkout" | "deposit" | "payout" | "refund";
-export type PaymentReferenceType = "starlink_subscription" | "academy_fee" | "academy_registration";
+export type PaymentReferenceType = "starlink_subscription" | "academy_fee" | "academy_registration" | "donation";
 
 export type PawaPayTransaction = {
   id: string;
@@ -204,6 +204,7 @@ function referenceProductLabel(referenceType: PaymentReferenceType | null): stri
   if (referenceType === "starlink_subscription") return "Starlink";
   if (referenceType === "academy_fee") return "Academy";
   if (referenceType === "academy_registration") return "Academy registration";
+  if (referenceType === "donation") return "Donations";
   return "Unlinked";
 }
 
@@ -217,7 +218,7 @@ export function computePaymentsStats(transactions: PawaPayTransaction[]): Paymen
   const completed = transactions.filter((t) => COMPLETED_STATUSES.has(t.status));
   const totalCollected = roundCents(completed.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0));
 
-  const products: (PaymentReferenceType | null)[] = ["starlink_subscription", "academy_fee", "academy_registration", null];
+  const products: (PaymentReferenceType | null)[] = ["starlink_subscription", "academy_fee", "academy_registration", "donation", null];
 
   return {
     totalCount: transactions.length,

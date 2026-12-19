@@ -15,6 +15,16 @@ type Story = { p1: string; p2: string; p3: string; quote: string };
 type Leadership = { name: string; roleTitle: string; body: string };
 type SubtitleOnly = { subtitle: string };
 type TaglineOnly = { tagline: string };
+type DonateHero = { eyebrow: string; title: string; subtitle: string };
+type DonateImpact = {
+  title: string;
+  item1Title: string;
+  item1Body: string;
+  item2Title: string;
+  item2Body: string;
+  item3Title: string;
+  item3Body: string;
+};
 
 // Literal current copy — also used as the seed source (lib/db/seed.ts) so
 // the CMS rollout changes nothing visually until someone edits a block.
@@ -165,6 +175,42 @@ export const blockDefaults = {
         "Cyber PolCo offers professional cybersecurity services and specialized consulting for businesses, institutions, and individuals.",
     },
   } satisfies Localized<SubtitleOnly>,
+
+  "donate.hero": {
+    fr: {
+      eyebrow: "Faire un don",
+      title: "Ensemble, rendons le numérique plus sûr.",
+      subtitle:
+        "Votre don soutient la mission de Cyber PolCo : protéger les organisations et les personnes en ligne, sensibiliser aux risques numériques et former les talents de demain en RD Congo, en Namibie et au-delà.",
+    },
+    en: {
+      eyebrow: "Donate",
+      title: "Together, let's make the digital world safer.",
+      subtitle:
+        "Your gift supports Cyber PolCo's mission: protecting organisations and people online, raising awareness of digital risks, and training tomorrow's talent in DR Congo, Namibia and beyond.",
+    },
+  } satisfies Localized<DonateHero>,
+
+  "donate.impact": {
+    fr: {
+      title: "Ce que votre soutien rend possible",
+      item1Title: "Sensibiliser",
+      item1Body: "Des sessions de sensibilisation à la cybersécurité pour les écoles, les entreprises et les communautés.",
+      item2Title: "Former",
+      item2Body: "Des formations accessibles pour que les jeunes talents africains deviennent les experts de demain.",
+      item3Title: "Protéger",
+      item3Body: "Un accompagnement des organisations et des personnes face aux menaces en ligne.",
+    },
+    en: {
+      title: "What your support makes possible",
+      item1Title: "Raise awareness",
+      item1Body: "Cybersecurity awareness sessions for schools, businesses and communities.",
+      item2Title: "Train",
+      item2Body: "Accessible training so young African talent can become tomorrow's experts.",
+      item3Title: "Protect",
+      item3Body: "Support for organisations and people facing online threats.",
+    },
+  } satisfies Localized<DonateImpact>,
 
   "footer.tagline": {
     fr: { tagline: "Votre sécurité est votre priorité, heureusement, c'est aussi la nôtre." },

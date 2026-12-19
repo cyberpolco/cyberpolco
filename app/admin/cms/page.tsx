@@ -8,6 +8,7 @@ import {
   Users,
   Milestone,
   Handshake,
+  HandHeart,
   Newspaper,
   PanelBottom,
   Settings,
@@ -80,6 +81,18 @@ const pages: PageEntry[] = [
     icon: Milestone,
     editHref: "/admin/cms/achievements",
     sections: [{ label: "Milestones", href: "/admin/cms/achievements" }],
+  },
+  {
+    label: "Donate",
+    path: "/donate",
+    description: "Donation page, paid by mobile money.",
+    icon: HandHeart,
+    editHref: "/admin/cms/pages/donate",
+    sections: [
+      { label: "Headline & impact cards", href: "/admin/cms/pages/donate" },
+      { label: "Thank-you email", href: "/admin/templates/donation_thanks/edit" },
+      { label: "Donations & supporters wall", href: "/admin/donations" },
+    ],
   },
   {
     label: "Careers",

@@ -19,6 +19,13 @@ export const SAMPLE_VARS: Record<string, string> = {
   tempPassword: "Hq7mPz3kRt9a",
   loginUrl: "https://cyberpolco.com/admin/login",
   resetUrl: "https://cyberpolco.com/admin/forgot-password",
+  donationDate: "19 Dec 2026",
+  donateUrl: "https://cyberpolco.com/en/donate",
+  donorName: "Ada Mbuyi",
+  donorEmail: "ada@example.com",
+  donorPhone: "+243828117710",
+  donorMessage: "Keep up the great work!",
+  wallChoice: "Yes — shown as \"Ada M.\"",
 };
 
 function fill(text: string): string {
