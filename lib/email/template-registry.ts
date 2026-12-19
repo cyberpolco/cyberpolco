@@ -11,7 +11,11 @@ export type TemplateKey =
   | "donation_thanks_text"
   | "donation_notify_team"
   | "article_subscribe_confirm"
-  | "article_new";
+  | "article_new"
+  | "application_interview"
+  | "application_offer"
+  | "application_hired"
+  | "application_rejected";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -37,6 +41,10 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "donation_notify_team",
   "article_subscribe_confirm",
   "article_new",
+  "application_interview",
+  "application_offer",
+  "application_hired",
+  "application_rejected",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -335,6 +343,128 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>{{articleExcerpt}}</p>
         <p><a href="{{articleUrl}}">Read the article</a></p>
         <p style="font-size:12px;color:#8a8fa3">You're getting this because you signed up for new Cyber PolCo articles. <a href="{{unsubscribeUrl}}">Unsubscribe</a></p>`,
+    },
+  },
+  application_interview: {
+    label: "Hiring — interview invitation",
+    description:
+      "Sent from hr@ when a candidate is moved to Interview. HR fills in the date, time, format and link or address, and can edit the email before it goes out. {{message}} is HR's optional note (empty if none).",
+    variables: ["name", "jobTitle", "interviewDate", "interviewTime", "interviewFormat", "interviewLocation", "message"],
+    defaultFr: {
+      subject: "Invitation à un entretien — {{jobTitle}}",
+      body: `<h2>Bonjour {{name}},</h2>
+        <p>Merci pour votre candidature au poste de <strong>{{jobTitle}}</strong>. Nous avons le plaisir de vous inviter à un entretien.</p>
+        <ul>
+          <li><strong>Date :</strong> {{interviewDate}}</li>
+          <li><strong>Heure :</strong> {{interviewTime}}</li>
+          <li><strong>Format :</strong> {{interviewFormat}}</li>
+          <li><strong>Lieu / lien :</strong> {{interviewLocation}}</li>
+        </ul>
+        {{message}}
+        <p>Merci de confirmer votre présence en répondant à cet e-mail. Si ce créneau ne vous convient pas, dites-le-nous et nous trouverons une autre date.</p>
+        <p>— L'équipe RH de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Interview invitation — {{jobTitle}}",
+      body: `<h2>Hello {{name}},</h2>
+        <p>Thank you for applying for the <strong>{{jobTitle}}</strong> position. We're pleased to invite you to an interview.</p>
+        <ul>
+          <li><strong>Date:</strong> {{interviewDate}}</li>
+          <li><strong>Time:</strong> {{interviewTime}}</li>
+          <li><strong>Format:</strong> {{interviewFormat}}</li>
+          <li><strong>Where / link:</strong> {{interviewLocation}}</li>
+        </ul>
+        {{message}}
+        <p>Please confirm you can attend by replying to this email. If the time doesn't work for you, let us know and we'll find another slot.</p>
+        <p>— The Cyber PolCo HR team</p>`,
+    },
+  },
+  application_offer: {
+    label: "Hiring — job offer",
+    description:
+      "Sent from hr@ when a candidate is moved to Offer. {{compensation}} is either the salary (e.g. \"800 USD per month\") or the revenue share (e.g. \"15% of the revenue from projects you deliver\"), as HR set it.",
+    variables: ["name", "jobTitle", "compensation", "startDate", "respondBy", "message"],
+    defaultFr: {
+      subject: "Offre d'emploi — {{jobTitle}}",
+      body: `<h2>Félicitations {{name}} !</h2>
+        <p>À l'issue de notre processus de recrutement, nous avons le plaisir de vous proposer le poste de <strong>{{jobTitle}}</strong> chez Cyber PolCo.</p>
+        <ul>
+          <li><strong>Rémunération :</strong> {{compensation}}</li>
+          <li><strong>Date de début proposée :</strong> {{startDate}}</li>
+        </ul>
+        {{message}}
+        <p>Merci de nous faire part de votre décision avant le <strong>{{respondBy}}</strong> en répondant à cet e-mail. N'hésitez pas à nous écrire si vous avez des questions.</p>
+        <p>— L'équipe RH de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Job offer — {{jobTitle}}",
+      body: `<h2>Congratulations, {{name}}!</h2>
+        <p>Following our recruitment process, we're pleased to offer you the <strong>{{jobTitle}}</strong> position at Cyber PolCo.</p>
+        <ul>
+          <li><strong>Pay:</strong> {{compensation}}</li>
+          <li><strong>Proposed start date:</strong> {{startDate}}</li>
+        </ul>
+        {{message}}
+        <p>Please let us know your decision by <strong>{{respondBy}}</strong> by replying to this email. Feel free to write to us with any questions.</p>
+        <p>— The Cyber PolCo HR team</p>`,
+    },
+  },
+  application_hired: {
+    label: "Hiring — welcome aboard",
+    description:
+      "Sent from hr@ when a candidate is moved to Hired: their first day, where to go and who to ask for.",
+    variables: ["name", "jobTitle", "startDate", "startTime", "reportLocation", "contactPerson", "message"],
+    defaultFr: {
+      subject: "Bienvenue chez Cyber PolCo, {{name}} !",
+      body: `<h2>Bienvenue dans l'équipe, {{name}} !</h2>
+        <p>Nous sommes ravis que vous rejoigniez Cyber PolCo en tant que <strong>{{jobTitle}}</strong>. Voici les informations pour votre premier jour :</p>
+        <ul>
+          <li><strong>Date :</strong> {{startDate}}</li>
+          <li><strong>Heure d'arrivée :</strong> {{startTime}}</li>
+          <li><strong>Lieu / lien :</strong> {{reportLocation}}</li>
+          <li><strong>Personne à contacter :</strong> {{contactPerson}}</li>
+        </ul>
+        {{message}}
+        <p>Pour toute question d'ici là, répondez simplement à cet e-mail.</p>
+        <p>— L'équipe RH de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Welcome to Cyber PolCo, {{name}}!",
+      body: `<h2>Welcome to the team, {{name}}!</h2>
+        <p>We're delighted you're joining Cyber PolCo as <strong>{{jobTitle}}</strong>. Here's what you need for your first day:</p>
+        <ul>
+          <li><strong>Date:</strong> {{startDate}}</li>
+          <li><strong>Arrival time:</strong> {{startTime}}</li>
+          <li><strong>Where / link:</strong> {{reportLocation}}</li>
+          <li><strong>Ask for:</strong> {{contactPerson}}</li>
+        </ul>
+        {{message}}
+        <p>If you have any questions before then, just reply to this email.</p>
+        <p>— The Cyber PolCo HR team</p>`,
+    },
+  },
+  application_rejected: {
+    label: "Hiring — application not retained",
+    description:
+      "Sent from hr@ when a candidate is moved to Rejected. {{message}} is HR's optional note, e.g. feedback (empty if none).",
+    variables: ["name", "jobTitle", "message"],
+    defaultFr: {
+      subject: "Votre candidature — {{jobTitle}}",
+      body: `<h2>Bonjour {{name}},</h2>
+        <p>Merci de l'intérêt que vous portez à Cyber PolCo et du temps consacré à votre candidature au poste de <strong>{{jobTitle}}</strong>.</p>
+        <p>Après un examen attentif, nous avons le regret de vous informer que nous ne donnerons pas suite à votre candidature pour ce poste.</p>
+        {{message}}
+        <p>Nous conservons votre profil et n'hésiterons pas à vous recontacter si une opportunité correspondant à votre parcours se présente. Nous vous souhaitons beaucoup de succès dans vos recherches.</p>
+        <p>— L'équipe RH de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Your application — {{jobTitle}}",
+      body: `<h2>Hello {{name}},</h2>
+        <p>Thank you for your interest in Cyber PolCo and for the time you put into applying for the <strong>{{jobTitle}}</strong> position.</p>
+        <p>After careful consideration, we're sorry to let you know that we won't be moving forward with your application for this role.</p>
+        {{message}}
+        <p>We'll keep your details on file and will get in touch if a role that matches your background comes up. We wish you every success in your search.</p>
+        <p>— The Cyber PolCo HR team</p>`,
     },
   },
 };

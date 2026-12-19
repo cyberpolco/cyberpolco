@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "./client";
 import { applications as applicationsTable } from "./schema";
-import { STAGES, type Stage, type Application } from "@/lib/types/applications";
+import { STAGES, type Stage, type Application, type StageDetails } from "@/lib/types/applications";
 import { monthlyTrend } from "@/lib/utils/monthly-trend";
 
 export { STAGES, type Stage, type Application };
@@ -17,7 +17,7 @@ export async function getApplicationById(id: string): Promise<Application | unde
 }
 
 export async function addApplication(
-  application: Omit<Application, "id" | "createdAt" | "stage" | "notes">
+  application: Omit<Application, "id" | "createdAt" | "stage" | "notes" | "stageDetails">
 ): Promise<Application> {
   const [record] = await db
     .insert(applicationsTable)
@@ -34,6 +34,20 @@ export async function updateApplicationStage(id: string, stage: Stage): Promise<
   const [record] = await db
     .update(applicationsTable)
     .set({ stage })
+    .where(eq(applicationsTable.id, id))
+    .returning();
+  return record;
+}
+
+// Moves the candidate and, when given, records what HR set for that stage.
+export async function updateApplicationStageWithDetails(
+  id: string,
+  stage: Stage,
+  stageDetails: StageDetails
+): Promise<Application> {
+  const [record] = await db
+    .update(applicationsTable)
+    .set({ stage, stageDetails })
     .where(eq(applicationsTable.id, id))
     .returning();
   return record;

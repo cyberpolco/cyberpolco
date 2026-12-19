@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { STAGES, type Application, type Stage } from "@/lib/types/applications";
 import { moveApplicationStageAction } from "@/lib/actions/applications";
 import { useToast } from "@/components/ui/toast";
+import { useStageEmailDialog } from "./useStageEmailDialog";
 import KanbanColumn from "./KanbanColumn";
 
 export default function KanbanBoard({ applications }: { applications: Application[] }) {
@@ -12,9 +13,15 @@ export default function KanbanBoard({ applications }: { applications: Applicatio
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [, startTransition] = useTransition();
   const { push } = useToast();
+  const { intercept, dialog } = useStageEmailDialog((id, stage) =>
+    setItems((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)))
+  );
 
   function moveCard(id: string, stage: Stage) {
-    const prevStage = items.find((a) => a.id === id)?.stage;
+    const current = items.find((a) => a.id === id);
+    if (!current || current.stage === stage) return;
+    if (intercept(current, stage)) return;
+    const prevStage = current.stage;
     setItems((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)));
     setPendingIds((prev) => new Set(prev).add(id));
 
@@ -39,6 +46,7 @@ export default function KanbanBoard({ applications }: { applications: Applicatio
 
   return (
     <div className="flex gap-4 overflow-x-auto pb-4">
+      {dialog}
       {STAGES.map((s) => (
         <KanbanColumn
           key={s.value}

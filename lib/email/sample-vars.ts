@@ -30,6 +30,17 @@ export const SAMPLE_VARS: Record<string, string> = {
   articleExcerpt: "What a VPN does, what it doesn't, and when you actually need one.",
   articleUrl: "https://cyberpolco.com/en/articles/vpns-explained",
   unsubscribeUrl: "https://cyberpolco.com/en/articles/unsubscribe?token=sample",
+  interviewDate: "Monday, 11 January 2027",
+  interviewTime: "10:00",
+  interviewFormat: "Online (video call)",
+  interviewLocation: '<a href="https://meet.google.com/abc-defg-hij">https://meet.google.com/abc-defg-hij</a>',
+  compensation: "800 USD per month",
+  startDate: "Monday, 1 February 2027",
+  respondBy: "Friday, 22 January 2027",
+  startTime: "08:30",
+  reportLocation: "Cyber PolCo office, Mbujimayi",
+  contactPerson: "Léon M. Atunakou",
+  message: "<p>Please bring a copy of your ID and your diplomas.</p>",
 };
 
 function fill(text: string): string {

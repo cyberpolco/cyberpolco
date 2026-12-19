@@ -4,6 +4,7 @@ import { getApplicationById } from "@/lib/db/applications";
 import { requireRole } from "@/lib/auth/rbac";
 import { formatDateTime } from "@/lib/utils/date-format";
 import ApplicationDetailPanel from "../_components/ApplicationDetailPanel";
+import StageDetailsSummary from "../_components/StageDetailsSummary";
 import BackLink from "@/app/admin/_components/BackLink";
 
 export default async function ApplicationDetailPage({
@@ -62,6 +63,12 @@ export default async function ApplicationDetailPage({
         <div className="mt-8 border-t border-black/5 dark:border-white/10 pt-6">
           <ApplicationDetailPanel application={application} />
         </div>
+
+        {application.stageDetails && (
+          <div className="mt-8 border-t border-black/5 dark:border-white/10 pt-6">
+            <StageDetailsSummary application={application} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -260,6 +260,13 @@
       "when": 1797689323086,
       "tag": "0036_article_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797692937096,
+      "tag": "0037_application_stage_emails",
+      "breakpoints": true
     }
   ]
 }

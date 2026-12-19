@@ -16,6 +16,8 @@ function makeApplication(overrides: Partial<Application> = {}): Application {
     createdAt: "2026-01-15T00:00:00.000Z",
     stage: "new",
     notes: null,
+    locale: "en",
+    stageDetails: null,
     ...overrides,
   };
 }

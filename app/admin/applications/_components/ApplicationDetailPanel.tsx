@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Application, Stage } from "@/lib/types/applications";
 import { moveApplicationStageAction } from "@/lib/actions/applications";
 import { useToast } from "@/components/ui/toast";
+import { useStageEmailDialog } from "./useStageEmailDialog";
 import StageSelect from "./StageSelect";
 import NotesEditor from "./NotesEditor";
 
@@ -12,8 +13,11 @@ export default function ApplicationDetailPanel({ application }: { application: A
   const [stage, setStage] = useState(application.stage);
   const [isPending, startTransition] = useTransition();
   const { push } = useToast();
+  const { intercept, dialog } = useStageEmailDialog((_id, moved) => setStage(moved));
 
   function handleStageChange(next: Stage) {
+    if (next === stage) return;
+    if (intercept({ ...application, stage }, next)) return;
     const prevStage = stage;
     setStage(next);
     startTransition(async () => {
@@ -34,6 +38,7 @@ export default function ApplicationDetailPanel({ application }: { application: A
         <StageSelect value={stage} onChange={handleStageChange} disabled={isPending} />
       </div>
       <NotesEditor id={application.id} initialNotes={application.notes ?? ""} />
+      {dialog}
     </div>
   );
 }

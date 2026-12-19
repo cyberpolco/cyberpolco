@@ -1,5 +1,6 @@
 import { pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
+import type { StageDetails } from "@/lib/types/applications";
 
 type LocalizedArticle = {
   title: string;
@@ -102,6 +103,8 @@ export const applications = pgTable("applications", {
     .notNull()
     .default("new"),
   notes: text("notes"),
+  locale: text("locale", { enum: ["fr", "en"] }).notNull().default("fr"),
+  stageDetails: jsonb("stage_details").$type<StageDetails>(),
 });
 
 export const settings = pgTable("settings", {

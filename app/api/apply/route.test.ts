@@ -63,6 +63,8 @@ describe("POST /api/apply", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       stage: "new",
       notes: null,
+      locale: "en",
+      stageDetails: null,
     });
     vi.mocked(sendEmail).mockResolvedValue({ simulated: true });
     vi.mocked(renderTemplate).mockImplementation(async (_key, locale) => ({
@@ -86,6 +88,7 @@ describe("POST /api/apply", () => {
       message: "I'd love to join the team.",
       cvFileName: "resume.pdf",
       cvUrl: "https://abc123.public.blob.vercel-storage.com/cvs/resume.pdf",
+      locale: "en",
     });
     expect(renderTemplate).toHaveBeenCalledWith(
       "apply_ack",

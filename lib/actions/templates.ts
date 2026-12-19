@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/rbac";
+import { HR_FROM } from "@/lib/applications/stage-email";
 import { saveTemplate } from "@/lib/db/templates";
 import { TEMPLATE_REGISTRY, type TemplateKey } from "@/lib/email/template-registry";
 import { sampleEmail } from "@/lib/email/sample-vars";
@@ -66,7 +67,13 @@ export async function sendTemplateTestAction(
     locale
   );
   try {
-    await sendEmail({ to, subject: `[TEST] ${subject}`, html: body });
+    // Hiring-stage emails go out from hr@, so the test shows that signature.
+    await sendEmail({
+      to,
+      subject: `[TEST] ${subject}`,
+      html: body,
+      ...(key.startsWith("application_") ? { from: HR_FROM } : {}),
+    });
   } catch (err) {
     console.error("Template test email failed:", err);
     return { ok: false, message: "The email provider refused the message. Check the address and try again." };

@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Application, Stage } from "@/lib/types/applications";
 import { moveApplicationStageAction, deleteApplicationAction } from "@/lib/actions/applications";
 import { useToast } from "@/components/ui/toast";
+import { useStageEmailDialog } from "./useStageEmailDialog";
 import { formatDate } from "@/lib/utils/date-format";
 import StageSelect from "./StageSelect";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
@@ -21,9 +22,15 @@ export default function ListView({
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [, startTransition] = useTransition();
   const { push } = useToast();
+  const { intercept, dialog } = useStageEmailDialog((id, stage) =>
+    setItems((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)))
+  );
 
   function moveRow(id: string, stage: Stage) {
-    const prevStage = items.find((a) => a.id === id)?.stage;
+    const current = items.find((a) => a.id === id);
+    if (!current || current.stage === stage) return;
+    if (intercept(current, stage)) return;
+    const prevStage = current.stage;
     setItems((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)));
     setPendingIds((prev) => new Set(prev).add(id));
 
@@ -123,6 +130,7 @@ export default function ListView({
           </tbody>
         </table>
       </div>
+      {dialog}
     </div>
   );
 }

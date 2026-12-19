@@ -75,6 +75,7 @@ export async function POST(req: NextRequest) {
       message: message || "",
       cvFileName: fileName,
       cvUrl: url,
+      locale,
     });
   } catch (err) {
     console.error("Failed to save job application:", err);

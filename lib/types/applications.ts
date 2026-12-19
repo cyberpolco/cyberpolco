@@ -27,7 +27,64 @@ export type Application = {
   createdAt: string;
   stage: Stage;
   notes: string | null;
+  // Language the candidate applied in; their stage emails default to it.
+  locale: "fr" | "en";
+  // What HR set when moving the candidate into each emailed stage.
+  stageDetails: StageDetails | null;
 };
+
+// Stages that send the candidate an email (editable before it goes out).
+export type EmailStage = "interview" | "offer" | "hired" | "rejected";
+export const EMAIL_STAGES: EmailStage[] = ["interview", "offer", "hired", "rejected"];
+export function isEmailStage(stage: Stage): stage is EmailStage {
+  return (EMAIL_STAGES as Stage[]).includes(stage);
+}
+
+export type InterviewFormat = "online" | "in_person" | "phone";
+
+export type InterviewDetails = {
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  format: InterviewFormat;
+  // Meeting link for online, address for in person, number for phone.
+  location: string;
+  message: string;
+};
+
+export type OfferDetails = {
+  compensationType: "salary" | "share";
+  salaryAmount: string;
+  salaryCurrency: "USD" | "CDF";
+  salaryPeriod: "month" | "year";
+  sharePercent: string;
+  // What the percentage is of, e.g. "of the revenue from projects you deliver".
+  shareBasis: string;
+  startDate: string;
+  respondBy: string;
+  message: string;
+};
+
+export type HiredDetails = {
+  startDate: string;
+  startTime: string;
+  location: string;
+  contactPerson: string;
+  message: string;
+};
+
+export type RejectedDetails = { message: string };
+
+export type StageDetailsFor = {
+  interview: InterviewDetails;
+  offer: OfferDetails;
+  hired: HiredDetails;
+  rejected: RejectedDetails;
+};
+
+// Recorded alongside the details: when the candidate was emailed, if at all.
+export type StageEmailRecord = { savedAt: string; emailedAt?: string; emailSubject?: string; emailedBy?: string };
+
+export type StageDetails = { [S in EmailStage]?: StageDetailsFor[S] & StageEmailRecord };
 
 // Forward-only pipeline: each stage may only advance one step to the next
 // stage, or move to "rejected" from anywhere (a candidate can be passed on
