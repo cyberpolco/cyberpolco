@@ -88,6 +88,36 @@ describe("POST /api/contact", () => {
     );
   });
 
+  it("copies the message to both team inboxes, with Reply-To set to the visitor", async () => {
+    await POST(makeRequest(validPayload));
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["info@cyberpolco.com", "cyberpolco@gmail.com"],
+        replyTo: "ada@example.com",
+        subject: "New inquiry: A question about your services — Ada Lovelace",
+        html: expect.stringContaining("This message is definitely long enough."),
+      })
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("escapes HTML from the visitor in the team notification", async () => {
+    await POST(makeRequest({ ...validPayload, message: "<script>alert(1)</script> long enough text" }));
+
+    const teamCall = vi.mocked(sendEmail).mock.calls.find(([arg]) => Array.isArray(arg.to));
+    expect(teamCall?.[0].html).not.toContain("<script>");
+    expect(teamCall?.[0].html).toContain("&lt;script&gt;");
+  });
+
+  it("still acknowledges the visitor when the team notification fails", async () => {
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Resend is down"));
+    const res = await POST(makeRequest(validPayload));
+
+    expect(res.status).toBe(200);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ada@example.com" }));
+  });
+
   it("sends the French acknowledgement subject for locale=fr", async () => {
     await POST(makeRequest({ ...validPayload, locale: "fr" }));
 

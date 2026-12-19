@@ -11,14 +11,17 @@ import { renderEmailLayout } from "./layout";
 const FROM = "Cyber PolCo <noreply@cyberpolco.com>";
 
 type SendEmailInput = {
-  to: string;
+  to: string | string[];
+  // Where a reply goes — e.g. the visitor's address on a staff notification,
+  // so hitting "Reply" in the inbox answers them directly.
+  replyTo?: string;
   subject: string;
   html: string;
   // Resend takes attachment content as base64.
   attachments?: { filename: string; content: string }[];
 };
 
-export async function sendEmail({ to, subject, html: body, attachments }: SendEmailInput) {
+export async function sendEmail({ to, replyTo, subject, html: body, attachments }: SendEmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = FROM;
   // Every email gets the same design: header, house-styled body, signature.
@@ -26,7 +29,7 @@ export async function sendEmail({ to, subject, html: body, attachments }: SendEm
 
   if (!apiKey) {
     console.log("[email:dev-fallback] RESEND_API_KEY not set — logging instead of sending.");
-    console.log({ to, subject, html, attachments: attachments?.map((a) => a.filename) });
+    console.log({ to, replyTo, subject, html, attachments: attachments?.map((a) => a.filename) });
     return { simulated: true };
   }
 
@@ -36,7 +39,7 @@ export async function sendEmail({ to, subject, html: body, attachments }: SendEm
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to, subject, html, attachments }),
+    body: JSON.stringify({ from, to, subject, html, attachments, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
 
   if (!res.ok) {

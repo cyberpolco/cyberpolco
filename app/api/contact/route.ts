@@ -6,6 +6,40 @@ import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { contactEmails } from "@/lib/content/company";
+
+// Every "Get in touch" message is copied to both team inboxes.
+const INQUIRY_RECIPIENTS = [contactEmails.info, contactEmails.alt];
+
+function renderInquiryNotification(fields: {
+  name: string;
+  email: string;
+  company?: string;
+  position?: string;
+  subject: string;
+  message: string;
+  locale: string;
+}) {
+  const rows: [string, string | undefined][] = [
+    ["Name", fields.name],
+    ["Email", fields.email],
+    ["Company", fields.company],
+    ["Position", fields.position],
+    ["Language", fields.locale === "fr" ? "French" : "English"],
+    ["Subject", fields.subject],
+  ];
+  const table = rows
+    .filter(([, v]) => v)
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:4px 12px 4px 0;color:#666;vertical-align:top">${k}</td><td style="padding:4px 0">${escapeHtml(v!)}</td></tr>`
+    )
+    .join("");
+  return `<p>New message from the website contact form. Reply to this email to answer ${escapeHtml(fields.name)} directly.</p>
+<table style="border-collapse:collapse;margin:16px 0">${table}</table>
+<p style="white-space:pre-wrap;border-left:3px solid #ddd;padding-left:12px">${escapeHtml(fields.message)}</p>
+<p style="color:#666;font-size:13px">Also saved in Admin → Inquiries.</p>`;
+}
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req.headers);
@@ -51,6 +85,19 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("Failed to save contact inquiry:", err);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  }
+
+  // Team copy first and independently — a failure here must not block the
+  // visitor's acknowledgement (or vice versa); the inquiry is already saved.
+  try {
+    await sendEmail({
+      to: INQUIRY_RECIPIENTS,
+      replyTo: email,
+      subject: `New inquiry: ${subject} — ${name}`,
+      html: renderInquiryNotification({ name, email, company, position, subject, message, locale }),
+    });
+  } catch (err) {
+    console.error("Failed to send inquiry notification to the team:", err);
   }
 
   try {
