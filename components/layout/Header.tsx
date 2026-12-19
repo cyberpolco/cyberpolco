@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Menu, X } from "lucide-react";
+import { HandHeart, Menu, X } from "lucide-react";
 import LocaleSwitcher from "./LocaleSwitcher";
 
 export default function Header() {
@@ -45,6 +45,13 @@ export default function Header() {
         <div className="hidden items-center gap-4 lg:flex">
           <LocaleSwitcher />
           <Link
+            href="/donate"
+            className="group flex items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-brand-red hover:bg-brand-red/10"
+          >
+            <HandHeart size={16} className="text-brand-red transition-transform group-hover:scale-110" />
+            {t("donate")}
+          </Link>
+          <Link
             href="/contact"
             className="rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white transition-transform hover:scale-[1.03]"
           >
@@ -74,13 +81,23 @@ export default function Header() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              href="/contact"
-              onClick={() => setOpen(false)}
-              className="mt-2 w-fit rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
-            >
-              {t("getInTouch")}
-            </Link>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <Link
+                href="/contact"
+                onClick={() => setOpen(false)}
+                className="w-fit rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
+              >
+                {t("getInTouch")}
+              </Link>
+              <Link
+                href="/donate"
+                onClick={() => setOpen(false)}
+                className="flex w-fit items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white"
+              >
+                <HandHeart size={16} className="text-brand-red" />
+                {t("donate")}
+              </Link>
+            </div>
             <div className="pt-2">
               <LocaleSwitcher />
             </div>
