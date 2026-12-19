@@ -77,9 +77,7 @@ export default async function DashboardPage() {
   }
 
   const canSeeArticles = role === "super_admin" || role === "content_editor";
-  // Hiring isn't one of the dashboard's main groups; the HR role still gets
-  // its own headline numbers, since it has nothing else here.
-  const canSeeHiring = role === "hr_recruiter";
+  const canSeeHiring = role === "super_admin" || role === "hr_recruiter";
   // Academy/Starlink are visible to super_admin plus the role that manages
   // that specific section (teacher/technician) — not to each other.
   const canSeeAcademy = role === "super_admin" || role === "teacher";
