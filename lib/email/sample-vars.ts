@@ -25,6 +25,11 @@ export const SAMPLE_VARS: Record<string, string> = {
   donorPhone: "+243828117710",
   donorMessage: "Keep up the great work!",
   wallChoice: "Yes — shown as \"Ada M.\"",
+  confirmUrl: "https://cyberpolco.com/en/articles/subscribe/confirm?token=sample",
+  articleTitle: "VPNs explained",
+  articleExcerpt: "What a VPN does, what it doesn't, and when you actually need one.",
+  articleUrl: "https://cyberpolco.com/en/articles/vpns-explained",
+  unsubscribeUrl: "https://cyberpolco.com/en/articles/unsubscribe?token=sample",
 };
 
 function fill(text: string): string {

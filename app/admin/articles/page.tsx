@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Mail } from "lucide-react";
 import { getArticles } from "@/lib/db/articles";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { getConfirmedSubscribers } from "@/lib/db/article-subscribers";
 import { latestChangeByTargetId } from "@/lib/pending-changes/review";
 import { deleteArticleAction } from "@/lib/actions/articles";
 import { requireRole } from "@/lib/auth/rbac";
@@ -17,7 +18,11 @@ export default async function AdminArticlesPage({
   await requireRole(["super_admin", "content_editor"]);
   const { pending } = await searchParams;
 
-  const [articles, allChanges] = await Promise.all([getArticles(), getPendingChanges()]);
+  const [articles, allChanges, subscribers] = await Promise.all([
+    getArticles(),
+    getPendingChanges(),
+    getConfirmedSubscribers(),
+  ]);
   const sorted = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1));
   const latestChangeBySlug = latestChangeByTargetId(allChanges.filter((c) => c.targetTable === "article"));
 
@@ -31,12 +36,20 @@ export default async function AdminArticlesPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Articles</h1>
-        <Link
-          href="/admin/articles/new"
-          className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
-        >
-          <Plus size={16} /> New article
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/articles/subscribers"
+            className="flex items-center gap-2 rounded-full border border-black/10 dark:border-white/15 px-4 py-2 text-sm font-semibold text-brand-dark dark:text-white"
+          >
+            <Mail size={16} /> Subscribers ({subscribers.length})
+          </Link>
+          <Link
+            href="/admin/articles/new"
+            className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
+          >
+            <Plus size={16} /> New article
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2">
@@ -59,6 +72,17 @@ export default async function AdminArticlesPage({
                     <span className="ml-2 rounded-full bg-status-warning/15 px-2 py-0.5 text-xs font-semibold text-status-warning">
                       Scheduled
                     </span>
+                  )}
+                  {a.notifiedAt ? (
+                    <span className="ml-2 rounded-full bg-status-good/10 px-2 py-0.5 text-xs font-semibold text-status-good">
+                      Emailed to {a.notifiedCount ?? 0}
+                    </span>
+                  ) : (
+                    a.notifySubscribers && (
+                      <span className="ml-2 rounded-full bg-brand-blue/10 px-2 py-0.5 text-xs font-semibold text-brand-blue">
+                        Email on publish
+                      </span>
+                    )
                   )}
                   <ChangeStatusBadge change={latestChangeBySlug.get(a.slug)} />
                 </td>

@@ -76,7 +76,28 @@
     "subtitle": "Sensibilisation, analyses et conseils pratiques en cybersécurité.",
     "back": "Retour aux articles",
     "share": "Partager",
-    "copied": "Lien copié !"
+    "copied": "Lien copié !",
+    "subscribe": {
+      "title": "Recevez nos nouveaux articles par e-mail",
+      "body": "Nous vous envoyons un e-mail à chaque nouvel article. Pas de spam, et vous pouvez vous désinscrire à tout moment.",
+      "emailLabel": "Votre adresse e-mail",
+      "emailPlaceholder": "vous@exemple.com",
+      "submit": "S'inscrire",
+      "sending": "Envoi...",
+      "success": "Presque terminé ! Consultez votre boîte de réception et cliquez sur le lien pour confirmer votre inscription.",
+      "error": "Une erreur s'est produite. Vérifiez votre adresse e-mail et réessayez.",
+      "fineprint": "Votre e-mail sert uniquement à vous envoyer nos articles. Voir notre Politique de confidentialité.",
+      "confirmedTitle": "Inscription confirmée",
+      "confirmedBody": "Merci ! Vous recevrez un e-mail à chaque nouvel article.",
+      "invalidTitle": "Ce lien n'est pas valide",
+      "invalidBody": "Il a peut-être été mal copié ou n'est plus utilisé. Vous pouvez vous réinscrire depuis la page Articles.",
+      "unsubscribeTitle": "Se désinscrire des nouveaux articles ?",
+      "unsubscribeBody": "{email} ne recevra plus d'e-mail lors de la publication d'un nouvel article.",
+      "unsubscribeButton": "Se désinscrire",
+      "unsubscribedTitle": "Vous êtes désinscrit",
+      "unsubscribedBody": "Vous ne recevrez plus d'e-mails d'articles de notre part. Vous pouvez vous réinscrire à tout moment depuis la page Articles.",
+      "toArticles": "Voir les articles"
+    }
   },
   "careers": {
     "title": "Carrières",

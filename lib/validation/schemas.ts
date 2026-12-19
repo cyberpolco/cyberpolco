@@ -39,6 +39,16 @@ export const contactSchema = z.object({
 
 export type ContactInput = z.infer<typeof contactSchema>;
 
+// Sign-up for "email me when a new article is published". Any address is
+// fine here (unlike the contact form's work-email rule).
+export const articleSubscribeSchema = z.object({
+  email: z.string().trim().email().max(200),
+  // Honeypot — a filled value is answered as a success and dropped.
+  website: z.string().max(200).optional().default(""),
+  turnstileToken: z.string().optional().default(""),
+  locale: z.enum(["fr", "en"]).optional().default("fr"),
+});
+
 export const applicationSchema = z.object({
   jobSlug: z.string().min(1),
   jobTitle: z.string().min(1),

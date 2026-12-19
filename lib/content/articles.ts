@@ -6,6 +6,10 @@ export type Article = {
   image?: string | null;
   viewCount?: number;
   shareCount?: number;
+  // Managed separately from the editable fields (see lib/db/article-subscribers.ts).
+  notifySubscribers?: boolean;
+  notifiedAt?: string | null;
+  notifiedCount?: number | null;
   fr: { title: string; excerpt: string; excerptAlign?: TextAlign; body: string[]; bodyAlign?: TextAlign };
   en: { title: string; excerpt: string; excerptAlign?: TextAlign; body: string[]; bodyAlign?: TextAlign };
 };

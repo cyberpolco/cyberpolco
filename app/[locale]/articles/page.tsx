@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { getPublishedArticles } from "@/lib/db/articles";
+import SubscribeForm from "@/components/articles/SubscribeForm";
 
 // Content edits already trigger an immediate revalidatePath; this is a
 // ceiling so scheduled-publish articles still surface without an edit.
@@ -22,6 +23,10 @@ export default async function ArticlesPage({
     <div className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
       <h1 className="text-4xl font-bold text-brand-dark">{t("title")}</h1>
       <p className="mt-3 max-w-2xl text-lg text-brand-gray">{t("subtitle")}</p>
+
+      <div className="mt-8 max-w-2xl">
+        <SubscribeForm />
+      </div>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {sorted.map((article) => (

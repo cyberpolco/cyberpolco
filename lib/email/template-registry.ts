@@ -9,7 +9,9 @@ export type TemplateKey =
   | "password_reset"
   | "donation_thanks"
   | "donation_thanks_text"
-  | "donation_notify_team";
+  | "donation_notify_team"
+  | "article_subscribe_confirm"
+  | "article_new";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -33,6 +35,8 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "donation_thanks",
   "donation_thanks_text",
   "donation_notify_team",
+  "article_subscribe_confirm",
+  "article_new",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -289,6 +293,48 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>Email: {{donorEmail}}<br>Phone: {{donorPhone}}<br>Supporters wall: {{wallChoice}}</p>
         <p>Message: {{donorMessage}}</p>
         <p>Léon's thank-you note was sent to the donor automatically. Reply to this email to write to the donor. Details in Admin → Donations.</p>`,
+    },
+  },
+  article_subscribe_confirm: {
+    label: "Article notifications — confirm sign-up",
+    description:
+      "Sent when someone signs up on the Articles page to be emailed about new articles. They're only added to the list once they click the link. Sent in the language they signed up in.",
+    variables: ["confirmUrl"],
+    defaultFr: {
+      subject: "Confirmez votre inscription aux articles Cyber PolCo",
+      body: `<h2>Encore une étape</h2>
+        <p>Vous avez demandé à recevoir un e-mail à chaque nouvel article de Cyber PolCo.</p>
+        <p><a href="{{confirmUrl}}">Confirmer mon inscription</a></p>
+        <p>Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail : vous ne recevrez rien.</p>
+        <p>— L'équipe Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Confirm your Cyber PolCo article updates",
+      body: `<h2>One more step</h2>
+        <p>You asked to get an email each time Cyber PolCo publishes a new article.</p>
+        <p><a href="{{confirmUrl}}">Confirm my sign-up</a></p>
+        <p>If this wasn't you, just ignore this email — you won't hear from us.</p>
+        <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  article_new: {
+    label: "Article notifications — new article",
+    description:
+      "Sent to confirmed subscribers when an article is saved with \"Send to subscribers\" ticked (on its publish date, for scheduled articles). Each subscriber gets it in their own language.",
+    variables: ["articleTitle", "articleExcerpt", "articleUrl", "unsubscribeUrl"],
+    defaultFr: {
+      subject: "Nouvel article : {{articleTitle}}",
+      body: `<h2>{{articleTitle}}</h2>
+        <p>{{articleExcerpt}}</p>
+        <p><a href="{{articleUrl}}">Lire l'article</a></p>
+        <p style="font-size:12px;color:#8a8fa3">Vous recevez cet e-mail car vous êtes inscrit aux nouveaux articles de Cyber PolCo. <a href="{{unsubscribeUrl}}">Se désinscrire</a></p>`,
+    },
+    defaultEn: {
+      subject: "New article: {{articleTitle}}",
+      body: `<h2>{{articleTitle}}</h2>
+        <p>{{articleExcerpt}}</p>
+        <p><a href="{{articleUrl}}">Read the article</a></p>
+        <p style="font-size:12px;color:#8a8fa3">You're getting this because you signed up for new Cyber PolCo articles. <a href="{{unsubscribeUrl}}">Unsubscribe</a></p>`,
     },
   },
 };

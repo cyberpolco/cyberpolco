@@ -1,0 +1,23 @@
+import { NextRequest, NextResponse } from "next/server";
+import { sendDueArticleNotifications } from "@/lib/articles/notify-subscribers";
+import { deleteStaleSubscribers } from "@/lib/db/article-subscribers";
+
+// A big list is sent in chunks with a pause between them (lib/email).
+export const maxDuration = 300;
+
+/**
+ * Daily (see vercel.json): emails subscribers about scheduled articles whose
+ * publish date has arrived and that staff asked to send. Articles published
+ * straight away are sent from the save action; this catches the rest, and
+ * anything a failed run left behind is never resent (claimed first).
+ * Also drops stale unconfirmed/unsubscribed addresses (privacy policy).
+ */
+export async function GET(req: NextRequest) {
+  const auth = req.headers.get("authorization");
+  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const result = await sendDueArticleNotifications();
+  const staleSubscribersDeleted = await deleteStaleSubscribers();
+  return NextResponse.json({ ok: true, ...result, staleSubscribersDeleted });
+}

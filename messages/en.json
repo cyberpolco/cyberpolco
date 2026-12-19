@@ -76,7 +76,28 @@
     "subtitle": "Awareness, analysis, and practical cybersecurity advice.",
     "back": "Back to articles",
     "share": "Share",
-    "copied": "Link copied!"
+    "copied": "Link copied!",
+    "subscribe": {
+      "title": "Get new articles by email",
+      "body": "We'll email you each time we publish a new article. No spam, and you can unsubscribe at any time.",
+      "emailLabel": "Your email address",
+      "emailPlaceholder": "you@example.com",
+      "submit": "Subscribe",
+      "sending": "Sending...",
+      "success": "Almost done! Check your inbox and click the link to confirm your sign-up.",
+      "error": "Something went wrong. Please check your email address and try again.",
+      "fineprint": "We only use your email to send you our articles. See our Privacy Policy.",
+      "confirmedTitle": "You're subscribed",
+      "confirmedBody": "Thanks! You'll get an email each time we publish a new article.",
+      "invalidTitle": "This link isn't valid",
+      "invalidBody": "It may have been mistyped or is no longer in use. You can sign up again from the Articles page.",
+      "unsubscribeTitle": "Unsubscribe from new articles?",
+      "unsubscribeBody": "{email} will stop getting an email when we publish a new article.",
+      "unsubscribeButton": "Unsubscribe",
+      "unsubscribedTitle": "You're unsubscribed",
+      "unsubscribedBody": "You won't get any more article emails from us. You can sign up again at any time from the Articles page.",
+      "toArticles": "Go to articles"
+    }
   },
   "careers": {
     "title": "Careers",

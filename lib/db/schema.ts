@@ -48,6 +48,12 @@ export const articles = pgTable("articles", {
   en: jsonb("en").$type<LocalizedArticle>().notNull(),
   viewCount: integer("view_count").notNull().default(0),
   shareCount: integer("share_count").notNull().default(0),
+  // Staff ticked "Send to subscribers". Goes out once the publish date has
+  // arrived (right away, or via the daily cron for scheduled articles).
+  notifySubscribers: boolean("notify_subscribers").notNull().default(false),
+  // Set when the send is claimed, so an article is never emailed twice.
+  notifiedAt: text("notified_at"),
+  notifiedCount: integer("notified_count"),
 });
 
 export const jobs = pgTable("jobs", {
@@ -669,4 +675,18 @@ export const donations = pgTable("donations", {
   completedAt: text("completed_at"),
   // Set once the thank-you has gone out, so webhook + poll never send twice.
   thankedAt: text("thanked_at"),
+});
+
+// People who asked to be emailed when a new article is published. Double
+// opt-in: "pending" until they click the link in the confirmation email.
+export const articleSubscribers = pgTable("article_subscribers", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  locale: text("locale", { enum: ["fr", "en"] }).notNull(),
+  status: text("status", { enum: ["pending", "confirmed", "unsubscribed"] }).notNull(),
+  // Secret in the confirm and unsubscribe links.
+  token: text("token").notNull().unique(),
+  createdAt: text("created_at").notNull(),
+  confirmedAt: text("confirmed_at"),
+  unsubscribedAt: text("unsubscribed_at"),
 });

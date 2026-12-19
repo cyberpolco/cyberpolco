@@ -17,7 +17,18 @@ function slugify(input: string) {
     .replace(/-+/g, "-");
 }
 
-export default function ArticleForm({ article }: { article?: Article }) {
+export default function ArticleForm({
+  article,
+  subscriberCount,
+  canSendToSubscribers,
+}: {
+  article?: Article;
+  // Confirmed subscribers right now.
+  subscriberCount: number;
+  // False when the save goes to approval instead (content editor editing
+  // an existing article) — the email is then never sent from this form.
+  canSendToSubscribers: boolean;
+}) {
   const [image, setImage] = useState(article?.image || "");
   const [slug, setSlug] = useState(article?.slug || "");
   // Existing articles keep their slug fixed to the title unless the admin
@@ -158,6 +169,37 @@ export default function ArticleForm({ article }: { article?: Article }) {
             />
           </div>
         </fieldset>
+      </div>
+
+      <div className="rounded-2xl border border-black/5 dark:border-white/10 p-5">
+        {article?.notifiedAt ? (
+          <p className="text-sm text-brand-gray dark:text-white/60">
+            ✉️ Already emailed to {article.notifiedCount ?? 0} subscriber{article.notifiedCount === 1 ? "" : "s"} on{" "}
+            {article.notifiedAt.slice(0, 10)}. Each article is only sent once.
+          </p>
+        ) : canSendToSubscribers ? (
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="notifySubscribers"
+              defaultChecked={article?.notifySubscribers ?? false}
+              className="mt-0.5 h-4 w-4 accent-brand-blue"
+            />
+            <span>
+              <span className="font-medium text-brand-dark dark:text-white">
+                Send to subscribers ({subscriberCount} confirmed)
+              </span>
+              <span className="mt-0.5 block text-brand-gray dark:text-white/60">
+                Emails this article to everyone on the list, each in their own language. If the publish date is in
+                the future, it goes out that morning instead. Sent only once.
+              </span>
+            </span>
+          </label>
+        ) : (
+          <p className="text-sm text-brand-gray dark:text-white/60">
+            Your edits go to a super admin for approval, so this article can&apos;t be sent to subscribers from here.
+          </p>
+        )}
       </div>
 
       <SubmitButton>Save article</SubmitButton>

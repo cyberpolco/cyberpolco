@@ -8,6 +8,7 @@ import { getArticleBySlug } from "@/lib/db/articles";
 import { isArticlePublished } from "@/lib/articles/visibility";
 import ShareButton from "@/components/articles/ShareButton";
 import ArticleViewTracker from "@/components/articles/ArticleViewTracker";
+import SubscribeForm from "@/components/articles/SubscribeForm";
 
 // Content edits already trigger an immediate revalidatePath; this is a
 // ceiling so a scheduled-publish date takes effect without an edit.
@@ -108,6 +109,10 @@ export default async function ArticleDetailPage({
         {locale === "fr"
           ? "« Votre sécurité est votre priorité, heureusement, c'est aussi la nôtre. » — L'équipe Cyber PolCo"
           : "\"Your security is your first concern, fortunately we've made it ours.\" — The Cyber PolCo Team"}
+      </div>
+
+      <div className="mt-10">
+        <SubscribeForm />
       </div>
     </article>
   );

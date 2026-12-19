@@ -253,6 +253,13 @@
       "when": 1797678522094,
       "tag": "0035_donations",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797689323086,
+      "tag": "0036_article_subscribers",
+      "breakpoints": true
     }
   ]
 }

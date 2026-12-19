@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { carryOverArticleNotification } from "@/lib/db/article-subscribers";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingChangeById, resolvePendingChange } from "@/lib/db/pending-changes";
 import { saveStarlinkClient, type StarlinkClient } from "@/lib/db/starlink";
@@ -72,10 +73,12 @@ export async function approvePendingChangeAction(formData: FormData) {
       const proposed = change.proposedData as Article;
       // Articles are keyed by slug — see the identical rename-orphan comment
       // in lib/actions/articles.ts.
+      await saveArticle(proposed);
       if (change.targetId && change.targetId !== proposed.slug) {
+        // Keep "already sent to subscribers" with the article.
+        await carryOverArticleNotification(change.targetId, proposed.slug);
         await deleteArticle(change.targetId);
       }
-      await saveArticle(proposed);
       revalidatePath("/admin/articles");
       revalidatePath("/[locale]/articles", "page");
       revalidatePath("/[locale]/articles/[slug]", "page");

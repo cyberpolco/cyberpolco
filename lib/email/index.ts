@@ -22,9 +22,11 @@ type SendEmailInput = {
   html: string;
   // Resend takes attachment content as base64.
   attachments?: { filename: string; content: string }[];
+  // Extra mail headers, e.g. List-Unsubscribe on article notifications.
+  headers?: Record<string, string>;
 };
 
-export async function sendEmail({ to, from: fromOverride, replyTo, subject, html: body, attachments }: SendEmailInput) {
+export async function sendEmail({ to, from: fromOverride, replyTo, subject, html: body, attachments, headers }: SendEmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = fromOverride ?? FROM;
   // Every email gets the same design: header, house-styled body, signature.
@@ -32,7 +34,7 @@ export async function sendEmail({ to, from: fromOverride, replyTo, subject, html
 
   if (!apiKey) {
     console.log("[email:dev-fallback] RESEND_API_KEY not set — logging instead of sending.");
-    console.log({ to, replyTo, subject, html, attachments: attachments?.map((a) => a.filename) });
+    console.log({ to, replyTo, subject, html, headers, attachments: attachments?.map((a) => a.filename) });
     return { simulated: true };
   }
 
@@ -42,7 +44,15 @@ export async function sendEmail({ to, from: fromOverride, replyTo, subject, html
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to, subject, html, attachments, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({
+      from,
+      to,
+      subject,
+      html,
+      attachments,
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      ...(headers ? { headers } : {}),
+    }),
   });
 
   if (!res.ok) {
@@ -51,4 +61,57 @@ export async function sendEmail({ to, from: fromOverride, replyTo, subject, html
   }
 
   return res.json();
+}
+
+// Resend's batch endpoint takes at most 100 emails per call, and the account
+// allows a couple of requests a second — hence the chunking and the pause.
+const BATCH_SIZE = 100;
+const BATCH_PAUSE_MS = 600;
+
+/**
+ * Sends many individual emails (each recipient sees only their own address).
+ * Returns how many were accepted; a failed chunk is logged and skipped so
+ * one bad batch doesn't stop the rest.
+ */
+export async function sendEmailBatch(emails: Omit<SendEmailInput, "attachments">[]): Promise<{ sent: number; failed: number }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  let sent = 0;
+  let failed = 0;
+
+  for (let i = 0; i < emails.length; i += BATCH_SIZE) {
+    const chunk = emails.slice(i, i + BATCH_SIZE).map(({ to, from: fromOverride, replyTo, subject, html: body, headers }) => {
+      const from = fromOverride ?? FROM;
+      return {
+        from,
+        to,
+        subject,
+        html: renderEmailLayout({ body, subject, from }),
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(headers ? { headers } : {}),
+      };
+    });
+
+    if (!apiKey) {
+      console.log(`[email:dev-fallback] RESEND_API_KEY not set — logging ${chunk.length} batched emails instead of sending.`);
+      console.log(chunk.map((e) => ({ to: e.to, subject: e.subject, headers: e.headers })));
+      sent += chunk.length;
+      continue;
+    }
+
+    if (i > 0) await new Promise((r) => setTimeout(r, BATCH_PAUSE_MS));
+    try {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(chunk),
+      });
+      if (!res.ok) throw new Error(`Resend batch error (${res.status}): ${await res.text()}`);
+      sent += chunk.length;
+    } catch (err) {
+      console.error(err);
+      failed += chunk.length;
+    }
+  }
+
+  return { sent, failed };
 }

@@ -2,12 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { saveArticle, deleteArticle, getArticleBySlug } from "@/lib/db/articles";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
 import type { Article } from "@/lib/content/articles";
 import { isTextAlign, type TextAlign } from "@/lib/types/text-align";
+import {
+  cancelArticleNotification,
+  carryOverArticleNotification,
+  requestArticleNotification,
+} from "@/lib/db/article-subscribers";
+import { sendDueArticleNotifications } from "@/lib/articles/notify-subscribers";
 
 function textAlign(formData: FormData, name: string): TextAlign {
   const value = formData.get(name);
@@ -88,7 +95,23 @@ export async function upsertArticleAction(formData: FormData) {
   // the old one in place — without this, the old slug's row would be left
   // behind as an orphan.
   if (originalSlug && originalSlug !== slug) {
+    await carryOverArticleNotification(originalSlug, slug);
     await deleteArticle(originalSlug);
+  }
+
+  // "Send to subscribers": only ever goes out once per article. Ticked on a
+  // scheduled article, it waits for the publish date (daily cron).
+  if (formData.get("notifySubscribers") === "on") {
+    await requestArticleNotification(slug);
+    after(async () => {
+      try {
+        await sendDueArticleNotifications();
+      } catch (err) {
+        console.error("Failed to send article notifications:", err);
+      }
+    });
+  } else {
+    await cancelArticleNotification(slug);
   }
   revalidatePath("/admin/articles");
   revalidatePath("/[locale]/articles", "page");
