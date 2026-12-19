@@ -41,6 +41,10 @@ export const SAMPLE_VARS: Record<string, string> = {
   reportLocation: "Cyber PolCo office, Mbujimayi",
   contactPerson: "Léon M. Atunakou",
   message: "<p>Please bring a copy of your ID and your diplomas.</p>",
+  invoiceNumber: "INV-CPC-SL-26000",
+  invoiceSummary: "Starlink subscription — Head office (18 December 2026 – 17 January 2027)",
+  dueDate: "21 December 2026",
+  payUrl: "https://cyberpolco.com/admin/login",
 };
 
 function fill(text: string): string {

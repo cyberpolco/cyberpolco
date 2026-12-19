@@ -40,6 +40,9 @@ export type StarlinkSite = {
   // help (self-service, no approval flow); cleared once resolved. Per-site,
   // not per-client, since one client can have several sites.
   helpRequestedAt: string | null;
+  // Optional: rows saved before invoicing existed don't have them.
+  monthlyPriceCents?: number | null;
+  billingPeriodStart?: string | null;
 };
 
 export type StarlinkClient = {
@@ -49,6 +52,8 @@ export type StarlinkClient = {
   email: string;
   phone: string;
   sites: StarlinkSite[];
+  address: string;
+  locale: "fr" | "en";
   createdAt: string;
   createdBy: string | null;
 };
@@ -108,19 +113,6 @@ export async function getHelpHistoryForClient(clientId: string): Promise<Starlin
 export async function getStarlinkClientBySiteId(siteId: string): Promise<StarlinkClient | undefined> {
   const clients = await getStarlinkClients();
   return clients.find((c) => c.sites.some((s) => s.id === siteId));
-}
-
-// Called once a PawaPay deposit for this site's subscription renewal
-// reaches COMPLETED — see lib/pawapay/reconcile.ts. Idempotent: re-applying
-// the same outcome (e.g. the webhook and a status poll both resolving it)
-// just re-sets the same fields.
-export async function markStarlinkSiteSubscriptionPaid(siteId: string): Promise<void> {
-  const client = await getStarlinkClientBySiteId(siteId);
-  if (!client) return;
-  const sites = client.sites.map((s) =>
-    s.id === siteId ? { ...s, paymentStatus: "paid" as const, subscriptionStartDate: new Date().toISOString() } : s
-  );
-  await saveStarlinkClient({ ...client, sites });
 }
 
 export async function getNextClientId(): Promise<string> {

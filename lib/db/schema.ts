@@ -233,6 +233,12 @@ type StarlinkSite = {
   // technician/super_admin resolves it. Per-site (not per-client) since one
   // client can have several sites and only some may need help.
   helpRequestedAt: string | null;
+  // Monthly price for this kit in USD cents; null/missing = the plan price
+  // from settings.starlinkPricing. Optional: rows predate these fields.
+  monthlyPriceCents?: number | null;
+  // YYYY-MM-DD start of the next period to bill (e.g. the 18th). Set once,
+  // then moved forward one month each time a period is paid.
+  billingPeriodStart?: string | null;
 };
 
 export const starlinkClients = pgTable("starlink_clients", {
@@ -242,6 +248,10 @@ export const starlinkClients = pgTable("starlink_clients", {
   email: text("email").notNull(),
   phone: text("phone").notNull(),
   sites: jsonb("sites").$type<StarlinkSite[]>().notNull(),
+  // Billing address printed on invoices, one line per line.
+  address: text("address").notNull().default(""),
+  // Language of the client's invoices and invoice emails.
+  locale: text("locale", { enum: ["fr", "en"] }).notNull().default("fr"),
   createdAt: text("created_at").notNull(),
   // Nullable: existing rows predate this column. A null createdBy is treated
   // as "not owned by the editing technician," same as any other author
@@ -490,6 +500,45 @@ export const pawapayTransactions = pgTable("pawapay_transactions", {
 export const starlinkReceiptNumberSeq = pgSequence("starlink_receipt_number_seq", { startWith: 26000 });
 export const academyReceiptNumberSeq = pgSequence("academy_receipt_number_seq", { startWith: 26000 });
 export const donationReceiptNumberSeq = pgSequence("donation_receipt_number_seq", { startWith: 26000 });
+
+// Invoices replace Invoicely for Starlink: monthly renewals per kit and kit
+// sales. INV-CPC-SL-26000 onwards, same scheme as the SL receipts.
+export const starlinkInvoiceNumberSeq = pgSequence("starlink_invoice_number_seq", { startWith: 26000 });
+
+export type InvoiceLine = { description: string; quantity: number; rateCents: number };
+
+export const starlinkInvoices = pgTable("starlink_invoices", {
+  id: text("id").primaryKey(),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  kind: text("kind", { enum: ["subscription", "kit_sale"] }).notNull(),
+  // A quotation ("Facture proforma"): never marked paid, never renews.
+  proforma: boolean("proforma").notNull().default(false),
+  clientId: text("client_id").notNull(), // starlink_clients.id
+  siteId: text("site_id"), // the kit, for subscriptions; optional for sales
+  locale: text("locale", { enum: ["fr", "en"] }).notNull(),
+  issueDate: text("issue_date").notNull(), // YYYY-MM-DD
+  dueDate: text("due_date").notNull(),
+  // The subscription period this invoice pays for (subscriptions only).
+  periodStart: text("period_start"),
+  periodEnd: text("period_end"),
+  lines: jsonb("lines").$type<InvoiceLine[]>().notNull(),
+  totalCents: integer("total_cents").notNull(),
+  currency: text("currency").notNull().default("USD"),
+  status: text("status", { enum: ["unpaid", "paid", "void"] }).notNull(),
+  paidAt: text("paid_at"),
+  // How it was paid, e.g. "M-Pesa ref QX12…" or a PawaPay deposit id.
+  paymentNote: text("payment_note"),
+  // The mobile money deposit that paid it. Unique, so a deposit reported
+  // twice (webhook + status poll) can only ever settle one invoice once.
+  pawapayTransactionId: text("pawapay_transaction_id").unique(),
+  note: text("note"), // extra text printed on the invoice
+  fileUrl: text("file_url"),
+  fileName: text("file_name"),
+  sentAt: text("sent_at"),
+  sentTo: text("sent_to"),
+  createdAt: text("created_at").notNull(),
+  createdBy: text("created_by"),
+});
 
 export const receipts = pgTable("receipts", {
   id: text("id").primaryKey(),

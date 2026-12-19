@@ -67,6 +67,28 @@ export default function StarlinkClientForm({ client }: { client?: StarlinkClient
             className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
           />
         </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Billing address</label>
+          <textarea
+            name="address"
+            defaultValue={client?.address ?? ""}
+            rows={3}
+            placeholder={"Av/ Fatshi N 43, Q/Bimpe, C/Kanshi\nMbujimayi, Kasaï-Oriental\nCongo - Kinshasa"}
+            className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+          />
+          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">Printed under &quot;To&quot; on invoices.</p>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Invoice language</label>
+          <select
+            name="locale"
+            defaultValue={client?.locale ?? "fr"}
+            className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+          >
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </div>
       </div>
 
       <div>
@@ -192,7 +214,37 @@ export default function StarlinkClientForm({ client }: { client?: StarlinkClient
                     className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
                   />
                   <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-                    Monthly subscription — renews every 30 days from this date.
+                    Start of the period currently paid for. Updated automatically when an invoice is paid.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
+                    Monthly price (USD)
+                  </label>
+                  <input
+                    name={`site_${i}_monthlyPrice`}
+                    inputMode="decimal"
+                    pattern="\d+(\.\d{1,2})?"
+                    defaultValue={row.site?.monthlyPriceCents ? (row.site.monthlyPriceCents / 100).toFixed(2) : ""}
+                    placeholder="Plan price"
+                    className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+                  />
+                  <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                    This kit&apos;s price for invoices and mobile money. Leave blank to use the plan price.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
+                    Next billing period starts
+                  </label>
+                  <input
+                    type="date"
+                    name={`site_${i}_billingPeriodStart`}
+                    defaultValue={row.site?.billingPeriodStart ?? ""}
+                    className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+                  />
+                  <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                    e.g. the 18th → bills 18th to 17th. Moves on one month each time a period is paid; change it here any time.
                   </p>
                 </div>
                 <RevealField

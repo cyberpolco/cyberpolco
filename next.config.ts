@@ -37,7 +37,8 @@ const csp = [
   // Office Online is there too, since it's how PPTX slides get a paged
   // preview (there's no viable client-side PPTX renderer) — it fetches the
   // public Blob URL itself and embeds a slide viewer in the iframe.
-  "frame-src https://challenges.cloudflare.com https://*.public.blob.vercel-storage.com https://view.officeapps.live.com",
+  // blob: is the invoice PDF preview, built in the browser from the server's bytes.
+  "frame-src blob: https://challenges.cloudflare.com https://*.public.blob.vercel-storage.com https://view.officeapps.live.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

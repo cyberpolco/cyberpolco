@@ -33,6 +33,8 @@ function makeClient(sites: StarlinkSite[], overrides: Partial<StarlinkClient> = 
   return {
     id: "client-1",
     clientId: "STK-0001",
+    address: "",
+    locale: "fr",
     name: "Acme Corp",
     email: "ops@acme.example",
     phone: "+264 81 000 0000",

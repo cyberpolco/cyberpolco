@@ -15,8 +15,7 @@ import type {
 } from "@/lib/types/applications";
 
 // All candidate stage emails come from (and are answered at) HR.
-export const HR_FROM = "Cyber PolCo HR <hr@cyberpolco.com>";
-export const HR_ADDRESS = "hr@cyberpolco.com";
+export { HR_FROM, HR_ADDRESS } from "@/lib/email/senders";
 
 export const STAGE_TEMPLATE: Record<EmailStage, TemplateKey> = {
   interview: "application_interview",

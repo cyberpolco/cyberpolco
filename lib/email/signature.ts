@@ -47,6 +47,7 @@ const IDENTITIES: Record<string, SignatureIdentity> = {
   "noreply@cyberpolco.com": GENERAL,
   "hr@cyberpolco.com": { name: "Cyber PolCo", titleFr: "Ressources humaines", titleEn: "Human Resources" },
   "admin@cyberpolco.com": { name: "Cyber PolCo", titleFr: "Administration" },
+  "sales@cyberpolco.com": { name: "Cyber PolCo", titleFr: "Service commercial", titleEn: "Sales" },
   "support@cyberpolco.com": { name: "Cyber PolCo", titleFr: "Support client", titleEn: "Client Support" },
 };
 

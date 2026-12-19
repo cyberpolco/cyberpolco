@@ -9,6 +9,10 @@ import BackLink from "@/app/admin/_components/BackLink";
 import ResetLinkedPasswordButton from "@/app/admin/_components/ResetLinkedPasswordButton";
 import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import ReceiptUploadForm from "@/app/admin/_components/ReceiptUploadForm";
+import InvoicesPanel from "@/app/admin/starlink/_components/InvoicesPanel";
+import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
+import { getSettings } from "@/lib/db/settings";
+import { kitMonthlyPriceCents, nextBillingPeriod, todayIso } from "@/lib/starlink/billing";
 
 export default async function EditStarlinkClientPage({
   params,
@@ -21,13 +25,40 @@ export default async function EditStarlinkClientPage({
   const client = await getStarlinkClientById(id);
   if (!client) notFound();
 
-  const [users, helpHistory, receiptsBySiteId] = await Promise.all([
+  const [users, helpHistory, receiptsBySiteId, invoices, settings] = await Promise.all([
     getUsers(),
     getHelpHistoryForClient(client.id),
     Promise.all(client.sites.map((site) => getReceiptsForReference("starlink_subscription", site.id))).then(
       (lists) => new Map(client.sites.map((site, i) => [site.id, lists[i]]))
     ),
+    getInvoicesForClient(client.id),
+    getSettings(),
   ]);
+  const siteName = new Map(client.sites.map((s) => [s.id, s.siteName]));
+  const kits = client.sites.map((site) => ({
+    id: site.id,
+    siteName: site.siteName,
+    priceCents: kitMonthlyPriceCents(site, settings.starlinkPricing),
+    period: nextBillingPeriod(site),
+    openInvoiceNumber:
+      invoices.find((i) => i.siteId === site.id && i.kind === "subscription" && i.status === "unpaid" && !i.proforma)
+        ?.invoiceNumber ?? null,
+  }));
+  const invoiceRows = invoices.map((i) => ({
+    id: i.id,
+    invoiceNumber: i.invoiceNumber,
+    kind: i.kind,
+    proforma: i.proforma,
+    siteName: i.siteId ? (siteName.get(i.siteId) ?? null) : null,
+    issueDate: i.issueDate,
+    dueDate: i.dueDate,
+    summary: i.lines.map((l) => l.description).join(" · "),
+    totalCents: i.totalCents,
+    status: i.status,
+    paymentNote: i.paymentNote,
+    fileUrl: i.fileUrl,
+    sentAt: i.sentAt,
+  }));
   const hasLinkedAccount = users.some((u) => u.linkedId === client.id);
   const resolvedByName = Object.fromEntries(users.map((u) => [u.id, u.name || u.email]));
 
@@ -48,6 +79,17 @@ export default async function EditStarlinkClientPage({
 
       <div className="mt-6">
         <StarlinkClientForm client={client} />
+      </div>
+
+      <div className="mt-6 space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Invoices</h2>
+        <InvoicesPanel
+          client={{ id: client.id, name: client.name, email: client.email, locale: client.locale ?? "fr" }}
+          kits={kits}
+          invoices={invoiceRows}
+          today={todayIso()}
+          canVoid={session.role === "super_admin"}
+        />
       </div>
 
       <div className="mt-6 space-y-4">

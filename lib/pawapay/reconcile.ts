@@ -1,4 +1,4 @@
-import { markStarlinkSiteSubscriptionPaid } from "@/lib/db/starlink";
+import { applyStarlinkDepositPayment } from "@/lib/invoices/service";
 import { markEnrollmentFeePaid } from "@/lib/db/academy";
 import { redeemReferralRewardForDeposit } from "@/lib/db/referrals";
 import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type PawaPayTransaction } from "@/lib/db/payments";
@@ -44,7 +44,9 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
   if (status !== "COMPLETED") return;
 
   if (transaction.referenceType === "starlink_subscription") {
-    await markStarlinkSiteSubscriptionPaid(transaction.referenceId);
+    // Settles the kit's invoice (or records a paid one) and moves its
+    // billing period on — once per deposit, however often it's reported.
+    await applyStarlinkDepositPayment(transaction);
   } else if (transaction.referenceType === "academy_fee") {
     await markEnrollmentFeePaid(transaction.referenceId);
     // Uses up a refer-a-friend discount if this deposit reserved one.

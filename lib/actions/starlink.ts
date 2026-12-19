@@ -29,6 +29,9 @@ import {
   markPawaPayTransactionStatus,
 } from "@/lib/db/payments";
 import { applyDepositOutcome } from "@/lib/pawapay/reconcile";
+import { getOpenSubscriptionInvoice } from "@/lib/db/starlink-invoices";
+import { amountDueForKitCents } from "@/lib/invoices/service";
+import { isIsoDate } from "@/lib/starlink/billing";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -69,6 +72,11 @@ async function parseSites(formData: FormData, existingSites: StarlinkSite[]): Pr
       // silently clear an open help request. Only
       // requestTechnicianHelpAction/resolveTechnicianHelpAction change this.
       helpRequestedAt: existingById.get(id)?.helpRequestedAt ?? null,
+      // Blank = use the plan price.
+      monthlyPriceCents: parseUsdToCents(field(formData, `site_${i}_monthlyPrice`)) || null,
+      billingPeriodStart: isIsoDate(field(formData, `site_${i}_billingPeriodStart`))
+        ? field(formData, `site_${i}_billingPeriodStart`)
+        : null,
     });
   }
 
@@ -100,6 +108,8 @@ export async function upsertStarlinkClientAction(formData: FormData) {
     name: field(formData, "name"),
     email: field(formData, "email"),
     phone: field(formData, "phone"),
+    address: field(formData, "address").trim().slice(0, 500),
+    locale: field(formData, "locale") === "en" ? "en" : "fr",
     sites: await parseSites(formData, existing?.sites ?? []),
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     createdBy: existing ? existing.createdBy : session.userId,
@@ -200,8 +210,10 @@ export async function initiateStarlinkDepositAction(
 
   const siteId = field(formData, "siteId");
   const site = client.sites.find((s) => s.id === siteId);
-  if (!site || !isSubscriptionPayable(site.subscriptionStartDate, new Date()))
-    redirect("/admin/starlink/my-info");
+  if (!site) redirect("/admin/starlink/my-info");
+  // An unpaid invoice can always be paid; otherwise only near renewal.
+  const openInvoice = await getOpenSubscriptionInvoice(site.id);
+  if (!openInvoice && !isSubscriptionPayable(site.subscriptionStartDate, new Date())) redirect("/admin/starlink/my-info");
 
   const phoneNumber = field(formData, "phoneNumber").trim();
   if (!PHONE_REGEX.test(phoneNumber)) {
@@ -219,8 +231,10 @@ export async function initiateStarlinkDepositAction(
     return { ok: false, message: "Mobile money payment is currently only available for Congolese (+243) numbers." };
   }
 
-  const settings = await getSettings();
-  const priceCents = settings.starlinkPricing[site.subscriptionType];
+  const priceCents = await amountDueForKitCents(site.id, site);
+  if (!(priceCents > 0)) {
+    return { ok: false, message: "This kit's price isn't set yet. Please contact Cyber PolCo." };
+  }
   const amount = (priceCents / 100).toFixed(2);
   const depositId = crypto.randomUUID();
 

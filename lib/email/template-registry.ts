@@ -1,3 +1,5 @@
+import { HR_FROM, SALES_FROM } from "./senders";
+
 export type TemplateKey =
   | "contact_ack"
   | "apply_ack"
@@ -15,12 +17,18 @@ export type TemplateKey =
   | "application_interview"
   | "application_offer"
   | "application_hired"
-  | "application_rejected";
+  | "application_rejected"
+  | "starlink_invoice"
+  | "starlink_invoice_paid"
+  | "starlink_proforma";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
 type TemplateDefinition = {
   label: string;
+  // Sender when it isn't the default noreply@ — the preview and test email
+  // on /admin/templates use it too, so the signature matches.
+  from?: string;
   description: string;
   variables: string[];
   defaultFr: LocalizedTemplateContent;
@@ -45,6 +53,9 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "application_offer",
   "application_hired",
   "application_rejected",
+  "starlink_invoice",
+  "starlink_invoice_paid",
+  "starlink_proforma",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -346,6 +357,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   application_interview: {
+    from: HR_FROM,
     label: "Hiring — interview invitation",
     description:
       "Sent from hr@ when a candidate is moved to Interview. HR fills in the date, time, format and link or address, and can edit the email before it goes out. {{message}} is HR's optional note (empty if none).",
@@ -380,6 +392,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   application_offer: {
+    from: HR_FROM,
     label: "Hiring — job offer",
     description:
       "Sent from hr@ when a candidate is moved to Offer. {{compensation}} is either the salary (e.g. \"800 USD per month\") or the revenue share (e.g. \"15% of the revenue from projects you deliver\"), as HR set it.",
@@ -410,6 +423,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   application_hired: {
+    from: HR_FROM,
     label: "Hiring — welcome aboard",
     description:
       "Sent from hr@ when a candidate is moved to Hired: their first day, where to go and who to ask for.",
@@ -444,6 +458,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   application_rejected: {
+    from: HR_FROM,
     label: "Hiring — application not retained",
     description:
       "Sent from hr@ when a candidate is moved to Rejected. {{message}} is HR's optional note, e.g. feedback (empty if none).",
@@ -465,6 +480,80 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         {{message}}
         <p>We'll keep your details on file and will get in touch if a role that matches your background comes up. We wish you every success in your search.</p>
         <p>— The Cyber PolCo HR team</p>`,
+    },
+  },
+  starlink_invoice: {
+    from: SALES_FROM,
+    label: "Starlink — invoice (amount due)",
+    description:
+      "Sent from sales@ with the invoice PDF attached when staff send a Starlink invoice that isn't paid yet (monthly renewal or kit sale). Staff can edit it before sending. Sent in the client's language.",
+    variables: ["clientName", "invoiceNumber", "invoiceSummary", "amount", "dueDate", "payUrl"],
+    defaultFr: {
+      subject: "Facture {{invoiceNumber}} — Cyber PolCo",
+      body: `<h2>Bonjour {{clientName}},</h2>
+        <p>Veuillez trouver ci-joint votre facture <strong>{{invoiceNumber}}</strong> :</p>
+        <p>{{invoiceSummary}}</p>
+        <p>Montant à payer : <strong>{{amount}}</strong>, avant le <strong>{{dueDate}}</strong>.</p>
+        <p>Vous pouvez payer par M-Pesa au +243 82 811 77 10 (LEON ATUNAKOU), ou par mobile money directement depuis votre espace client :</p>
+        <p><a class="button" href="{{payUrl}}">Payer en ligne</a></p>
+        <p>Merci de votre confiance.</p>
+        <p>— L'équipe commerciale de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Invoice {{invoiceNumber}} — Cyber PolCo",
+      body: `<h2>Hello {{clientName}},</h2>
+        <p>Please find attached your invoice <strong>{{invoiceNumber}}</strong>:</p>
+        <p>{{invoiceSummary}}</p>
+        <p>Amount due: <strong>{{amount}}</strong>, by <strong>{{dueDate}}</strong>.</p>
+        <p>You can pay by M-Pesa to +243 82 811 77 10 (LEON ATUNAKOU), or by mobile money straight from your client account:</p>
+        <p><a class="button" href="{{payUrl}}">Pay online</a></p>
+        <p>Thank you for your trust.</p>
+        <p>— The Cyber PolCo sales team</p>`,
+    },
+  },
+  starlink_invoice_paid: {
+    from: SALES_FROM,
+    label: "Starlink — invoice (paid)",
+    description:
+      "Sent from sales@ with the invoice PDF attached when the invoice is already paid (balance 0) — either sent as paid, or marked paid later with \"Email the paid invoice\" ticked.",
+    variables: ["clientName", "invoiceNumber", "invoiceSummary", "amount"],
+    defaultFr: {
+      subject: "Facture {{invoiceNumber}} — payée",
+      body: `<h2>Merci {{clientName}} !</h2>
+        <p>Nous avons bien reçu votre paiement de <strong>{{amount}}</strong>. Vous trouverez ci-joint la facture <strong>{{invoiceNumber}}</strong>, réglée :</p>
+        <p>{{invoiceSummary}}</p>
+        <p>— L'équipe commerciale de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Invoice {{invoiceNumber}} — paid",
+      body: `<h2>Thank you, {{clientName}}!</h2>
+        <p>We've received your payment of <strong>{{amount}}</strong>. Attached is invoice <strong>{{invoiceNumber}}</strong>, paid in full:</p>
+        <p>{{invoiceSummary}}</p>
+        <p>— The Cyber PolCo sales team</p>`,
+    },
+  },
+  starlink_proforma: {
+    from: SALES_FROM,
+    label: "Starlink — proforma invoice (quotation)",
+    description: "Sent from sales@ with a proforma invoice (quotation), e.g. for a new kit, before the client commits.",
+    variables: ["clientName", "invoiceNumber", "invoiceSummary", "amount", "dueDate"],
+    defaultFr: {
+      subject: "Facture proforma {{invoiceNumber}} — Cyber PolCo",
+      body: `<h2>Bonjour {{clientName}},</h2>
+        <p>Comme convenu, veuillez trouver ci-joint notre facture proforma <strong>{{invoiceNumber}}</strong> :</p>
+        <p>{{invoiceSummary}}</p>
+        <p>Total : <strong>{{amount}}</strong>. Cette offre est valable jusqu'au <strong>{{dueDate}}</strong>.</p>
+        <p>Répondez simplement à cet e-mail pour confirmer ou pour toute question.</p>
+        <p>— L'équipe commerciale de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Proforma invoice {{invoiceNumber}} — Cyber PolCo",
+      body: `<h2>Hello {{clientName}},</h2>
+        <p>As discussed, please find attached our proforma invoice <strong>{{invoiceNumber}}</strong>:</p>
+        <p>{{invoiceSummary}}</p>
+        <p>Total: <strong>{{amount}}</strong>. This quotation is valid until <strong>{{dueDate}}</strong>.</p>
+        <p>Just reply to this email to confirm or with any questions.</p>
+        <p>— The Cyber PolCo sales team</p>`,
     },
   },
 };

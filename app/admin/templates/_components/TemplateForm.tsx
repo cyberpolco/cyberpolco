@@ -5,12 +5,10 @@ import { Send, Loader2 } from "lucide-react";
 import { updateTemplateAction, sendTemplateTestAction } from "@/lib/actions/templates";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { useToast } from "@/components/ui/toast";
-import type { TemplateKey } from "@/lib/email/template-registry";
+import { TEMPLATE_REGISTRY, type TemplateKey } from "@/lib/email/template-registry";
 import type { LocalizedTemplateContent } from "@/lib/db/templates";
 import { renderEmailLayout } from "@/lib/email/layout";
 import { sampleEmail } from "@/lib/email/sample-vars";
-
-import { HR_FROM } from "@/lib/applications/stage-email";
 
 const FROM = "Cyber PolCo <noreply@cyberpolco.com>";
 const INPUT =
@@ -42,7 +40,7 @@ export default function TemplateForm({
     const { subject, body } = sampleEmail(templateKey, draft, previewLocale);
     // The admin site's CSP only allows its own images, so the preview loads
     // the signature/logo files from this site rather than www.cyberpolco.com.
-    const html = renderEmailLayout({ body, subject, from: templateKey.startsWith("application_") ? HR_FROM : FROM }).replaceAll(
+    const html = renderEmailLayout({ body, subject, from: TEMPLATE_REGISTRY[templateKey].from ?? FROM }).replaceAll(
       "https://www.cyberpolco.com/email-signature/",
       "/email-signature/"
     );
