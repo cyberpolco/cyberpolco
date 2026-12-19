@@ -58,8 +58,19 @@ describe("stageEmailVars", () => {
     );
     expect(vars.name).toBe("Ada &lt;b&gt;Mbuyi&lt;/b&gt;");
     expect(vars.interviewDate).toBe("Monday, 11 January 2027");
+    expect(vars.interviewTime).toBe("10:00 (Kinshasa Time, UTC+1)");
     expect(vars.interviewLocation).toBe('<a href="https://meet.example/x?a=1&amp;b=2">https://meet.example/x?a=1&amp;b=2</a>');
     expect(vars.message).toBe("<p>Bring &lt;ID&gt;</p><p>Thanks</p>");
+  });
+
+  it("labels times with the Kinshasa time zone in French too", () => {
+    const vars = stageEmailVars(
+      "hired",
+      { startDate: "2027-02-01", startTime: "08:30", location: "Office", contactPerson: "Léon", message: "" },
+      "fr",
+      candidate
+    );
+    expect(vars.startTime).toBe("08:30 (heure de Kinshasa, UTC+1)");
   });
 
   it("leaves the note empty when HR didn't write one", () => {

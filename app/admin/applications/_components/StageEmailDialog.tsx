@@ -289,7 +289,7 @@ function DetailsFields({
         <Field label="Date">
           <input type="date" value={details.date} onChange={set("date")} className={INPUT} />
         </Field>
-        <Field label="Time">
+        <Field label="Time (Kinshasa, UTC+1)">
           <input type="time" value={details.time} onChange={set("time")} className={INPUT} />
         </Field>
         <Field label="Format">
@@ -381,7 +381,7 @@ function DetailsFields({
         <Field label="First day">
           <input type="date" value={details.startDate} onChange={set("startDate")} className={INPUT} />
         </Field>
-        <Field label="Arrival time">
+        <Field label="Arrival time (Kinshasa, UTC+1)">
           <input type="time" value={details.startTime} onChange={set("startTime")} className={INPUT} />
         </Field>
         <Field label="Where (address or link)">

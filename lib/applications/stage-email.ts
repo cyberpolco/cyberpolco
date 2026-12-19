@@ -138,6 +138,12 @@ export function formatLongDate(date: string, locale: "fr" | "en"): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** A time as HR typed it (HH:mm), labelled with the time zone it is in. */
+export function formatKinshasaTime(time: string, locale: "fr" | "en"): string {
+  const zone = locale === "fr" ? "heure de Kinshasa, UTC+1" : "Kinshasa Time, UTC+1";
+  return `${escapeHtml(time)} (${zone})`;
+}
+
 // A link becomes clickable; anything else is shown as typed.
 function placeHtml(value: string): string {
   const safe = escapeHtml(value);
@@ -191,7 +197,7 @@ export function stageEmailVars<S extends EmailStage>(
     return {
       ...base,
       interviewDate: formatLongDate(d.date, locale),
-      interviewTime: escapeHtml(d.time),
+      interviewTime: formatKinshasaTime(d.time, locale),
       interviewFormat: FORMAT_LABEL[d.format][locale],
       interviewLocation: placeHtml(d.location),
     };
@@ -210,7 +216,7 @@ export function stageEmailVars<S extends EmailStage>(
     return {
       ...base,
       startDate: formatLongDate(d.startDate, locale),
-      startTime: escapeHtml(d.startTime),
+      startTime: formatKinshasaTime(d.startTime, locale),
       reportLocation: placeHtml(d.location),
       contactPerson: escapeHtml(d.contactPerson),
     };
