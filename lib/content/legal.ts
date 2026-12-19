@@ -306,33 +306,217 @@ export const legalContent = {
     fr: {
       title: "Conditions d'utilisation",
       lastUpdated: "décembre 2026",
+      intro:
+        "Les présentes conditions régissent l'utilisation de cyberpolco.com, de l'espace client et de la Cyber PolCo Academy, ainsi que les paiements effectués en ligne. Merci de les lire attentivement.",
       sections: [
-        { heading: "1. Acceptation", body: "En accédant à cyberpolco.com, vous acceptez les présentes conditions d'utilisation." },
-        { heading: "2. Objet du site", body: "Ce site fournit des informations sur les services de Cyber PolCo, des articles, des offres d'emploi et un moyen de nous contacter. Il permet aussi de s'inscrire à la Cyber PolCo Academy, de suivre des cours en ligne et de gérer et payer un abonnement Starlink. Les prestations de sécurité et de consulting sont régies par des accords signés séparément." },
-        { heading: "3. Comptes", body: "Vous êtes responsable de la confidentialité de votre identifiant et de votre mot de passe, et des actions effectuées depuis votre compte. Prévenez-nous immédiatement à info@cyberpolco.com en cas d'utilisation non autorisée." },
-        { heading: "4. Paiements", body: "Les paiements en ligne sont effectués par mobile money via notre prestataire de paiement pawaPay, en dollars américains. Un paiement n'est confirmé qu'après validation par votre opérateur ; un reçu vous est alors délivré. Les remboursements sont régis par notre Politique de remboursement (/refunds)." },
-        { heading: "5. Propriété intellectuelle", body: "Tout le contenu (textes, logo, articles, graphismes) est la propriété de Cyber PolCo sauf mention contraire, et ne peut être reproduit sans autorisation écrite." },
-        { heading: "6. Utilisation acceptable", body: "Vous vous engagez à ne pas détourner l'usage du site (par exemple : tentative d'accès non autorisé, soumission de fausses informations via les formulaires, téléversement de fichiers malveillants)." },
-        { heading: "7. Absence de garantie", body: "Le contenu est fourni à titre d'information générale et ne remplace pas une évaluation de sécurité adaptée à votre organisation." },
-        { heading: "8. Droit applicable", body: "Les présentes conditions sont régies par le droit de la République Démocratique du Congo, sans préjudice des dispositions impératives de protection des consommateurs ou des données applicables dans la juridiction de résidence de l'utilisateur (par exemple, la Namibie)." },
-        { heading: "9. Modifications", body: "Nous pouvons mettre à jour ces conditions ; la poursuite de l'utilisation du site après modification vaut acceptation." },
-        { heading: "10. Contact", body: "info@cyberpolco.com" },
+        {
+          heading: "1. À propos de ces conditions",
+          body: "Le site est exploité par Cyber PolCo Ets, entreprise enregistrée à Mbujimayi, en République Démocratique du Congo (« Cyber PolCo », « nous »). En utilisant le site, en créant un compte ou en effectuant un paiement, vous acceptez ces conditions, ainsi que notre Politique de confidentialité (/privacy) et notre Politique de remboursement (/refunds). Si vous avez signé un contrat séparé avec nous, ce contrat prévaut en cas de contradiction.",
+        },
+        {
+          heading: "2. Nos services",
+          body: "Le site présente nos services (cybersécurité, consulting, formations, déploiement Starlink et autres services), publie des articles et des offres d'emploi, et permet de nous contacter. Il permet aussi de s'inscrire à la Cyber PolCo Academy, de suivre des cours en ligne, et de gérer et payer un abonnement Starlink. Les prestations de sécurité et de consulting font l'objet d'accords signés séparément.",
+        },
+        {
+          heading: "3. Comptes",
+          items: [
+            "Vos identifiants (identifiant de connexion et mot de passe temporaire) vous sont envoyés par e-mail. Vous devez changer le mot de passe temporaire lors de votre première connexion.",
+            "Vous êtes responsable de la confidentialité de vos identifiants et de toute activité effectuée depuis votre compte. Un compte est personnel : ne le partagez pas.",
+            "Les informations que vous nous fournissez doivent être exactes et à jour.",
+            "Prévenez-nous immédiatement à info@cyberpolco.com si vous soupçonnez une utilisation non autorisée de votre compte.",
+          ],
+        },
+        {
+          heading: "4. Cyber PolCo Academy",
+          items: [
+            "L'inscription donne lieu à des frais d'inscription uniques ; chaque cours payant est ensuite réglé depuis votre tableau de bord. Les prix affichés au moment du paiement s'appliquent.",
+            "L'accès aux cours est personnel et non transférable. Les supports de cours (vidéos, documents, quiz) sont réservés à votre usage personnel : vous ne pouvez pas les copier, les enregistrer, les revendre ni les partager.",
+            "Les réponses aux quiz et évaluations doivent être votre propre travail. Certaines réponses rédigées peuvent recevoir une note suggérée automatiquement ; un enseignant valide ou corrige toujours la note finale.",
+            "Un certificat est délivré lorsque les conditions de réussite du cours sont remplies. Nous pouvons retirer un certificat obtenu par fraude ou plagiat.",
+            "Les horaires, enseignants et contenus peuvent évoluer. Si nous annulons un cours ou en reportons le début, vous pouvez choisir un remboursement ou un transfert vers une autre session.",
+            "L'inscription d'un mineur requiert l'accord d'un parent ou tuteur, qui accepte ces conditions en son nom.",
+          ],
+        },
+        {
+          heading: "5. Programme de parrainage",
+          items: [
+            "Chaque apprenant dispose d'un lien de parrainage. Lorsqu'un ami s'inscrit avec ce lien et que son compte est créé (frais d'inscription payés ou inscription approuvée), le parrain obtient 40 % de réduction sur son prochain paiement de cours.",
+            "Un apprenant ne peut détenir qu'une seule réduction non utilisée à la fois ; les parrainages effectués entre-temps n'en génèrent pas de nouvelle.",
+            "La réduction s'applique uniquement aux paiements de cours par mobile money. Elle n'a aucune valeur monétaire, n'est ni échangeable ni cessible, et ne peut être convertie en argent.",
+            "Les parrainages frauduleux (faux comptes, auto-parrainage) entraînent l'annulation de la réduction. Nous pouvons modifier ou arrêter le programme à tout moment ; les réductions déjà acquises restent valables.",
+          ],
+        },
+        {
+          heading: "6. Services Starlink",
+          items: [
+            "Nous fournissons l'équipement, l'installation, l'abonnement et l'assistance pour l'accès Internet par satellite Starlink. Le réseau Starlink est exploité par SpaceX et son utilisation est également soumise aux conditions de Starlink.",
+            "La couverture, les débits et la disponibilité dépendent du réseau Starlink, de la météo et de l'emplacement de l'installation ; nous ne pouvons pas les garantir.",
+            "L'abonnement est payé à l'avance, par période mensuelle. Nous vous rappelons la date de renouvellement ; en l'absence de paiement, le service peut être suspendu jusqu'au règlement.",
+            "Vous devez nous donner accès au site d'installation, utiliser l'équipement conformément aux instructions et nous signaler tout problème depuis votre espace client.",
+            "Pour arrêter votre abonnement, prévenez-nous avant la date de renouvellement.",
+          ],
+        },
+        {
+          heading: "7. Paiements",
+          items: [
+            "Les paiements en ligne sont effectués par mobile money via notre prestataire de paiement pawaPay, en dollars américains. Ils sont actuellement disponibles pour les numéros de la RDC (+243).",
+            "Un paiement n'est confirmé qu'après validation par votre opérateur (avec votre code PIN, sur votre téléphone). Un reçu vous est alors délivré dans votre espace et par e-mail.",
+            "Des frais de transaction peuvent être appliqués par l'opérateur ou le prestataire de paiement.",
+            "Nous pouvons modifier nos prix ; un changement ne s'applique jamais à une période ou un cours déjà payé.",
+          ],
+        },
+        {
+          heading: "8. Remboursements",
+          body: "Les remboursements sont régis par notre Politique de remboursement (/refunds). Les demandes sont à adresser à admin@cyberpolco.com.",
+        },
+        {
+          heading: "9. Contenu que vous nous transmettez",
+          body: "Lorsque vous nous envoyez un message, un CV, un reçu, une réponse à un quiz ou tout autre fichier, vous confirmez qu'il est exact, que vous avez le droit de le partager et qu'il ne contient aucun logiciel malveillant. Vous nous autorisez à l'utiliser uniquement pour traiter votre demande et fournir nos services, conformément à notre Politique de confidentialité (/privacy).",
+        },
+        {
+          heading: "10. Utilisation acceptable",
+          body: "Vous vous engagez à ne pas : tenter d'accéder sans autorisation au site, aux comptes d'autres personnes ou à nos systèmes ; contourner nos mesures de sécurité ou la vérification anti-robot ; envoyer de fausses informations ou des fichiers malveillants ; perturber le fonctionnement du site ; ou utiliser nos services à des fins illégales ou frauduleuses.",
+        },
+        {
+          heading: "11. Propriété intellectuelle",
+          body: "Tout le contenu du site et de l'Academy (textes, logo, articles, cours, vidéos, quiz, graphismes) appartient à Cyber PolCo ou à ses partenaires, sauf mention contraire, et ne peut être reproduit sans autorisation écrite. Les logos de nos clients et partenaires restent la propriété de leurs titulaires respectifs.",
+        },
+        {
+          heading: "12. Services et liens tiers",
+          body: "Nos services s'appuient sur des prestataires tiers (paiement, hébergement, e-mail, réseau Starlink). Le site peut contenir des liens vers d'autres sites ; nous ne sommes pas responsables de leur contenu ni de leurs pratiques.",
+        },
+        {
+          heading: "13. Disponibilité et absence de garantie",
+          body: "Nous faisons le nécessaire pour que le site et l'espace client restent disponibles, mais des interruptions (maintenance, panne d'un prestataire, réseau mobile) peuvent survenir. Les articles et contenus publics sont fournis à titre d'information générale et ne remplacent pas une évaluation de sécurité adaptée à votre organisation.",
+        },
+        {
+          heading: "14. Limitation de responsabilité",
+          body: "Dans la mesure permise par la loi, Cyber PolCo n'est pas responsable des dommages indirects (perte de données, de chiffre d'affaires ou d'opportunités) liés à l'utilisation du site ou de nos services, ni des défaillances de prestataires tiers hors de notre contrôle. Notre responsabilité totale pour un service est limitée au montant que vous nous avez payé pour ce service au cours des 3 derniers mois. Rien dans ces conditions ne limite les droits que la loi vous accorde et auxquels il ne peut être dérogé.",
+        },
+        {
+          heading: "15. Suspension et résiliation",
+          body: "Nous pouvons suspendre ou fermer un compte en cas de violation de ces conditions, de fraude, de non-paiement ou d'atteinte à la sécurité, en vous informant lorsque c'est possible. Vous pouvez demander la fermeture de votre compte à tout moment à info@cyberpolco.com ; les sommes déjà payées sont alors traitées selon notre Politique de remboursement.",
+        },
+        {
+          heading: "16. Droit applicable et litiges",
+          body: "Les présentes conditions sont régies par le droit de la République Démocratique du Congo, sans préjudice des dispositions impératives de protection des consommateurs ou des données applicables dans votre pays de résidence (par exemple, la Namibie). En cas de litige, contactez-nous d'abord : nous chercherons une solution amiable dans un délai de 30 jours. À défaut, le litige sera porté devant les juridictions compétentes de Mbujimayi.",
+        },
+        {
+          heading: "17. Modifications",
+          body: "Nous pouvons mettre à jour ces conditions pour refléter l'évolution de nos services ; la date de dernière mise à jour figure en haut de cette page. La poursuite de l'utilisation du site après une modification vaut acceptation.",
+        },
+        {
+          heading: "18. Contact",
+          body: "Pour toute question sur ces conditions : info@cyberpolco.com.",
+        },
       ],
     },
     en: {
       title: "Terms of Use",
       lastUpdated: "December 2026",
+      intro:
+        "These terms govern your use of cyberpolco.com, the client portal and the Cyber PolCo Academy, and the payments you make online. Please read them carefully.",
       sections: [
-        { heading: "1. Acceptance", body: "By accessing cyberpolco.com, you agree to these Terms of Use." },
-        { heading: "2. Purpose of the site", body: "This site provides information about Cyber PolCo's services, articles, job openings, and a way to contact us. It also lets you register for the Cyber PolCo Academy, follow online courses, and manage and pay for a Starlink subscription. Security and consulting engagements are governed by separate signed agreements." },
-        { heading: "3. Accounts", body: "You are responsible for keeping your login ID and password confidential, and for activity carried out from your account. Tell us immediately at info@cyberpolco.com if you suspect unauthorized use." },
-        { heading: "4. Payments", body: "Online payments are made by mobile money through our payment provider pawaPay, in US dollars. A payment is only confirmed once your mobile operator approves it; a receipt is then issued. Refunds are governed by our Refund Policy (/refunds)." },
-        { heading: "5. Intellectual property", body: "All content (text, logo, articles, graphics) is the property of Cyber PolCo unless otherwise credited, and may not be reproduced without written permission." },
-        { heading: "6. Acceptable use", body: "You agree not to misuse the site (e.g., attempting unauthorized access, submitting false information via forms, uploading malicious files)." },
-        { heading: "7. No warranty", body: "Content is provided for general informational purposes and is not a substitute for a tailored security assessment of your organization." },
-        { heading: "8. Governing law", body: "These terms are governed by the laws of the Democratic Republic of Congo, without prejudice to mandatory consumer or data protection provisions applicable in a user's home jurisdiction (e.g., Namibia)." },
-        { heading: "9. Changes", body: "We may update these terms; continued use of the site after changes constitutes acceptance." },
-        { heading: "10. Contact", body: "info@cyberpolco.com" },
+        {
+          heading: "1. About these terms",
+          body: "The site is operated by Cyber PolCo Ets, a company registered in Mbujimayi, Democratic Republic of Congo (\"Cyber PolCo\", \"we\"). By using the site, creating an account or making a payment, you accept these terms, together with our Privacy Policy (/privacy) and Refund Policy (/refunds). If you have signed a separate contract with us, that contract prevails where the two conflict.",
+        },
+        {
+          heading: "2. Our services",
+          body: "The site presents our services (cybersecurity, consulting, trainings, Starlink deployment and other services), publishes articles and job openings, and lets you contact us. It also lets you register for the Cyber PolCo Academy, follow online courses, and manage and pay for a Starlink subscription. Security and consulting engagements are governed by separately signed agreements.",
+        },
+        {
+          heading: "3. Accounts",
+          items: [
+            "Your login details (login ID and temporary password) are sent to you by email. You must change the temporary password the first time you sign in.",
+            "You are responsible for keeping your login details confidential and for all activity carried out from your account. An account is personal: do not share it.",
+            "The information you give us must be accurate and up to date.",
+            "Tell us immediately at info@cyberpolco.com if you suspect unauthorized use of your account.",
+          ],
+        },
+        {
+          heading: "4. Cyber PolCo Academy",
+          items: [
+            "Registration involves a one-time registration fee; each paid course is then paid from your dashboard. The prices shown at the time of payment apply.",
+            "Course access is personal and non-transferable. Course materials (videos, documents, quizzes) are for your personal use only: you may not copy, record, resell or share them.",
+            "Quiz and assessment answers must be your own work. Some written answers may receive an automatically suggested grade; a teacher always approves or adjusts the final grade.",
+            "A certificate is issued when the course completion requirements are met. We may withdraw a certificate obtained through fraud or plagiarism.",
+            "Schedules, teachers and content may change. If we cancel a course or postpone its start, you can choose a refund or a transfer to another session.",
+            "Registering a minor requires the consent of a parent or guardian, who accepts these terms on the minor's behalf.",
+          ],
+        },
+        {
+          heading: "5. Referral programme",
+          items: [
+            "Every learner has a referral link. When a friend signs up with it and their account is created (registration fee paid or registration approved), the referrer gets 40% off their next course payment.",
+            "A learner can hold only one unused discount at a time; referrals made in the meantime do not earn another.",
+            "The discount applies only to course payments made by mobile money. It has no cash value, cannot be exchanged or transferred, and cannot be converted into money.",
+            "Fraudulent referrals (fake accounts, self-referral) void the discount. We may change or end the programme at any time; discounts already earned remain valid.",
+          ],
+        },
+        {
+          heading: "6. Starlink services",
+          items: [
+            "We provide equipment, installation, subscription and support for Starlink satellite internet access. The Starlink network is operated by SpaceX, and its use is also subject to Starlink's own terms.",
+            "Coverage, speeds and availability depend on the Starlink network, the weather and the installation location; we cannot guarantee them.",
+            "The subscription is paid in advance, per monthly period. We remind you of the renewal date; if payment is not received, the service may be suspended until it is.",
+            "You must give us access to the installation site, use the equipment according to the instructions, and report any problem from your client portal.",
+            "To stop your subscription, let us know before the renewal date.",
+          ],
+        },
+        {
+          heading: "7. Payments",
+          items: [
+            "Online payments are made by mobile money through our payment provider pawaPay, in US dollars. They are currently available for DRC (+243) numbers.",
+            "A payment is only confirmed once your mobile operator approves it (with your PIN, on your phone). A receipt is then issued in your account and by email.",
+            "Transaction fees may be charged by the operator or the payment provider.",
+            "We may change our prices; a change never applies to a period or course that is already paid.",
+          ],
+        },
+        {
+          heading: "8. Refunds",
+          body: "Refunds are governed by our Refund Policy (/refunds). Requests should be sent to admin@cyberpolco.com.",
+        },
+        {
+          heading: "9. Content you send us",
+          body: "When you send us a message, CV, receipt, quiz answer or any other file, you confirm that it is accurate, that you have the right to share it, and that it contains no malicious software. You allow us to use it only to handle your request and provide our services, in line with our Privacy Policy (/privacy).",
+        },
+        {
+          heading: "10. Acceptable use",
+          body: "You agree not to: attempt unauthorized access to the site, other people's accounts or our systems; bypass our security measures or anti-bot check; submit false information or malicious files; disrupt the site's operation; or use our services for illegal or fraudulent purposes.",
+        },
+        {
+          heading: "11. Intellectual property",
+          body: "All content on the site and in the Academy (text, logo, articles, courses, videos, quizzes, graphics) belongs to Cyber PolCo or its partners unless otherwise credited, and may not be reproduced without written permission. The logos of our clients and partners remain the property of their respective owners.",
+        },
+        {
+          heading: "12. Third-party services and links",
+          body: "Our services rely on third-party providers (payments, hosting, email, the Starlink network). The site may link to other websites; we are not responsible for their content or practices.",
+        },
+        {
+          heading: "13. Availability and no warranty",
+          body: "We work to keep the site and client portal available, but interruptions (maintenance, a provider outage, the mobile network) can happen. Articles and public content are provided for general information and are not a substitute for a security assessment tailored to your organization.",
+        },
+        {
+          heading: "14. Limitation of liability",
+          body: "To the extent permitted by law, Cyber PolCo is not liable for indirect losses (loss of data, revenue or opportunity) arising from use of the site or our services, nor for failures of third-party providers beyond our control. Our total liability for a service is limited to the amount you paid us for that service in the preceding 3 months. Nothing in these terms limits rights that the law gives you and that cannot be waived.",
+        },
+        {
+          heading: "15. Suspension and termination",
+          body: "We may suspend or close an account in case of a breach of these terms, fraud, non-payment or a security threat, notifying you where possible. You can ask us to close your account at any time at info@cyberpolco.com; amounts already paid are then handled under our Refund Policy.",
+        },
+        {
+          heading: "16. Governing law and disputes",
+          body: "These terms are governed by the laws of the Democratic Republic of Congo, without prejudice to mandatory consumer or data protection provisions in your country of residence (e.g., Namibia). If a dispute arises, please contact us first: we will seek an amicable solution within 30 days. Failing that, the dispute will be brought before the competent courts of Mbujimayi.",
+        },
+        {
+          heading: "17. Changes",
+          body: "We may update these terms as our services evolve; the date of the latest update is shown at the top of this page. Continued use of the site after a change constitutes acceptance.",
+        },
+        {
+          heading: "18. Contact",
+          body: "Questions about these terms: info@cyberpolco.com.",
+        },
       ],
     },
   },
