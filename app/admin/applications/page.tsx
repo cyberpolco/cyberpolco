@@ -14,6 +14,7 @@ export default async function ApplicationsPage({
   const { view } = await searchParams;
   const applications = await getApplications();
   const isListView = view === "list";
+  const isSuperAdmin = session.role === "super_admin";
 
   return (
     <div>
@@ -46,9 +47,9 @@ export default async function ApplicationsPage({
 
       <div className="mt-6">
         {isListView ? (
-          <ListView applications={applications} canDelete={session.role === "super_admin"} />
+          <ListView applications={applications} canDelete={isSuperAdmin} canReopen={isSuperAdmin} />
         ) : (
-          <KanbanBoard applications={applications} />
+          <KanbanBoard applications={applications} canReopen={isSuperAdmin} />
         )}
       </div>
     </div>

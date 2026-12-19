@@ -9,11 +9,17 @@ import { useStageEmailDialog } from "./useStageEmailDialog";
 import StageSelect from "./StageSelect";
 import NotesEditor from "./NotesEditor";
 
-export default function ApplicationDetailPanel({ application }: { application: Application }) {
+export default function ApplicationDetailPanel({
+  application,
+  canReopen,
+}: {
+  application: Application;
+  canReopen: boolean;
+}) {
   const [stage, setStage] = useState(application.stage);
   const [isPending, startTransition] = useTransition();
   const { push } = useToast();
-  const { intercept, dialog } = useStageEmailDialog((_id, moved) => setStage(moved));
+  const { intercept, dialog } = useStageEmailDialog((_id, moved) => setStage(moved), canReopen);
 
   function handleStageChange(next: Stage) {
     if (next === stage) return;

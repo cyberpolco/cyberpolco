@@ -12,7 +12,7 @@ export default async function ApplicationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireRole(["super_admin", "hr_recruiter"]);
+  const session = await requireRole(["super_admin", "hr_recruiter"]);
 
   const { id } = await params;
   const application = await getApplicationById(id);
@@ -61,7 +61,7 @@ export default async function ApplicationDetailPage({
         </p>
 
         <div className="mt-8 border-t border-black/5 dark:border-white/10 pt-6">
-          <ApplicationDetailPanel application={application} />
+          <ApplicationDetailPanel application={application} canReopen={session.role === "super_admin"} />
         </div>
 
         {application.stageDetails && (

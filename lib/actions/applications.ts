@@ -11,13 +11,13 @@ import {
   STAGES,
   type Stage,
 } from "@/lib/db/applications";
-import { isEmailStage, isValidStageTransition, type EmailStage } from "@/lib/types/applications";
+import { isEmailStage, isReopenTransition, isValidStageTransition, type EmailStage } from "@/lib/types/applications";
 import { parseStageDetails, stageEmailVars, STAGE_TEMPLATE, HR_FROM, HR_ADDRESS } from "@/lib/applications/stage-email";
 import { renderTemplate } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email";
 
 export async function moveApplicationStageAction(id: string, stage: Stage) {
-  await requireRole(["super_admin", "hr_recruiter"]);
+  const session = await requireRole(["super_admin", "hr_recruiter"]);
 
   if (!STAGES.some((s) => s.value === stage)) {
     throw new Error("Invalid stage");
@@ -30,7 +30,10 @@ export async function moveApplicationStageAction(id: string, stage: Stage) {
   if (application.stage === stage) {
     return; // no-op — already on this stage
   }
-  if (!isValidStageTransition(application.stage, stage)) {
+  if (isReopenTransition(application.stage, stage) && session.role !== "super_admin") {
+    throw new Error("Only a super admin can move a hired or rejected candidate back to New.");
+  }
+  if (!isValidStageTransition(application.stage, stage, { canReopen: session.role === "super_admin" })) {
     throw new Error(
       `Cannot move from "${application.stage}" to "${stage}" — stages can only advance one step at a time (moving to "rejected" is always allowed).`
     );
