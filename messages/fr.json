@@ -252,7 +252,7 @@
     "showOnWallHint": "Seulement votre prénom et l'initiale de votre nom (ex. « Ada M. »), jamais le montant.",
     "submit": "Donner {amount}",
     "submitting": "Envoi de la demande…",
-    "secureNote": "Paiement mobile money sécurisé via pawaPay. Nous ne voyons jamais votre code PIN.",
+    "secureNote": "Paiement mobile money sécurisé. Nous ne voyons jamais votre code PIN.",
     "legalNote": "Les dons sont définitifs, sauf paiement en double ou erroné.",
     "refundLink": "Politique de remboursement",
     "privacyLink": "Politique de confidentialité",
