@@ -56,15 +56,15 @@ describe("submitDonationAction", () => {
     );
   });
 
-  it.each(["0.5", "1000.01", "12.345", "abc"])("rejects the amount %s", async (amount) => {
+  it.each(["0.5", "100000.01", "12.345", "abc"])("rejects the amount %s", async (amount) => {
     const result = await submitDonationAction(form({ amount }));
     expect(result.ok).toBe(false);
     expect(createDonation).not.toHaveBeenCalled();
   });
 
-  it("accepts the boundaries $1 and $1,000", async () => {
+  it("accepts $1 and large gifts such as $5,000", async () => {
     expect((await submitDonationAction(form({ amount: "1" }))).ok).toBe(true);
-    expect((await submitDonationAction(form({ amount: "1000" }))).ok).toBe(true);
+    expect((await submitDonationAction(form({ amount: "5000" }))).ok).toBe(true);
   });
 
   it("keeps the donor anonymous unless they opted in", async () => {

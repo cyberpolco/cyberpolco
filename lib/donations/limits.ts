@@ -1,7 +1,9 @@
 // Shared by the donation form (client) and submitDonationAction (server).
 export const DONATION_LIMITS = {
   minCents: 100, // $1
-  maxCents: 100_000, // $1,000 — keeps gifts inside typical mobile money per-transaction limits
+  // Not shown to donors (company decision). Only a typo guard: mobile money
+  // operators apply their own, much lower, per-transaction limits.
+  maxCents: 10_000_000, // $100,000
   messageMaxLength: 500,
 } as const;
 

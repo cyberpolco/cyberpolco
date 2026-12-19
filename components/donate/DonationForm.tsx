@@ -47,7 +47,6 @@ export default function DonationForm() {
 
   const amount = preset === "other" ? Number(custom.replace(",", ".")) : preset;
   const amountValid = Number.isFinite(amount) && amount >= MIN && amount <= MAX && Math.round(amount * 100) === amount * 100;
-  const limits = { min: usd(MIN, locale), max: usd(MAX, locale) };
 
   function clearError(field: FieldName) {
     setErrors((prev) => {
@@ -60,7 +59,7 @@ export default function DonationForm() {
 
   function validate(formData: FormData) {
     const next: Partial<Record<FieldName, string>> = {};
-    if (!amountValid) next.amount = t("invalidAmount", limits);
+    if (!amountValid) next.amount = t("invalidAmount");
     for (const field of ["firstName", "lastName"] as const) {
       if (!String(formData.get(field) ?? "").trim()) next[field] = t("required");
     }
@@ -175,7 +174,7 @@ export default function DonationForm() {
             </div>
           </div>
         )}
-        {errorText("amount") ?? <p className={hintClass}>{t("amountHint", limits)}</p>}
+        {errorText("amount")}
       </fieldset>
 
       <fieldset className="space-y-4">
