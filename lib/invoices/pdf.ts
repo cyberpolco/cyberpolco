@@ -1,9 +1,11 @@
 import { PDFDocument, rgb } from "pdf-lib";
-import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "@/lib/receipts/pdf-kit";
+import { COMPANY, GREEN, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "@/lib/receipts/pdf-kit";
 import { formatShortDate } from "@/lib/starlink/billing";
 import type { InvoiceLine } from "@/lib/db/schema";
 
 const AMBER = rgb(0.9, 0.61, 0.25);
+// The balance box colour of the Invoicely invoices.
+const BALANCE_GREEN = rgb(0.24, 0.62, 0.47);
 
 // Printed under "Our payment methods" — the same M-Pesa line as on the
 // Invoicely invoices, plus paying online from the client's account.
@@ -170,23 +172,47 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
     my -= 30;
   }
 
-  // To — third column, beside the details, so most invoices fit one page.
-  const toX = 390;
-  let ty = 680;
-  text(t.to, toX, ty, { f: bold });
-  ty -= 18;
-  const toLines = [input.to.name, ...input.to.address.split(/\r?\n/), input.to.email, input.to.phone]
+  // To — under From, as on the Invoicely invoices. A long invoice that
+  // wouldn't fit one page that way gets it in a third column instead.
+  const qtyX = 360;
+  const descWidth = qtyX - left - 50;
+  const itemsHeight = 35 + input.lines.reduce((h, l) => h + 18 + 11 * wrap(l.description, font, 8.5, descWidth).length, 0);
+  const noteParas = [input.note?.trim(), NOTE[loc]].filter(Boolean) as string[];
+  const showMethods = input.status !== "paid" || input.proforma;
+  const restHeight =
+    153 +
+    16 +
+    noteParas.flatMap((p) => wrap(p, font, 8.5, right - left)).length * 11 +
+    noteParas.length * 4 +
+    (showMethods ? 22 + PAYMENT_METHODS[loc].length * 11 : 0);
+  const toAll = [input.to.name, ...input.to.address.split(/\r?\n/), input.to.email, input.to.phone]
     .map((l) => l.trim())
-    .filter(Boolean)
-    .flatMap((l) => wrap(l, font, 8.5, right - toX));
-  for (const line of toLines.slice(0, 8)) {
-    text(line, toX, ty);
-    ty -= 11;
+    .filter(Boolean);
+  const belowY = Math.min(y, my + 18) - 14;
+  const belowLines = toAll.flatMap((l) => wrap(l, font, 8.5, right - left)).slice(0, 8);
+  const fitsBelow = belowY - 18 - belowLines.length * 11 - itemsHeight - restHeight >= BOTTOM;
+
+  if (fitsBelow) {
+    y = belowY;
+    text(t.to, left, y, { f: bold });
+    y -= 18;
+    for (const line of belowLines) {
+      text(line, left, y);
+      y -= 11;
+    }
+  } else {
+    const toX = 390;
+    let ty = 680;
+    text(t.to, toX, ty, { f: bold });
+    ty -= 18;
+    for (const line of toAll.flatMap((l) => wrap(l, font, 8.5, right - toX)).slice(0, 8)) {
+      text(line, toX, ty);
+      ty -= 11;
+    }
+    y = Math.min(y, my + 18, ty);
   }
-  y = Math.min(y, my + 18, ty);
 
   // Line items
-  const qtyX = 360;
   const rateX = 455;
   y -= 28;
   text(t.description, left, y, { f: bold });
@@ -197,7 +223,7 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
   rule(y, left, right, 1.5);
 
   for (const line of input.lines) {
-    const descLines = wrap(line.description, font, 8.5, qtyX - left - 50);
+    const descLines = wrap(line.description, font, 8.5, descWidth);
     await ensure(16 + 11 * descLines.length + 13);
     y -= 16;
     descLines.forEach((l, i) => text(l, left, y - i * 11));
@@ -226,16 +252,15 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
   y -= 8;
   const boxW = right - (totalsX - 4);
   const boxPage = pages[pages.length - 1].page;
-  boxPage.drawRectangle({ x: totalsX - 4, y: y - 50, width: boxW, height: 50, borderColor: NAVY, borderWidth: 1.25 });
-  boxPage.drawRectangle({ x: totalsX - 4, y: y - 25, width: boxW, height: 25, color: NAVY });
+  boxPage.drawRectangle({ x: totalsX - 4, y: y - 50, width: boxW, height: 50, borderColor: BALANCE_GREEN, borderWidth: 1.25 });
+  boxPage.drawRectangle({ x: totalsX - 4, y: y - 25, width: boxW, height: 25, color: BALANCE_GREEN });
   text(t.balance, totalsX - 4, y - 16, { color: WHITE, align: "center", width: boxW });
   text(formatMoneyCents(total - paid, input.currency, loc), right - 9, y - 41, { f: bold, align: "right" });
   y -= 70;
 
   // Note + payment methods, kept together
-  const noteText = [input.note?.trim(), NOTE[loc]].filter(Boolean) as string[];
+  const noteText = noteParas;
   const noteLines = noteText.flatMap((p) => wrap(p, font, 8.5, right - left)).length;
-  const showMethods = input.status !== "paid" || input.proforma;
   await ensure(16 + noteLines * 11 + noteText.length * 4 + (showMethods ? 22 + PAYMENT_METHODS[loc].length * 11 : 0));
   text(t.note, left, y, { f: bold });
   y -= 16;
