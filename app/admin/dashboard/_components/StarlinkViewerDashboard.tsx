@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SatelliteDish, Timer } from "lucide-react";
-import { computeStarlinkStats, daysUntilNextRenewal, type StarlinkClient } from "@/lib/db/starlink";
+import { computeStarlinkStats, type StarlinkClient } from "@/lib/db/starlink";
+import { kitRenewal } from "@/lib/starlink/billing";
 import PaymentStatusTiles from "./PaymentStatusTiles";
 import RankedBarList from "./RankedBarList";
 
@@ -42,14 +43,16 @@ export default function StarlinkViewerDashboard({ client }: { client: StarlinkCl
           <Timer className="text-brand-blue" size={22} />
           <div className="mt-4 space-y-1.5">
             {client.sites.map((site) => {
-              const days = site.subscriptionStartDate
-                ? daysUntilNextRenewal(site.subscriptionStartDate, now)
-                : null;
+              const days = kitRenewal(site, now)?.daysLeft ?? null;
               return (
                 <div key={site.id} className="flex items-center justify-between text-sm">
                   <span className="truncate font-medium text-brand-dark dark:text-white">{site.siteName}</span>
                   <span className="shrink-0 text-brand-gray dark:text-white/60">
-                    {days === null ? "Not started" : `${days} day${days === 1 ? "" : "s"} to renewal`}
+                    {days === null
+                      ? "Not started"
+                      : days < 0
+                        ? `Overdue by ${-days} day${days === -1 ? "" : "s"}`
+                        : `${days} day${days === 1 ? "" : "s"} to renewal`}
                   </span>
                 </div>
               );

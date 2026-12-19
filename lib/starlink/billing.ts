@@ -5,6 +5,8 @@
 import type { SubscriptionPricingCents } from "@/lib/content/starlink-options";
 import type { StarlinkSite } from "@/lib/db/starlink";
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isIsoDate(value: string | null | undefined): value is string {
@@ -96,4 +98,46 @@ export function subscriptionLineDescription(
   const range = `${formatLongDate(period.start, locale)} – ${formatLongDate(period.end, locale)}`;
   const label = locale === "fr" ? "Abonnement Starlink" : "Starlink subscription";
   return `${label}${siteName ? ` — ${siteName}` : ""} (${range})`;
+}
+
+/** Whole days from `from` to `to` (both YYYY-MM-DD); negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / MS_PER_DAY);
+}
+
+/**
+ * Kits without a billing period yet (set up before invoicing existed) keep
+ * the old rule: renews every 30 days from subscriptionStartDate, cycling.
+ * Days left until the next boundary (30..1), or null before it starts.
+ */
+export function legacyDaysUntilRenewal(subscriptionStartDate: string, now: Date): number | null {
+  const start = new Date(subscriptionStartDate);
+  const daysSinceStart = Math.floor((now.getTime() - start.getTime()) / MS_PER_DAY);
+  if (daysSinceStart < 0) return null;
+  return 30 - (daysSinceStart % 30);
+}
+
+/**
+ * When a kit's paid time runs out, and how many days away that is (negative
+ * once overdue). With a billing period it's the start of the next unpaid
+ * period — the date only moves when that period is paid. Without one, the
+ * legacy 30-day cycle. Null when the kit has neither (never started).
+ * One source for the reminder email, the client's Pay button and the
+ * dashboard countdown, so they always agree.
+ */
+export function kitRenewal(
+  site: Pick<StarlinkSite, "billingPeriodStart" | "subscriptionStartDate">,
+  now = new Date()
+): { renewsOn: string; daysLeft: number } | null {
+  const today = todayIso(now);
+  if (isIsoDate(site.billingPeriodStart)) {
+    return { renewsOn: site.billingPeriodStart, daysLeft: daysBetween(today, site.billingPeriodStart) };
+  }
+  if (!site.subscriptionStartDate) return null;
+  const legacy = legacyDaysUntilRenewal(site.subscriptionStartDate, now);
+  if (legacy === null) {
+    const start = site.subscriptionStartDate.slice(0, 10);
+    return isIsoDate(start) ? { renewsOn: start, daysLeft: daysBetween(today, start) } : null;
+  }
+  return { renewsOn: addDays(today, legacy), daysLeft: legacy };
 }

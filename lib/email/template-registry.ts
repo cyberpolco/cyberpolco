@@ -108,7 +108,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
   starlink_reminder: {
     label: "Starlink subscription renewal reminder",
     description:
-      "Sent 7 days before a site's Starlink subscription renews (daily cron). Bilingual: both the French and English body below are sent together in one email, so edit both.",
+      "Sent 7 days before a kit's paid period runs out — the start of its next billing period (daily cron). Not sent once that period is paid. Bilingual: both the French and English body below are sent together in one email, so edit both.",
     variables: ["clientName", "siteName", "expiryDate"],
     defaultFr: {
       subject: "Rappel : votre abonnement Starlink expire bientôt / Reminder: your Starlink subscription expires soon",

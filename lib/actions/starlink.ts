@@ -213,7 +213,7 @@ export async function initiateStarlinkDepositAction(
   if (!site) redirect("/admin/starlink/my-info");
   // An unpaid invoice can always be paid; otherwise only near renewal.
   const openInvoice = await getOpenSubscriptionInvoice(site.id);
-  if (!openInvoice && !isSubscriptionPayable(site.subscriptionStartDate, new Date())) redirect("/admin/starlink/my-info");
+  if (!openInvoice && !isSubscriptionPayable(site, new Date())) redirect("/admin/starlink/my-info");
 
   const phoneNumber = field(formData, "phoneNumber").trim();
   if (!PHONE_REGEX.test(phoneNumber)) {

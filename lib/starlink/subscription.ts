@@ -1,18 +1,17 @@
-const SUBSCRIPTION_PERIOD_DAYS = 30;
-const PAYABLE_WINDOW_DAYS = 7;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import type { StarlinkSite } from "@/lib/db/starlink";
+import { kitRenewal } from "./billing";
 
-export function subscriptionExpiryDate(subscriptionStartDate: string | null): Date | null {
-  if (!subscriptionStartDate) return null;
-  return new Date(new Date(subscriptionStartDate).getTime() + SUBSCRIPTION_PERIOD_DAYS * MS_PER_DAY);
-}
+export const PAYABLE_WINDOW_DAYS = 7;
 
-// No start date yet means the subscription has never been paid, so it's
-// always payable. Otherwise the Pay button only unlocks in the last 7 days
-// of the current 30-day cycle (or once it's already overdue).
-export function isSubscriptionPayable(subscriptionStartDate: string | null, now: Date): boolean {
-  const expiry = subscriptionExpiryDate(subscriptionStartDate);
-  if (!expiry) return true;
-  const daysRemaining = (expiry.getTime() - now.getTime()) / MS_PER_DAY;
-  return daysRemaining <= PAYABLE_WINDOW_DAYS;
+/**
+ * Whether the client's Pay button is open for a kit: in the last 7 days
+ * before it renews (see kitRenewal), once overdue, or if it has never been
+ * paid. An unpaid invoice opens it too — callers check that separately.
+ */
+export function isSubscriptionPayable(
+  site: Pick<StarlinkSite, "billingPeriodStart" | "subscriptionStartDate">,
+  now: Date
+): boolean {
+  const renewal = kitRenewal(site, now);
+  return !renewal || renewal.daysLeft <= PAYABLE_WINDOW_DAYS;
 }

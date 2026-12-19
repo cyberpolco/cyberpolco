@@ -73,7 +73,7 @@ export default async function MyInfoPage() {
               );
               const monthlyCents = kitMonthlyPriceCents(site, settings.starlinkPricing);
               const priceCents = openInvoice?.totalCents ?? monthlyCents;
-              const payable = Boolean(openInvoice) || isSubscriptionPayable(site.subscriptionStartDate, new Date());
+              const payable = Boolean(openInvoice) || isSubscriptionPayable(site, new Date());
 
               return (
                 <div

@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStarlinkClients, daysUntilNextRenewal } from "@/lib/db/starlink";
+import { getStarlinkClients } from "@/lib/db/starlink";
+import { kitRenewal } from "@/lib/starlink/billing";
 import { sendEmail } from "@/lib/email";
 import { renderBilingualTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
-import { formatDate } from "@/lib/utils/date-format";
 
 const REMINDER_WINDOW_DAYS = 7;
 
 /**
  * Triggered daily by Vercel Cron (see vercel.json) — not a logged-in admin
  * request, so it's authorized via a shared secret rather than requireRole.
- * Sends a renewal reminder to every Starlink site exactly 7 days from its
- * next 30-day renewal. No "already sent today" tracking (accepted
+ * Sends a renewal reminder to every Starlink kit exactly 7 days before its
+ * paid time runs out: the start of its next unpaid billing period, or for
+ * kits without one yet, the legacy 30-day cycle (see kitRenewal). A kit
+ * whose next period is already paid has moved on, so it isn't reminded.
+ * No "already sent today" tracking (accepted
  * trade-off — see the plan this was built from): a double-triggered run
  * would send a duplicate email that day, but nothing worse.
  */
@@ -23,16 +26,16 @@ export async function GET(req: NextRequest) {
 
   const clients = await getStarlinkClients();
   const now = new Date();
-  const expiry = new Date(now.getTime() + REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  const expiryDate = formatDate(expiry);
 
   let sent = 0;
   let failed = 0;
 
   for (const client of clients) {
     for (const site of client.sites) {
-      if (!site.subscriptionStartDate) continue;
-      if (daysUntilNextRenewal(site.subscriptionStartDate, now) !== REMINDER_WINDOW_DAYS) continue;
+      const renewal = kitRenewal(site, now);
+      if (renewal?.daysLeft !== REMINDER_WINDOW_DAYS) continue;
+      // DD-MM-YYYY, the admin date format the template has always shown.
+      const expiryDate = renewal.renewsOn.split("-").reverse().join("-");
 
       try {
         const clientName = escapeHtml(client.name);

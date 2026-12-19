@@ -1,40 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { isSubscriptionPayable, subscriptionExpiryDate } from "./subscription";
+import { isSubscriptionPayable } from "./subscription";
 
-describe("subscriptionExpiryDate", () => {
-  it("returns null when there's no start date", () => {
-    expect(subscriptionExpiryDate(null)).toBeNull();
-  });
-
-  it("adds 30 days to the start date", () => {
-    expect(subscriptionExpiryDate("2026-01-01T00:00:00.000Z")).toEqual(new Date("2026-01-31T00:00:00.000Z"));
-  });
-});
+// Noon UTC = 14:00 in Mbujimayi, safely inside the same calendar day.
+const at = (d: string) => new Date(`${d}T12:00:00Z`);
 
 describe("isSubscriptionPayable", () => {
-  const now = new Date("2026-01-24T00:00:00.000Z");
-
-  it("is payable when there's no start date yet (never paid)", () => {
-    expect(isSubscriptionPayable(null, now)).toBe(true);
+  it("is payable when the kit has never been paid", () => {
+    expect(isSubscriptionPayable({ billingPeriodStart: null, subscriptionStartDate: null }, at("2027-01-10"))).toBe(true);
   });
 
-  it("is not payable more than 7 days before expiry", () => {
-    // Started 2026-01-01 -> expires 2026-01-31; 7 days before is 2026-01-24.
-    const earlyNow = new Date("2026-01-20T00:00:00.000Z");
-    expect(isSubscriptionPayable("2026-01-01T00:00:00.000Z", earlyNow)).toBe(false);
+  describe("with a billing period", () => {
+    const site = { billingPeriodStart: "2027-01-18", subscriptionStartDate: "2026-12-18T00:00:00.000Z" };
+    it("opens 7 days before the next period starts", () => {
+      expect(isSubscriptionPayable(site, at("2027-01-10"))).toBe(false);
+      expect(isSubscriptionPayable(site, at("2027-01-11"))).toBe(true);
+    });
+    it("stays open once overdue", () => {
+      expect(isSubscriptionPayable(site, at("2027-01-25"))).toBe(true);
+    });
   });
 
-  it("is payable exactly 7 days before expiry", () => {
-    expect(isSubscriptionPayable("2026-01-01T00:00:00.000Z", now)).toBe(true);
-  });
-
-  it("is payable within the 7-day window", () => {
-    const closeNow = new Date("2026-01-28T00:00:00.000Z");
-    expect(isSubscriptionPayable("2026-01-01T00:00:00.000Z", closeNow)).toBe(true);
-  });
-
-  it("is payable once already overdue", () => {
-    const overdueNow = new Date("2026-02-05T00:00:00.000Z");
-    expect(isSubscriptionPayable("2026-01-01T00:00:00.000Z", overdueNow)).toBe(true);
+  describe("legacy kits (30 days from the start date)", () => {
+    const site = { billingPeriodStart: null, subscriptionStartDate: "2026-01-01T00:00:00.000Z" };
+    it("is not payable more than 7 days before renewal", () => {
+      expect(isSubscriptionPayable(site, at("2026-01-20"))).toBe(false);
+    });
+    it("is payable within the last 7 days", () => {
+      expect(isSubscriptionPayable(site, at("2026-01-25"))).toBe(true);
+    });
   });
 });

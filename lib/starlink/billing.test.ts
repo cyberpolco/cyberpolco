@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, isIsoDate, kitMonthlyPriceCents, nextBillingPeriod, periodFrom, subscriptionLineDescription } from "./billing";
+import { addMonths, kitRenewal, legacyDaysUntilRenewal, isIsoDate, kitMonthlyPriceCents, nextBillingPeriod, periodFrom, subscriptionLineDescription } from "./billing";
 
 describe("billing periods", () => {
   it("runs from a day to the day before the same date next month", () => {
@@ -37,5 +37,36 @@ describe("kitMonthlyPriceCents", () => {
     expect(kitMonthlyPriceCents({ subscriptionType: "residential", monthlyPriceCents: 9000 }, pricing)).toBe(9000);
     expect(kitMonthlyPriceCents({ subscriptionType: "business", monthlyPriceCents: null }, pricing)).toBe(11000);
     expect(kitMonthlyPriceCents({ subscriptionType: "business" }, pricing)).toBe(11000);
+  });
+});
+
+describe("kitRenewal", () => {
+  const at = (d: string) => new Date(`${d}T12:00:00Z`);
+
+  it("counts down to the next unpaid period, going negative once overdue", () => {
+    const site = { billingPeriodStart: "2027-01-18", subscriptionStartDate: null };
+    expect(kitRenewal(site, at("2027-01-11"))).toEqual({ renewsOn: "2027-01-18", daysLeft: 7 });
+    expect(kitRenewal(site, at("2027-01-20"))).toEqual({ renewsOn: "2027-01-18", daysLeft: -2 });
+  });
+
+  it("falls back to 30-day cycles for kits without a billing period", () => {
+    const site = { billingPeriodStart: null, subscriptionStartDate: "2026-01-01T12:00:00.000Z" };
+    expect(kitRenewal(site, at("2026-01-24"))).toEqual({ renewsOn: "2026-01-31", daysLeft: 7 });
+    expect(kitRenewal(site, at("2026-02-23"))?.daysLeft).toBe(7); // second cycle
+  });
+
+  it("is null for a kit that has never started", () => {
+    expect(kitRenewal({ billingPeriodStart: null, subscriptionStartDate: null })).toBeNull();
+  });
+});
+
+describe("legacyDaysUntilRenewal", () => {
+  const start = "2026-01-01T12:00:00.000Z";
+  const dayOffset = (days: number) => new Date(Date.parse(start) + days * 24 * 60 * 60 * 1000);
+  it("cycles every 30 days", () => {
+    expect(legacyDaysUntilRenewal(start, dayOffset(0))).toBe(30);
+    expect(legacyDaysUntilRenewal(start, dayOffset(23))).toBe(7);
+    expect(legacyDaysUntilRenewal(start, dayOffset(30))).toBe(30);
+    expect(legacyDaysUntilRenewal(start, dayOffset(-1))).toBeNull();
   });
 });
