@@ -21,7 +21,7 @@ describe("renderSignature", () => {
 
   it("renders the personal signature for lam@", () => {
     const html = renderSignature("lam@cyberpolco.com");
-    expect(html).toContain("L&eacute;on Atunakou");
+    expect(html).toContain("L&eacute;on M. Atunakou");
     expect(html).toContain("Co-founder &amp; CTO");
   });
 

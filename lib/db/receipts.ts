@@ -63,15 +63,6 @@ export async function getReceiptsForReference(
   return rows as Receipt[];
 }
 
-export async function getReceiptsByType(referenceType: PaymentReferenceType): Promise<Receipt[]> {
-  const rows = await db
-    .select()
-    .from(receiptsTable)
-    .where(eq(receiptsTable.referenceType, referenceType))
-    .orderBy(desc(receiptsTable.createdAt));
-  return rows as Receipt[];
-}
-
 // Idempotency check for generateReceiptForDeposit — the webhook and the
 // status-poll fallback can both resolve the same deposit to COMPLETED.
 export async function getReceiptByPawapayTransactionId(pawapayTransactionId: string): Promise<Receipt | undefined> {
@@ -87,6 +78,7 @@ const RECEIPT_NUMBER_SEQUENCES: Record<PaymentReferenceType, { prefix: string; s
   academy_fee: { prefix: "REC-CPC-ACAD", sequence: "academy_receipt_number_seq" },
   // Same product line (and counter) as course fees.
   academy_registration: { prefix: "REC-CPC-ACAD", sequence: "academy_receipt_number_seq" },
+  // Unused: donations get a thank-you letter, not a receipt.
   donation: { prefix: "REC-CPC-DON", sequence: "donation_receipt_number_seq" },
 };
 

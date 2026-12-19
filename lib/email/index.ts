@@ -12,6 +12,9 @@ const FROM = "Cyber PolCo <noreply@cyberpolco.com>";
 
 type SendEmailInput = {
   to: string | string[];
+  // Overrides the default noreply@ sender — e.g. the co-founder's personal
+  // donation thank-you. The signature footer follows the sender address.
+  from?: string;
   // Where a reply goes — e.g. the visitor's address on a staff notification,
   // so hitting "Reply" in the inbox answers them directly.
   replyTo?: string;
@@ -21,9 +24,9 @@ type SendEmailInput = {
   attachments?: { filename: string; content: string }[];
 };
 
-export async function sendEmail({ to, replyTo, subject, html: body, attachments }: SendEmailInput) {
+export async function sendEmail({ to, from: fromOverride, replyTo, subject, html: body, attachments }: SendEmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = FROM;
+  const from = fromOverride ?? FROM;
   // Every email gets the same design: header, house-styled body, signature.
   const html = renderEmailLayout({ body, subject, from });
 

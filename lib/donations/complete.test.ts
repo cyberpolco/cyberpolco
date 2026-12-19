@@ -9,7 +9,6 @@ vi.mock("@/lib/db/donations", async (importOriginal) => {
     getDonationById: vi.fn(),
   };
 });
-vi.mock("@/lib/receipts/generate", () => ({ issueDonationReceipt: vi.fn() }));
 vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/messaging/text-message", () => ({
@@ -19,7 +18,6 @@ vi.mock("@/lib/messaging/text-message", () => ({
 }));
 
 const { markDonationCompleted, claimDonationThankYou, getDonationById } = await import("@/lib/db/donations");
-const { issueDonationReceipt } = await import("@/lib/receipts/generate");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
 const { textMessagingEnabled, sendTextMessage } = await import("@/lib/messaging/text-message");
@@ -51,27 +49,22 @@ describe("completeDonationFromPayment", () => {
     vi.clearAllMocks();
     vi.mocked(claimDonationThankYou).mockResolvedValue(true);
     vi.mocked(getDonationById).mockResolvedValue(donation as never);
-    vi.mocked(issueDonationReceipt).mockResolvedValue({
-      receiptNumber: "REC-CPC-DON-26000",
-      fileName: "REC-CPC-DON-26000.pdf",
-      pdfBytes: new Uint8Array([1, 2, 3]),
-    });
     vi.mocked(renderTemplate).mockImplementation(async (key) => ({ subject: `subject:${key}`, html: `<p>${key}</p>` }));
   });
 
-  it("thanks the donor in their language with the receipt attached, and alerts the team", async () => {
+  it("sends the co-founder's personal thank-you in the donor's language, with no receipt, and alerts the team", async () => {
     await completeDonationFromPayment(tx);
 
     expect(markDonationCompleted).toHaveBeenCalledWith("don-1");
     expect(renderTemplate).toHaveBeenCalledWith(
       "donation_thanks",
       "fr",
-      expect.objectContaining({ firstName: "Ada", amount: "$25.00", receiptNumber: "REC-CPC-DON-26000", donateUrl: "https://cyberpolco.com/fr/donate" })
+      { firstName: "Ada", amount: "$25.00", donateUrl: "https://cyberpolco.com/fr/donate" }
     );
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "ada@example.com",
-        attachments: [{ filename: "REC-CPC-DON-26000.pdf", content: "AQID" }],
+        from: "Léon M. Atunakou — Cyber PolCo <lam@cyberpolco.com>",
       })
     );
     expect(sendEmail).toHaveBeenCalledWith(
@@ -90,13 +83,12 @@ describe("completeDonationFromPayment", () => {
     vi.mocked(claimDonationThankYou).mockResolvedValue(false);
     await completeDonationFromPayment(tx);
     expect(sendEmail).not.toHaveBeenCalled();
-    expect(issueDonationReceipt).not.toHaveBeenCalled();
   });
 
-  it("still thanks the donor when the receipt can't be issued", async () => {
-    vi.mocked(issueDonationReceipt).mockRejectedValue(new Error("blob down"));
+  it("never attaches a receipt to the donor's email", async () => {
     await completeDonationFromPayment(tx);
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ada@example.com", attachments: undefined }));
+    const donorCall = vi.mocked(sendEmail).mock.calls.find(([arg]) => arg.to === "ada@example.com");
+    expect(donorCall?.[0].attachments).toBeUndefined();
   });
 
   it("does not text the donor while SMS/WhatsApp is switched off", async () => {

@@ -37,7 +37,7 @@ const GENERAL: SignatureIdentity = {
 
 const IDENTITIES: Record<string, SignatureIdentity> = {
   "lam@cyberpolco.com": {
-    name: "L&eacute;on Atunakou",
+    name: "L&eacute;on M. Atunakou",
     titleFr: "Cofondateur &amp; Directeur technique",
     titleEn: "Co-founder &amp; CTO",
     showCompanyLine: true,

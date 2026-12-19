@@ -19,7 +19,6 @@ export const SAMPLE_VARS: Record<string, string> = {
   tempPassword: "Hq7mPz3kRt9a",
   loginUrl: "https://cyberpolco.com/admin/login",
   resetUrl: "https://cyberpolco.com/admin/forgot-password",
-  donationDate: "19 Dec 2026",
   donateUrl: "https://cyberpolco.com/en/donate",
   donorName: "Ada Mbuyi",
   donorEmail: "ada@example.com",

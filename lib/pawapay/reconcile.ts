@@ -55,9 +55,10 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
     // only sends its own receipt email if activation didn't.
     await activateAcademyApplicationFromPayment(transaction.referenceId, transaction);
   } else if (transaction.referenceType === "donation") {
-    // Issues the receipt inside the thank-you email; the generic receipt
-    // below then finds it already issued and sends nothing more.
+    // Donations get a personal thank-you from the co-founder instead of a
+    // receipt (company decision 2026-12-19) — so stop before the receipt.
     await completeDonationFromPayment(transaction);
+    return;
   }
 
   // A receipt is a nice-to-have — never allowed to block "the payment was

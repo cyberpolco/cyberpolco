@@ -9,7 +9,7 @@ import {
   Lock,
   MailCheck,
   Megaphone,
-  Receipt,
+  Mail,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
@@ -47,7 +47,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
   const trust = [
     { icon: ShieldCheck, label: t("trustSecure") },
     { icon: Smartphone, label: t("operatorsNote") },
-    { icon: Receipt, label: t("trustReceipt") },
+    { icon: Mail, label: t("trustReceipt") },
   ];
   const steps = [
     { icon: HandCoins, title: t("step1Title"), body: t("step1Body") },

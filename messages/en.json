@@ -244,7 +244,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email",
-    "emailHint": "Your thank-you and receipt are sent here.",
+    "emailHint": "Our co-founder's thank-you note is sent here.",
     "phone": "Mobile money number",
     "phoneHint": "Congolese (+243) number. You'll approve the payment on this phone.",
     "message": "Message (optional)",
@@ -267,18 +267,18 @@
     "step2Title": "Approve on your phone",
     "step2Body": "Your operator sends a request: confirm it with your mobile money PIN.",
     "step3Title": "Receive our thanks",
-    "step3Body": "Your thank-you email and PDF receipt arrive as soon as it's confirmed.",
+    "step3Body": "A personal thank-you email from our co-founder arrives as soon as it's confirmed.",
     "operatorsNote": "Vodacom M-Pesa · Airtel Money · Orange Money",
     "wallTitle": "Our supporters",
     "wallSubtitle": "Thank you to everyone who chose to be named.",
     "wallEmpty": "Be the first name on our supporters wall.",
     "faqTitle": "Questions",
     "faq1q": "Is my payment secure?",
-    "faq1a": "Yes. Payments are processed by our payment provider pawaPay, and you approve them on your own phone with your PIN. Cyber PolCo never sees it.",
+    "faq1a": "Yes. Payments are made by mobile money, and you approve them on your own phone with your PIN. Cyber PolCo never sees your PIN.",
     "faq2q": "Which networks can I use?",
     "faq2a": "Mobile money numbers from the DR Congo (+243): Vodacom M-Pesa, Airtel Money and Orange Money. Donations are made in US dollars.",
-    "faq3q": "Will I get a receipt?",
-    "faq3a": "Yes. A PDF receipt is attached to the thank-you email we send as soon as your donation is confirmed.",
+    "faq3q": "Will I hear from you?",
+    "faq3a": "Yes. As soon as your donation is confirmed, our co-founder Léon M. Atunakou sends you a personal thank-you email confirming the amount you gave.",
     "faq4q": "I'm outside the DR Congo. How can I give?",
     "faq4a": "Online donations currently work with Congolese numbers only. Write to us from the contact page and we'll find another way together.",
     "faq5q": "Is my name made public?",
@@ -290,7 +290,7 @@
     "statusPending": "We've sent a payment request of {amount} to {phone}. Approve it on your phone with your mobile money PIN to complete your donation.",
     "statusPendingHint": "This page updates by itself. You can keep it open.",
     "statusCompletedTitle": "Thank you, {name}!",
-    "statusCompletedBody": "Your donation of {amount} has been received. Your thank-you email and receipt are on their way to {email}.",
+    "statusCompletedBody": "Your donation of {amount} has been received. A personal thank-you from our co-founder is on its way to {email}.",
     "shareTitle": "Help us go further",
     "shareBody": "Share this page with friends and family.",
     "shareWhatsApp": "Share on WhatsApp",
@@ -316,6 +316,6 @@
       "rejected": "Your mobile money provider declined the payment request."
     },
     "trustSecure": "Secure payment via pawaPay",
-    "trustReceipt": "Receipt sent by email"
+    "trustReceipt": "Personal thank-you from our co-founder"
   }
 }

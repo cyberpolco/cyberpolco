@@ -118,11 +118,11 @@ describe("applyDepositOutcome", () => {
     expect(setAcademyApplicationStatus).not.toHaveBeenCalled();
   });
 
-  it("completes the donation (thank-you + receipt) on a COMPLETED donation deposit", async () => {
+  it("thanks the donor on a COMPLETED donation deposit, without issuing a receipt", async () => {
     const tx = makeTransaction({ referenceType: "donation", referenceId: "don-1", amount: "25.00" });
     await applyDepositOutcome(tx, "COMPLETED");
     expect(completeDonationFromPayment).toHaveBeenCalledWith(tx);
-    expect(generateReceiptForDeposit).toHaveBeenCalledWith(tx);
+    expect(generateReceiptForDeposit).not.toHaveBeenCalled();
   });
 
   it("marks a still-pending donation as payment_failed on a FAILED deposit", async () => {

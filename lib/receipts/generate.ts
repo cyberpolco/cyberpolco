@@ -3,7 +3,6 @@ import { put } from "@vercel/blob";
 import { getStarlinkClientBySiteId } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
 import { getAcademyApplicationById, type AcademyApplication } from "@/lib/db/academy-applications";
-import { getDonationById } from "@/lib/db/donations";
 import { LEARNING_MODE_LABELS } from "@/lib/academy/pricing";
 import { STARLINK_OPTION_LABELS } from "@/lib/content/starlink-options";
 import {
@@ -21,8 +20,7 @@ import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } fr
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 
 type Payer = { name: string; email: string; phone: string };
-// note replaces the default "thank you for choosing us" text on the PDF.
-type ReceiptContext = { payer: Payer; productLabel: string; note?: string };
+type ReceiptContext = { payer: Payer; productLabel: string };
 
 async function resolveStarlinkContext(siteId: string): Promise<ReceiptContext | undefined> {
   const client = await getStarlinkClientBySiteId(siteId);
@@ -59,30 +57,12 @@ async function resolveAcademyRegistrationContext(applicationId: string): Promise
   };
 }
 
-export const DONATION_NOTE =
-  "Thank you for your generous donation to Cyber PolCo. Your support helps us protect people and organisations online, " +
-  "raise awareness of digital risks and train tomorrow's talent in DR Congo, Namibia and beyond. This donation is final " +
-  "and non-refundable, except in the case of a duplicate or incorrect payment.";
-
-async function resolveDonationContext(donationId: string): Promise<ReceiptContext | undefined> {
-  const donation = await getDonationById(donationId);
-  if (!donation) return undefined;
-  return {
-    payer: {
-      name: `${donation.firstName} ${donation.lastName}`.trim(),
-      email: donation.email,
-      phone: donation.phone,
-    },
-    productLabel: "Donation to Cyber PolCo — general support of our mission",
-    note: DONATION_NOTE,
-  };
-}
-
 const RESOLVERS: Record<NonNullable<DepositTransaction["referenceType"]>, (id: string) => Promise<ReceiptContext | undefined>> = {
   starlink_subscription: resolveStarlinkContext,
   academy_fee: resolveAcademyContext,
   academy_registration: resolveAcademyRegistrationContext,
-  donation: resolveDonationContext,
+  // Donations never get a receipt — applyDepositOutcome returns before this.
+  donation: async () => undefined,
 };
 
 const NOTE =
@@ -118,9 +98,8 @@ export async function buildReceiptPdf(input: {
   payer: Payer;
   productLabel: string;
   paidAt: Date;
-  note?: string;
 }): Promise<Uint8Array> {
-  const { receiptNumber, transaction, payer, productLabel, paidAt, note = NOTE } = input;
+  const { receiptNumber, transaction, payer, productLabel, paidAt } = input;
   const doc = await PDFDocument.create();
   doc.setTitle(`Receipt ${receiptNumber}`);
   doc.setAuthor(COMPANY.name);
@@ -212,7 +191,7 @@ export async function buildReceiptPdf(input: {
   // Note
   text("Note", left, y, { f: bold });
   y -= 18;
-  for (const line of wrap(note, font, 8.5, right - left)) {
+  for (const line of wrap(NOTE, font, 8.5, right - left)) {
     text(line, left, y);
     y -= 11;
   }
@@ -301,25 +280,6 @@ export async function issueRegistrationReceipt(
       : { pawapayId: null, transactionId: null, amount: (application.feeCents / 100).toFixed(2), currency: "USD" },
     context,
     blobKey: transaction ? transaction.id : `registration-${application.id}`,
-  });
-}
-
-// The donation receipt that goes inside the donor's thank-you email
-// (lib/donations/complete.ts). Idempotent per PawaPay deposit, so the
-// webhook and the status poll never mint two numbers for one gift.
-export async function issueDonationReceipt(transaction: DepositTransaction): Promise<IssuedReceipt | undefined> {
-  if (transaction.referenceType !== "donation" || !transaction.referenceId) return undefined;
-  const existing = await getReceiptByPawapayTransactionId(transaction.id);
-  if (existing) return loadStoredReceipt(existing);
-
-  const context = await resolveDonationContext(transaction.referenceId);
-  if (!context) return undefined;
-  return storeReceipt({
-    referenceType: "donation",
-    referenceId: transaction.referenceId,
-    payment: { ...transaction, transactionId: transaction.id },
-    context,
-    blobKey: transaction.id,
   });
 }
 

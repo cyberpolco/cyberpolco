@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Eye, EyeOff, ExternalLink, FileText, HandHeart, Pencil } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
 import { computeDonationStats, getDonations, wallName, type Donation } from "@/lib/db/donations";
-import { getReceiptsByType } from "@/lib/db/receipts";
 import { toggleDonationWallAction } from "@/lib/actions/donations";
 import { formatDonationAmount } from "@/lib/donations/limits";
 
@@ -32,9 +31,8 @@ export default async function AdminDonationsPage({
   const { show } = await searchParams;
   const showAll = show === "all";
 
-  const [donations, receipts] = await Promise.all([getDonations(), getReceiptsByType("donation")]);
+  const donations = await getDonations();
   const stats = computeDonationStats(donations);
-  const receiptByDonation = new Map(receipts.map((r) => [r.referenceId, r]));
   const rows = showAll ? donations : donations.filter((d) => d.status === "completed");
 
   const tiles = [
@@ -52,7 +50,7 @@ export default async function AdminDonationsPage({
             <HandHeart size={24} className="text-brand-red" /> Donations
           </h1>
           <p className="mt-1 text-brand-gray dark:text-white/60">
-            Gifts made on the public Donate page. Donors get a thank-you email and receipt automatically.
+            Gifts made on the public Donate page. Donors get a personal thank-you email from Léon automatically.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -114,13 +112,11 @@ export default async function AdminDonationsPage({
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Supporters wall</th>
                 <th className="px-5 py-3">Message</th>
-                <th className="px-5 py-3">Receipt</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((d) => {
                 const status = STATUS_STYLES[d.status];
-                const receipt = receiptByDonation.get(d.id);
                 const onWall = d.showOnWall && !d.hiddenByStaff;
                 return (
                   <tr key={d.id} className="border-t border-black/5 align-top dark:border-white/10">
@@ -167,21 +163,12 @@ export default async function AdminDonationsPage({
                     <td className="max-w-xs px-5 py-3 text-brand-gray dark:text-white/60">
                       {d.message ? <span className="whitespace-pre-wrap">{d.message}</span> : "—"}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3">
-                      {receipt ? (
-                        <a href={receipt.fileUrl} target="_blank" rel="noopener noreferrer" className="text-brand-blue">
-                          {receipt.receiptNumber ?? "PDF"}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
                   </tr>
                 );
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-brand-gray dark:text-white/60">
+                  <td colSpan={6} className="px-5 py-10 text-center text-brand-gray dark:text-white/60">
                     No donations yet. Share the Donate page to get started.
                   </td>
                 </tr>

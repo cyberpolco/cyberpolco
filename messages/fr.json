@@ -244,7 +244,7 @@
     "firstName": "Prénom",
     "lastName": "Nom",
     "email": "E-mail",
-    "emailHint": "Votre remerciement et votre reçu sont envoyés ici.",
+    "emailHint": "Le mot de remerciement de notre cofondateur est envoyé ici.",
     "phone": "Numéro mobile money",
     "phoneHint": "Numéro congolais (+243). Vous validerez le paiement sur ce téléphone.",
     "message": "Message (facultatif)",
@@ -267,18 +267,18 @@
     "step2Title": "Validez sur votre téléphone",
     "step2Body": "Votre opérateur vous envoie une demande : confirmez-la avec votre code PIN mobile money.",
     "step3Title": "Recevez nos remerciements",
-    "step3Body": "Votre e-mail de remerciement et votre reçu PDF arrivent dès la confirmation.",
+    "step3Body": "Un e-mail de remerciement personnel de notre cofondateur arrive dès la confirmation.",
     "operatorsNote": "Vodacom M-Pesa · Airtel Money · Orange Money",
     "wallTitle": "Nos donateurs",
     "wallSubtitle": "Merci à toutes celles et ceux qui ont choisi d'être nommés.",
     "wallEmpty": "Soyez le premier nom sur notre mur des donateurs.",
     "faqTitle": "Questions",
     "faq1q": "Mon paiement est-il sécurisé ?",
-    "faq1a": "Oui. Les paiements sont traités par notre prestataire de paiement pawaPay, et vous les validez sur votre propre téléphone avec votre code PIN. Cyber PolCo ne le voit jamais.",
+    "faq1a": "Oui. Les paiements se font par mobile money, et vous les validez sur votre propre téléphone avec votre code PIN. Cyber PolCo ne voit jamais votre code PIN.",
     "faq2q": "Quels réseaux puis-je utiliser ?",
     "faq2a": "Les numéros mobile money de la RD Congo (+243) : Vodacom M-Pesa, Airtel Money et Orange Money. Les dons sont effectués en dollars américains.",
-    "faq3q": "Vais-je recevoir un reçu ?",
-    "faq3a": "Oui. Un reçu PDF est joint à l'e-mail de remerciement envoyé dès la confirmation de votre don.",
+    "faq3q": "Aurai-je des nouvelles de votre part ?",
+    "faq3a": "Oui. Dès la confirmation de votre don, notre cofondateur Léon M. Atunakou vous envoie un e-mail de remerciement personnel qui rappelle le montant de votre don.",
     "faq4q": "Je suis hors de la RD Congo. Comment donner ?",
     "faq4a": "Les dons en ligne fonctionnent pour l'instant uniquement avec les numéros congolais. Écrivez-nous depuis la page contact et nous trouverons ensemble une autre solution.",
     "faq5q": "Mon nom est-il rendu public ?",
@@ -290,7 +290,7 @@
     "statusPending": "Nous avons envoyé une demande de paiement de {amount} au {phone}. Validez-la sur votre téléphone avec votre code PIN mobile money pour finaliser votre don.",
     "statusPendingHint": "Cette page se met à jour toute seule. Vous pouvez la laisser ouverte.",
     "statusCompletedTitle": "Merci, {name} !",
-    "statusCompletedBody": "Votre don de {amount} a bien été reçu. Votre e-mail de remerciement et votre reçu sont en route vers {email}.",
+    "statusCompletedBody": "Votre don de {amount} a bien été reçu. Un mot de remerciement personnel de notre cofondateur est en route vers {email}.",
     "shareTitle": "Aidez-nous à aller plus loin",
     "shareBody": "Partagez cette page avec vos proches.",
     "shareWhatsApp": "Partager sur WhatsApp",
@@ -316,6 +316,6 @@
       "rejected": "Votre opérateur mobile money a refusé la demande de paiement."
     },
     "trustSecure": "Paiement sécurisé via pawaPay",
-    "trustReceipt": "Reçu envoyé par e-mail"
+    "trustReceipt": "Remerciement personnel de notre cofondateur"
   }
 }
