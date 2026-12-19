@@ -14,6 +14,7 @@ const STATIC_PATHS = [
   "careers",
   "contact",
   "privacy",
+  "refunds",
   "services",
   "terms",
 ];

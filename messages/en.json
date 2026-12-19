@@ -17,6 +17,7 @@
     "followTitle": "Follow us",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
+    "refunds": "Refund Policy",
     "rights": "© Cyber PolCo 2026. All rights reserved."
   },
   "home": {
@@ -112,7 +113,8 @@
     "emailTitle": "Email"
   },
   "legal": {
-    "lastUpdated": "Last updated"
+    "lastUpdated": "Last updated",
+    "contents": "Contents"
   },
   "admin": {
     "login": {
@@ -199,6 +201,7 @@
     "invalidAnswer": "Please check this answer.",
     "privacyNotice": "We use this information to manage your registration and classes.",
     "privacyLink": "Read our privacy policy",
+    "refundLink": "Refund policy",
     "submit": "Pay {fee} and register",
     "submitting": "Sending payment request…",
     "statusTitle": "Your registration",

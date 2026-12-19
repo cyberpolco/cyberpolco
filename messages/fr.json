@@ -17,6 +17,7 @@
     "followTitle": "Suivez-nous",
     "privacy": "Politique de confidentialité",
     "terms": "Conditions d'utilisation",
+    "refunds": "Politique de remboursement",
     "rights": "© Cyber PolCo 2026. Tous droits réservés."
   },
   "home": {
@@ -112,7 +113,8 @@
     "emailTitle": "E-mail"
   },
   "legal": {
-    "lastUpdated": "Dernière mise à jour"
+    "lastUpdated": "Dernière mise à jour",
+    "contents": "Sommaire"
   },
   "admin": {
     "login": {
@@ -199,6 +201,7 @@
     "invalidAnswer": "Veuillez vérifier cette réponse.",
     "privacyNotice": "Nous utilisons ces informations pour gérer votre inscription et vos cours.",
     "privacyLink": "Lire notre politique de confidentialité",
+    "refundLink": "Politique de remboursement",
     "submit": "Payer {fee} et s'inscrire",
     "submitting": "Envoi de la demande de paiement…",
     "statusTitle": "Votre inscription",

@@ -219,6 +219,10 @@ export default function RegistrationForm({
         <Link href="/privacy" target="_blank" className="font-semibold text-brand-blue underline">
           {t("privacyLink")}
         </Link>
+        {" · "}
+        <Link href="/refunds" target="_blank" className="font-semibold text-brand-blue underline">
+          {t("refundLink")}
+        </Link>
       </p>
 
       <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />

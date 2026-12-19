@@ -59,7 +59,7 @@ export default function PayWithMobileMoneyButton({
   const [isPending, startTransition] = useTransition();
   const { push } = useToast();
   const router = useRouter();
-  const { t } = usePortalI18n();
+  const { locale, t } = usePortalI18n();
 
   const showPending = !!pendingDeposit && IN_FLIGHT_STATUSES.has(pendingDeposit.status);
 
@@ -140,6 +140,13 @@ export default function PayWithMobileMoneyButton({
               {t.payment.numberHint}
             </span>
           </label>
+          <p className="mt-3 text-xs text-brand-gray dark:text-white/50">
+            {t.payment.refundNotice}{" "}
+            <a href={`/${locale}/refunds`} target="_blank" rel="noopener" className="font-semibold text-brand-blue underline">
+              {t.payment.refundLink}
+            </a>
+            .
+          </p>
         </ConfirmDialog>
       )}
     </>

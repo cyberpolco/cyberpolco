@@ -133,9 +133,10 @@ export default async function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/50 md:flex-row md:items-center">
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/privacy" className="hover:text-white">{t("privacy")}</Link>
             <Link href="/terms" className="hover:text-white">{t("terms")}</Link>
+            <Link href="/refunds" className="hover:text-white">{t("refunds")}</Link>
             <NextLink href="/admin/dashboard" className="hover:text-white">Dashboard</NextLink>
           </div>
           <p>{t("rights")}</p>
