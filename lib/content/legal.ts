@@ -12,6 +12,8 @@ export type LegalDocumentContent = {
 };
 
 const CONTACT = "info@cyberpolco.com";
+// Refund requests go to a separate mailbox (company decision, 2026-12-19).
+const REFUND_CONTACT = "admin@cyberpolco.com";
 
 export const legalContent = {
   privacy: {
@@ -243,7 +245,7 @@ export const legalContent = {
         },
         {
           heading: "5. Comment demander un remboursement",
-          body: `Écrivez à ${CONTACT} en indiquant votre nom, votre identifiant client ou apprenant, le numéro de téléphone utilisé pour payer, le numéro de reçu (par exemple REC-CPC-ACAD-…) et le motif de votre demande. Nous vous confirmerons par e-mail si le remboursement est accepté ou refusé.`,
+          body: `Écrivez à ${REFUND_CONTACT} en indiquant votre nom, votre identifiant client ou apprenant, le numéro de téléphone utilisé pour payer, le numéro de reçu (par exemple REC-CPC-ACAD-…) et le motif de votre demande. Nous vous confirmerons par e-mail si le remboursement est accepté ou refusé.`,
         },
         {
           heading: "6. Délai et mode de remboursement",
@@ -283,7 +285,7 @@ export const legalContent = {
         },
         {
           heading: "5. How to request a refund",
-          body: `Email ${CONTACT} with your name, your client or learner ID, the phone number you paid with, the receipt number (for example REC-CPC-ACAD-…) and the reason for your request. We will confirm by email whether the refund is approved or declined.`,
+          body: `Email ${REFUND_CONTACT} with your name, your client or learner ID, the phone number you paid with, the receipt number (for example REC-CPC-ACAD-…) and the reason for your request. We will confirm by email whether the refund is approved or declined.`,
         },
         {
           heading: "6. Timing and method",
