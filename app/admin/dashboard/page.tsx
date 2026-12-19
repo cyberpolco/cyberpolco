@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Newspaper, Briefcase, FileText, Eye, Share2, GraduationCap, Users, UserCheck, Award, SatelliteDish,
-  Wallet, CalendarDays, Clock, AlertTriangle, TrendingUp, BookOpen,
+  Wallet, CalendarDays, Clock, AlertTriangle, TrendingUp, BookOpen, Mail,
 } from "lucide-react";
 import { getArticles, topArticlesByViews } from "@/lib/db/articles";
+import { getConfirmedSubscribers } from "@/lib/db/article-subscribers";
 import { getJobs, getEffectiveJobStatus } from "@/lib/db/jobs";
 import { getApplications } from "@/lib/db/applications";
 import { getStarlinkClientById, getStarlinkStats } from "@/lib/db/starlink";
@@ -90,8 +91,9 @@ export default async function DashboardPage() {
   const paymentsScope =
     role === "technician" ? "starlink_subscription" : role === "teacher" ? "academy_fee" : undefined;
 
-  const [articles, jobs, applications, academyStats, starlinkStats, usersStats, paymentsStats] = await Promise.all([
+  const [articles, subscribers, jobs, applications, academyStats, starlinkStats, usersStats, paymentsStats] = await Promise.all([
     canSeeArticles ? getArticles() : undefined,
+    canSeeArticles ? getConfirmedSubscribers() : undefined,
     canSeeHiring ? getJobs() : undefined,
     canSeeHiring ? getApplications() : undefined,
     canSeeAcademy ? getAcademyStats() : undefined,
@@ -142,6 +144,13 @@ export default async function DashboardPage() {
               value={articles.reduce((sum, a) => sum + (a.shareCount ?? 0), 0).toLocaleString("en-US")}
               icon={Share2}
               href="/admin/articles"
+            />
+            <StatTile
+              label="Email subscribers"
+              value={subscribers?.length ?? 0}
+              icon={Mail}
+              hint="Confirmed"
+              href="/admin/articles/subscribers"
             />
           </TileRow>
           <RankedBarList
