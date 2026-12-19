@@ -18,7 +18,7 @@ export default async function ContactPageContentPage({
 
   return (
     <div>
-      <BackLink href="/admin/cms/pages" label="Back to Pages" />
+      <BackLink href="/admin/cms" label="Back to CMS" />
       <PendingContentBanner targetId="contact" pending={pending} />
 
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Contact page</h1>

@@ -5,6 +5,7 @@ import { upload } from "@vercel/blob/client";
 export type UploadKind =
   | "team-photo"
   | "achievement-photo"
+  | "client-logo"
   | "article-thumbnail"
   | "certificate"
   | "lesson-material"
@@ -14,6 +15,7 @@ export type UploadKind =
 const PATH_PREFIXES: Record<UploadKind, string> = {
   "team-photo": "team-photos",
   "achievement-photo": "achievement-photos",
+  "client-logo": "client-logos",
   "article-thumbnail": "article-thumbnails",
   certificate: "certificates",
   "lesson-material": "lesson-materials",

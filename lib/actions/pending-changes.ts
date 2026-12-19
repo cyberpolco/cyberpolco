@@ -16,6 +16,7 @@ import { saveArticle, deleteArticle, type Article } from "@/lib/db/articles";
 import { saveTeamMember, type TeamMember } from "@/lib/db/team";
 import { saveService, type Service } from "@/lib/db/services";
 import { saveAchievement, type Achievement } from "@/lib/db/achievements";
+import { saveClientLogo, type ClientLogo } from "@/lib/db/client-logos";
 import { applyContentBundle, type ContentBundle } from "@/lib/db/content";
 import type { SubscriptionPricingCents } from "@/lib/content/starlink-options";
 
@@ -99,6 +100,11 @@ export async function approvePendingChangeAction(formData: FormData) {
       await saveAchievement(change.proposedData as Achievement);
       revalidatePath("/admin/cms/achievements");
       revalidatePath("/[locale]/achievements", "page");
+      break;
+    case "client_logo":
+      await saveClientLogo(change.proposedData as ClientLogo);
+      revalidatePath("/admin/cms/clients");
+      revalidatePath("/[locale]", "page");
       break;
     case "settings": {
       const current = await getSettings();

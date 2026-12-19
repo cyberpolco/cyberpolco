@@ -10,6 +10,7 @@ import { getServices } from "@/lib/db/services";
 import { SERVICE_ICONS } from "@/lib/content/service-icons";
 import { getSettings } from "@/lib/db/settings";
 import { getLatestArticles } from "@/lib/db/articles";
+import { getVisibleClientLogos } from "@/lib/db/client-logos";
 import { getBlock } from "@/lib/content/blocks";
 
 // Content edits already trigger an immediate revalidatePath; this is a
@@ -37,6 +38,7 @@ export default async function HomePage({
     statsIntro,
     articlesIntro,
     finalCta,
+    clientLogos,
   ] = await Promise.all([
     getTranslations("home"),
     getLatestArticles(3),
@@ -51,6 +53,7 @@ export default async function HomePage({
     getBlock("home.statsIntro", locale),
     getBlock("home.articlesIntro", locale),
     getBlock("home.finalCta", locale),
+    getVisibleClientLogos(),
   ]);
 
   const heroParticles = [
@@ -283,15 +286,17 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Clients */}
-      <section className="bg-brand-dark py-16 text-white">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <h2 className="text-center text-3xl font-bold">{clientsIntro.title}</h2>
-          <div className="mt-10">
-            <ClientLogos />
+      {/* Clients — managed at /admin/cms/clients; hidden when none are visible */}
+      {clientLogos.length > 0 && (
+        <section className="bg-brand-dark py-16 text-white">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <h2 className="text-center text-3xl font-bold">{clientsIntro.title}</h2>
+            <div className="mt-10">
+              <ClientLogos logos={clientLogos} />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Vision / Mission */}
       <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8">

@@ -45,14 +45,26 @@ export function TextArea({
 
 export function ContentSection({
   title,
+  id,
+  aside,
   children,
 }: {
   title: string;
+  // Anchor so other admin pages can deep-link to one section.
+  id?: string;
+  // Rendered at the right of the heading, e.g. a link to the related collection.
+  aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-blue">{title}</h2>
+    <section
+      id={id}
+      className="scroll-mt-24 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-blue">{title}</h2>
+        {aside}
+      </div>
       <div className="mt-4 grid gap-6 sm:grid-cols-2">{children}</div>
     </section>
   );

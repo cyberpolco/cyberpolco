@@ -188,6 +188,19 @@ export const achievements = pgTable("achievements", {
   en: jsonb("en").$type<LocalizedAchievement>().notNull(),
 });
 
+// The logos in the homepage "Our valued clients and partners" strip. Seeded
+// (drizzle/0033) with the five logos that used to be hardcoded in
+// lib/content/clients.ts, so the switch to the CMS changed nothing visually.
+export const clientLogos = pgTable("client_logos", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  logo: text("logo").notNull(),
+  website: text("website"),
+  kind: text("kind", { enum: ["client", "partner"] }).notNull().default("client"),
+  visible: boolean("visible").notNull().default(true),
+  displayOrder: integer("display_order").notNull().default(0),
+});
+
 type StarlinkSite = {
   id: string;
   siteName: string;
@@ -506,6 +519,7 @@ export const pendingChanges = pgTable("pending_changes", {
       "team_member",
       "service",
       "achievement",
+      "client_logo",
       "settings",
       "content_block",
     ],

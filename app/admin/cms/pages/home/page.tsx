@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/rbac";
 import { getBlockBoth } from "@/lib/content/blocks";
 import { getSettings } from "@/lib/db/settings";
@@ -41,7 +42,7 @@ export default async function HomeContentPage({
 
   return (
     <div>
-      <BackLink href="/admin/cms/pages" label="Back to Pages" />
+      <BackLink href="/admin/cms" label="Back to CMS" />
       <PendingContentBanner targetId="home" pending={pending} />
 
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Homepage content</h1>
@@ -149,7 +150,15 @@ export default async function HomeContentPage({
           </LocaleColumn>
         </ContentSection>
 
-        <ContentSection title="Clients section title">
+        <ContentSection
+          id="clients"
+          title="Clients & partners section"
+          aside={
+            <Link href="/admin/cms/clients" className="text-sm font-semibold text-brand-red">
+              Manage logos →
+            </Link>
+          }
+        >
           <LocaleColumn label="Français">
             <TextInput
               name="clientsIntro_title_fr"

@@ -6,6 +6,7 @@ import { getArticleBySlug } from "@/lib/db/articles";
 import { getTeamMemberById } from "@/lib/db/team";
 import { getServiceBySlug } from "@/lib/db/services";
 import { getAchievementById } from "@/lib/db/achievements";
+import { getClientLogoById } from "@/lib/db/client-logos";
 import { getContentBlock, type ContentBundle } from "@/lib/db/content";
 
 // Shared by both the super_admin review queue (app/admin/pending-changes)
@@ -20,6 +21,7 @@ export const TARGET_LABELS: Record<PendingChange["targetTable"], string> = {
   team_member: "Team member",
   service: "Service",
   achievement: "Achievement",
+  client_logo: "Client / partner logo",
   settings: "Site settings",
   content_block: "Page content",
 };
@@ -42,6 +44,8 @@ export async function getLiveRecord(change: PendingChange): Promise<Record<strin
       return getServiceBySlug(change.targetId) as Promise<Record<string, unknown> | undefined>;
     case "achievement":
       return getAchievementById(change.targetId) as Promise<Record<string, unknown> | undefined>;
+    case "client_logo":
+      return getClientLogoById(change.targetId) as Promise<Record<string, unknown> | undefined>;
     case "settings":
       return getSettings();
     case "content_block": {

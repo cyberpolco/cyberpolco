@@ -11,6 +11,7 @@ export type TargetTable =
   | "team_member"
   | "service"
   | "achievement"
+  | "client_logo"
   | "settings"
   | "content_block";
 export type PendingChangeStatus = "pending" | "approved" | "rejected";

@@ -21,7 +21,7 @@ export default async function AboutContentPage({
 
   return (
     <div>
-      <BackLink href="/admin/cms/pages" label="Back to Pages" />
+      <BackLink href="/admin/cms" label="Back to CMS" />
       <PendingContentBanner targetId="about" pending={pending} />
 
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">About page content</h1>

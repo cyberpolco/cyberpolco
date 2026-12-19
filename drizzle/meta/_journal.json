@@ -232,6 +232,20 @@
       "when": 1797509411852,
       "tag": "0032_learner_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797675454381,
+      "tag": "0033_client_logos",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797675629966,
+      "tag": "0034_other_services_creative",
+      "breakpoints": true
     }
   ]
 }
