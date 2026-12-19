@@ -121,11 +121,25 @@ export async function getSuperAdminEmails(): Promise<string[]> {
 }
 
 export type UsersStats = {
+  total: number;
+  staff: number;
+  students: number;
+  clients: number;
+  /** Accounts that signed in within the last 30 days. */
+  activeLast30Days: number;
   byRole: { label: string; value: number }[];
 };
 
-export function computeUsersStats(users: User[]): UsersStats {
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function computeUsersStats(users: User[], now: Date = new Date()): UsersStats {
+  const activeSince = now.getTime() - THIRTY_DAYS_MS;
   return {
+    total: users.length,
+    staff: users.filter((u) => u.role !== "viewer").length,
+    students: users.filter((u) => u.role === "viewer" && u.viewerType === "academy_student").length,
+    clients: users.filter((u) => u.role === "viewer" && u.viewerType === "starlink_client").length,
+    activeLast30Days: users.filter((u) => u.lastLoginAt && new Date(u.lastLoginAt).getTime() >= activeSince).length,
     byRole: ROLES.map((role) => ({
       label: ROLE_LABELS[role],
       value: users.filter((u) => u.role === role).length,

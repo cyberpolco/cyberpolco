@@ -114,16 +114,20 @@ export default function LoginCard({
         </Link>
       </p>
 
-      <div className="mt-6 border-t border-black/5 pt-4 text-center text-sm text-brand-gray">
-        <p>{links.newHere}</p>
-        <div className="mt-2 flex flex-col items-center gap-1.5">
-          {links.register.map((l) => (
-            <Link key={l.href} href={l.href} className="font-semibold text-brand-red">
-              {l.label}
-            </Link>
-          ))}
+      {/* Self-enrollment is for Academy students only: staff and Starlink
+          clients get their accounts from us, so the tabs for them don't offer it. */}
+      {ROLE_KEYS[role] === "student" && (
+        <div className="mt-6 border-t border-black/5 pt-4 text-center text-sm text-brand-gray">
+          <p>{links.newHere}</p>
+          <div className="mt-2 flex flex-col items-center gap-1.5">
+            {links.register.map((l) => (
+              <Link key={l.href} href={l.href} className="font-semibold text-brand-red">
+                {l.label}
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

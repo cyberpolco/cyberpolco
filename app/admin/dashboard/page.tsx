@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { Newspaper, Briefcase, FileText, Eye, GraduationCap, Users, Award, SatelliteDish, Wallet } from "lucide-react";
-import { getArticles, topArticlesByViews, topArticlesByShares } from "@/lib/db/articles";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  Newspaper, Briefcase, FileText, Eye, Share2, GraduationCap, Users, UserCheck, Award, SatelliteDish,
+  Wallet, CalendarDays, Clock, AlertTriangle, TrendingUp, BookOpen,
+} from "lucide-react";
+import { getArticles, topArticlesByViews } from "@/lib/db/articles";
 import { getJobs, getEffectiveJobStatus } from "@/lib/db/jobs";
-import { getInquiriesStats } from "@/lib/db/inquiries";
-import { getApplications, getApplicationsStats } from "@/lib/db/applications";
+import { getApplications } from "@/lib/db/applications";
 import { getStarlinkClientById, getStarlinkStats } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId, getAcademyCourses, getAcademyStats } from "@/lib/db/academy";
 import { getUsersStats } from "@/lib/db/users";
@@ -13,18 +17,46 @@ import type { Role } from "@/lib/auth/roles";
 import RankedBarList from "./_components/RankedBarList";
 import StarlinkViewerDashboard from "./_components/StarlinkViewerDashboard";
 import AcademyViewerDashboard from "./_components/AcademyViewerDashboard";
-import Meter from "./_components/Meter";
-import PaymentStatusTiles from "./_components/PaymentStatusTiles";
+import StatTile from "./_components/StatTile";
 import TrendChart from "./_components/TrendChart";
 
-const ORDINAL_RAMP = [
-  "var(--chart-ordinal-1)",
-  "var(--chart-ordinal-2)",
-  "var(--chart-ordinal-3)",
-  "var(--chart-ordinal-4)",
-  "var(--chart-ordinal-5)",
-  "var(--chart-ordinal-6)",
-];
+function formatDollars(value: number): string {
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// One group per area: a row of headline numbers, and at most one chart or
+// list underneath. Detailed breakdowns live on each section's own page.
+function Section({
+  title,
+  icon: Icon,
+  href,
+  linkLabel,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  href: string;
+  linkLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-brand-dark dark:text-white">
+          <Icon size={20} className="text-brand-blue" /> {title}
+        </h2>
+        <Link href={href} className="text-sm font-medium text-brand-blue">
+          {linkLabel} →
+        </Link>
+      </div>
+      <div className="mt-4 space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function TileRow({ children }: { children: ReactNode }) {
+  return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>;
+}
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -44,277 +76,129 @@ export default async function DashboardPage() {
     return <AcademyViewerDashboard enrollments={enrollments} courses={courses} />;
   }
 
-  const [articles, jobs, applications] = await Promise.all([getArticles(), getJobs(), getApplications()]);
-  const topByViews = topArticlesByViews(articles, 5);
-  const topByShares = topArticlesByShares(articles, 5);
-
-  const openJobs = jobs.filter((j) => getEffectiveJobStatus(j) === "open").length;
-  const totalViews = articles.reduce((sum, a) => sum + (a.viewCount ?? 0), 0);
-
-  const allCards = [
-    {
-      label: "Published articles",
-      value: articles.length,
-      icon: Newspaper,
-      href: "/admin/articles",
-      roles: ["super_admin", "content_editor"] as Role[],
-    },
-    {
-      label: "Open positions",
-      value: openJobs,
-      icon: Briefcase,
-      href: "/admin/jobs",
-      roles: ["super_admin", "hr_recruiter"] as Role[],
-    },
-    {
-      label: "Applications received",
-      value: applications.length,
-      icon: FileText,
-      href: "/admin/applications",
-      roles: ["super_admin", "hr_recruiter"] as Role[],
-    },
-    {
-      label: "Total article views",
-      value: totalViews,
-      icon: Eye,
-      href: "/admin/articles",
-      roles: ["super_admin", "content_editor", "hr_recruiter"] as Role[],
-    },
-  ];
-
-  const cards = allCards.filter((card) => card.roles.includes(role));
-
-  // Hiring-adjacent stats (applications pipeline, inquiries trend) are
-  // visible to whoever can already see those sections elsewhere in the
-  // admin panel — same super_admin/hr_recruiter split as the KPI cards and
-  // route gating (lib/auth/roles.ts).
-  const canSeeHiringStats = role === "super_admin" || role === "hr_recruiter";
-  const [applicationsStats, inquiriesStats] = canSeeHiringStats
-    ? await Promise.all([getApplicationsStats(), getInquiriesStats()])
-    : [undefined, undefined];
-
-  const usersStats = role === "super_admin" ? await getUsersStats() : undefined;
-
-  // Academy/Starlink sections are visible to super_admin plus the role that
-  // manages that specific section (teacher/technician) — not to each other.
-  const academyStats =
-    role === "super_admin" || role === "teacher" ? await getAcademyStats() : undefined;
-  const starlinkStats =
-    role === "super_admin" || role === "technician" ? await getStarlinkStats() : undefined;
-
+  const canSeeArticles = role === "super_admin" || role === "content_editor";
+  // Hiring isn't one of the dashboard's main groups; the HR role still gets
+  // its own headline numbers, since it has nothing else here.
+  const canSeeHiring = role === "hr_recruiter";
+  // Academy/Starlink are visible to super_admin plus the role that manages
+  // that specific section (teacher/technician) — not to each other.
+  const canSeeAcademy = role === "super_admin" || role === "teacher";
+  const canSeeStarlink = role === "super_admin" || role === "technician";
+  const canSeeUsers = role === "super_admin";
   // Same domain-scoping as the Financial Transactions tab (app/admin/financial-transactions/page.tsx):
   // technician sees Starlink money only, teacher sees only the Academy fees
   // for courses they created.
+  const canSeePayments = role === "super_admin" || role === "technician" || role === "teacher";
   const paymentsScope =
     role === "technician" ? "starlink_subscription" : role === "teacher" ? "academy_fee" : undefined;
-  const paymentsStats =
-    role === "super_admin" || role === "technician" || role === "teacher"
-      ? await getPaymentsStats(paymentsScope, role === "teacher" ? session?.userId : undefined)
-      : undefined;
+
+  const [articles, jobs, applications, academyStats, starlinkStats, usersStats, paymentsStats] = await Promise.all([
+    canSeeArticles ? getArticles() : undefined,
+    canSeeHiring ? getJobs() : undefined,
+    canSeeHiring ? getApplications() : undefined,
+    canSeeAcademy ? getAcademyStats() : undefined,
+    canSeeStarlink ? getStarlinkStats() : undefined,
+    canSeeUsers ? getUsersStats() : undefined,
+    canSeePayments ? getPaymentsStats(paymentsScope, role === "teacher" ? session?.userId : undefined) : undefined,
+  ]);
+
+  const statusCount = (label: string) => paymentsStats?.byStatus.find((s) => s.label === label)?.value ?? 0;
+  const thisMonthRevenue = paymentsStats?.perMonth.at(-1)?.value ?? 0;
+  const hasAnything = canSeeArticles || canSeeHiring || canSeeAcademy || canSeeStarlink || canSeeUsers || canSeePayments;
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
-      <p className="mt-1 text-brand-gray dark:text-white/60">Overview of Cyber PolCo&apos;s website activity.</p>
+      <p className="mt-1 text-brand-gray dark:text-white/60">The key numbers across Cyber PolCo, at a glance.</p>
 
-      {cards.length > 0 ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <a
-                key={card.label}
-                href={card.href}
-                className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-              >
-                <Icon className="text-brand-blue" size={22} />
-                <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{card.value}</p>
-                <p className="mt-1 text-sm text-brand-gray dark:text-white/60">{card.label}</p>
-              </a>
-            );
-          })}
-        </div>
-      ) : (
-        // Technician/teacher have no KPI cards of their own (their stats
-        // render in the Starlink/Academy sections below), so only show this
-        // empty-state when there's truly nothing else on the page for them.
-        !academyStats &&
-        !starlinkStats && (
-          <div className="mt-8 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
-            Nothing to show for your role yet.
-          </div>
-        )
-      )}
-
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <RankedBarList
-          title="Most read articles"
-          colorClassName="bg-brand-blue"
-          items={topByViews.map((a) => ({ label: a.en.title, value: a.viewCount ?? 0 }))}
-        />
-        <RankedBarList
-          title="Most shared articles"
-          colorClassName="bg-brand-yellow"
-          items={topByShares.map((a) => ({ label: a.en.title, value: a.shareCount ?? 0 }))}
-        />
-      </div>
-
-      {applicationsStats && (
-        <div className="mt-8">
-          <RankedBarList
-            title="Applications pipeline"
-            colors={ORDINAL_RAMP}
-            items={applicationsStats.byStage}
-          />
-        </div>
-      )}
-
-      {usersStats && (
-        <div className="mt-8">
-          <RankedBarList title="Users by role" colorClassName="bg-brand-blue" items={usersStats.byRole} />
-        </div>
-      )}
-
-      {(applicationsStats || inquiriesStats) && (
-        <div className="mt-8 grid gap-5 lg:grid-cols-2">
-          {applicationsStats && <TrendChart title="Applications per month" data={applicationsStats.perMonth} />}
-          {inquiriesStats && <TrendChart title="Inquiries per month" data={inquiriesStats.perMonth} />}
-        </div>
-      )}
-
-      {academyStats && (
-        <div className="mt-10">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-brand-dark dark:text-white">
-            <GraduationCap size={20} className="text-brand-blue" /> Academy
-          </h2>
-
-          <div className="mt-4 grid gap-5 sm:grid-cols-3">
-            <Link
-              href="/admin/academy/courses"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <GraduationCap className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{academyStats.totalCourses}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Courses</p>
-            </Link>
-            <Link
-              href="/admin/academy/students"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <Users className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{academyStats.totalStudents}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Enrolled students</p>
-            </Link>
-            <Link
-              href="/admin/academy/students"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <Award className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{academyStats.certificatesIssued}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Certificates issued</p>
-            </Link>
-          </div>
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-              <Meter label="Average student progress" percent={academyStats.averageProgress} />
-            </div>
-            <RankedBarList
-              title="Enrollments by course"
-              colorClassName="bg-brand-blue"
-              items={academyStats.enrollmentsByCourse}
-            />
-          </div>
-        </div>
-      )}
-
-      {starlinkStats && (
-        <div className="mt-10">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-brand-dark dark:text-white">
-            <SatelliteDish size={20} className="text-brand-blue" /> Starlink
-          </h2>
-
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <Link
-              href="/admin/starlink"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <Users className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{starlinkStats.totalClients}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Clients</p>
-            </Link>
-            <Link
-              href="/admin/starlink"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <SatelliteDish className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{starlinkStats.totalSites}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Sites</p>
-            </Link>
-          </div>
-
-          <div className="mt-5">
-            <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60">
-              Payment status
-            </p>
-            <PaymentStatusTiles
-              tiles={[
-                { label: "Paid", value: starlinkStats.paymentBreakdown.paid, tone: "good" },
-                { label: "Pending", value: starlinkStats.paymentBreakdown.pending, tone: "warning" },
-                { label: "Overdue", value: starlinkStats.paymentBreakdown.overdue, tone: "critical" },
-              ]}
-            />
-          </div>
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-3">
-            <RankedBarList
-              title="Sites by installation status"
-              colorClassName="bg-brand-blue"
-              items={starlinkStats.installationByStatus}
-            />
-            <RankedBarList
-              title="Sites by deployment status"
-              colorClassName="bg-brand-blue"
-              items={starlinkStats.deploymentByStatus}
-            />
-            <RankedBarList
-              title="Sites by subscription type"
-              colorClassName="bg-brand-blue"
-              items={starlinkStats.subscriptionByType}
-            />
-          </div>
+      {!hasAnything && (
+        <div className="mt-8 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
+          Nothing to show for your role yet.
         </div>
       )}
 
       {paymentsStats && (
-        <div className="mt-10">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-brand-dark dark:text-white">
-            <Wallet size={20} className="text-brand-blue" /> Financial
-          </h2>
+        <Section title="Financial" icon={Wallet} href="/admin/financial-transactions" linkLabel="All transactions">
+          <TileRow>
+            <StatTile label="Total collected" value={paymentsStats.totalCollectedLabel} icon={Wallet} href="/admin/financial-transactions" />
+            <StatTile label="Collected this month" value={formatDollars(thisMonthRevenue)} icon={CalendarDays} href="/admin/financial-transactions" />
+            <StatTile label="Payments in progress" value={statusCount("In progress")} icon={Clock} tone="warning" href="/admin/financial-transactions" />
+            <StatTile label="Failed payments" value={statusCount("Failed")} icon={AlertTriangle} tone="critical" href="/admin/financial-transactions" />
+          </TileRow>
+          <TrendChart title="Revenue per month ($)" data={paymentsStats.perMonth} />
+        </Section>
+      )}
 
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <Link
-              href="/admin/financial-transactions"
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
-            >
-              <Wallet className="text-brand-blue" size={22} />
-              <p className="mt-4 text-3xl font-bold text-brand-dark dark:text-white">{paymentsStats.totalCollectedLabel}</p>
-              <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Total collected</p>
-            </Link>
-            <div className="sm:col-span-1 lg:col-span-2">
-              <PaymentStatusTiles tiles={paymentsStats.byStatus} />
-            </div>
-          </div>
+      {articles && (
+        <Section title="Articles" icon={Newspaper} href="/admin/articles" linkLabel="Manage articles">
+          <TileRow>
+            <StatTile label="Published articles" value={articles.length} icon={Newspaper} href="/admin/articles" />
+            <StatTile
+              label="Total views"
+              value={articles.reduce((sum, a) => sum + (a.viewCount ?? 0), 0).toLocaleString("en-US")}
+              icon={Eye}
+              href="/admin/articles"
+            />
+            <StatTile
+              label="Total shares"
+              value={articles.reduce((sum, a) => sum + (a.shareCount ?? 0), 0).toLocaleString("en-US")}
+              icon={Share2}
+              href="/admin/articles"
+            />
+          </TileRow>
+          <RankedBarList
+            title="Most read articles"
+            colorClassName="bg-brand-blue"
+            items={topArticlesByViews(articles, 5).map((a) => ({ label: a.en.title, value: a.viewCount ?? 0 }))}
+          />
+        </Section>
+      )}
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <RankedBarList title="Revenue by product ($)" colorClassName="bg-brand-blue" items={paymentsStats.byProduct} />
-            <TrendChart title="Revenue per month ($)" data={paymentsStats.perMonth} />
-          </div>
+      {starlinkStats && (
+        <Section title="Starlink" icon={SatelliteDish} href="/admin/starlink" linkLabel="All clients">
+          <TileRow>
+            <StatTile label="Clients" value={starlinkStats.totalClients} icon={Users} href="/admin/starlink" />
+            <StatTile label="Sites" value={starlinkStats.totalSites} icon={SatelliteDish} href="/admin/starlink" />
+            <StatTile label="Payments pending" value={starlinkStats.paymentBreakdown.pending} icon={Clock} tone="warning" href="/admin/starlink" />
+            <StatTile label="Payments overdue" value={starlinkStats.paymentBreakdown.overdue} icon={AlertTriangle} tone="critical" href="/admin/starlink" />
+          </TileRow>
+        </Section>
+      )}
 
-          <Link href="/admin/financial-transactions" className="mt-4 inline-block text-sm font-medium text-brand-blue">
-            View all transactions →
-          </Link>
-        </div>
+      {academyStats && (
+        <Section title="Cyber PolCo Academy" icon={GraduationCap} href="/admin/academy/students" linkLabel="All students">
+          <TileRow>
+            <StatTile label="Courses" value={academyStats.totalCourses} icon={BookOpen} href="/admin/academy/courses" />
+            <StatTile label="Enrolled students" value={academyStats.totalStudents} icon={Users} href="/admin/academy/students" />
+            <StatTile label="Average progress" value={`${Math.round(academyStats.averageProgress)}%`} icon={TrendingUp} href="/admin/academy/students" />
+            <StatTile label="Certificates issued" value={academyStats.certificatesIssued} icon={Award} href="/admin/academy/students" />
+          </TileRow>
+        </Section>
+      )}
+
+      {usersStats && (
+        <Section title="Users" icon={UserCheck} href="/admin/users" linkLabel="Manage users">
+          <TileRow>
+            <StatTile label="Total accounts" value={usersStats.total} icon={Users} hint={`${usersStats.staff} staff`} href="/admin/users" />
+            <StatTile label="Student accounts" value={usersStats.students} icon={GraduationCap} href="/admin/users" />
+            <StatTile label="Starlink client accounts" value={usersStats.clients} icon={SatelliteDish} href="/admin/users" />
+            <StatTile label="Active in last 30 days" value={usersStats.activeLast30Days} icon={UserCheck} tone="good" href="/admin/users" />
+          </TileRow>
+        </Section>
+      )}
+
+      {jobs && applications && (
+        <Section title="Hiring" icon={Briefcase} href="/admin/applications" linkLabel="All applications">
+          <TileRow>
+            <StatTile
+              label="Open positions"
+              value={jobs.filter((j) => getEffectiveJobStatus(j) === "open").length}
+              icon={Briefcase}
+              href="/admin/jobs"
+            />
+            <StatTile label="Applications received" value={applications.length} icon={FileText} href="/admin/applications" />
+          </TileRow>
+        </Section>
       )}
     </div>
   );

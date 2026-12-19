@@ -40,6 +40,21 @@ describe("computeUsersStats", () => {
     ]);
   });
 
+  it("splits staff from students and clients and counts recent sign-ins", () => {
+    const now = new Date("2026-12-19T00:00:00.000Z");
+    const stats = computeUsersStats(
+      [
+        makeUser("super_admin", { lastLoginAt: "2026-12-18T00:00:00.000Z" }),
+        makeUser("teacher", { lastLoginAt: "2026-10-01T00:00:00.000Z" }),
+        makeUser("viewer", { id: "s1", viewerType: "academy_student", lastLoginAt: "2026-12-01T00:00:00.000Z" }),
+        makeUser("viewer", { id: "s2", viewerType: "academy_student" }),
+        makeUser("viewer", { id: "c1", viewerType: "starlink_client" }),
+      ],
+      now
+    );
+    expect(stats).toMatchObject({ total: 5, staff: 2, students: 2, clients: 1, activeLast30Days: 2 });
+  });
+
   it("handles an empty list", () => {
     const stats = computeUsersStats([]);
     expect(stats.byRole.every((r) => r.value === 0)).toBe(true);
