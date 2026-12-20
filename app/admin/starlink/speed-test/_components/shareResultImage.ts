@@ -218,7 +218,7 @@ async function encodeUnderLimit(canvas: HTMLCanvasElement): Promise<Blob> {
   return last;
 }
 
-export async function downloadResultImage(results: ShareResults, labels: ShareLabels) {
+export async function renderResultImage(results: ShareResults, labels: ShareLabels): Promise<Blob> {
   const dark = document.documentElement.classList.contains("dark");
   await Promise.all([
     document.fonts.load(`800 64px "Poppins"`),
@@ -285,11 +285,38 @@ export async function downloadResultImage(results: ShareResults, labels: ShareLa
   ctx.font = `800 64px ${FONT}`;
   ctx.fillText("cyberpolco.com", W / 2, bannerY + 132);
 
-  const blob = await encodeUnderLimit(canvas);
+  return encodeUnderLimit(canvas);
+}
+
+const FILE_NAME = "cpc_speed_test.jpg";
+
+// iPadOS reports itself as a Mac, so also check for touch.
+function isIOS(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+// On iPhone/iPad, opens the share sheet (Save Image, WhatsApp, Messages…);
+// elsewhere, downloads the file. Safari only allows navigator.share() right
+// after a tap, so call this with an already-rendered blob, not after
+// awaiting the render.
+export async function deliverResultImage(blob: Blob): Promise<void> {
+  if (isIOS() && typeof navigator.share === "function") {
+    const file = new File([blob], FILE_NAME, { type: "image/jpeg" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (err) {
+        // Closing the sheet is a choice, not a failure.
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        // Otherwise (e.g. the tap's permission expired) fall back to a download.
+      }
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "cpc_speed_test.jpg";
+  a.download = FILE_NAME;
   document.body.appendChild(a);
   a.click();
   a.remove();

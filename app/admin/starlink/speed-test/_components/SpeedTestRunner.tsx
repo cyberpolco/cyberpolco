@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowDown, ArrowUp, Check, Download, RotateCcw } from "lucide-react";
 import {
   computeMbps,
@@ -13,7 +13,7 @@ import {
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import SpeedGauge, { formatSpeed } from "./SpeedGauge";
 import { useEased } from "./useEased";
-import { downloadResultImage } from "./shareResultImage";
+import { deliverResultImage, renderResultImage } from "./shareResultImage";
 
 type Phase = "idle" | "ping" | "download" | "upload" | "done" | "error";
 
@@ -206,14 +206,27 @@ export default function SpeedTestRunner() {
     );
   }
 
+  // Render the share image as soon as the results are in, so the tap can go
+  // straight to the share sheet: iOS Safari refuses navigator.share() if the
+  // tap is followed by a long await (fonts, logo, JPEG encoding).
+  const shareImage = useRef<Promise<Blob> | null>(null);
+  useEffect(() => {
+    shareImage.current = null;
+    if (phase !== "done" || ping === null || download === null || upload === null) return;
+    const p = renderResultImage(
+      { ping, download, upload },
+      { title: st.shareTitle, ping: st.ping, download: st.downloadLabel, upload: st.uploadLabel, locale }
+    );
+    p.catch(() => undefined);
+    shareImage.current = p;
+  }, [phase, ping, download, upload, st, locale]);
+
   async function shareResults() {
-    if (ping === null || download === null || upload === null) return;
+    const p = shareImage.current;
+    if (!p) return;
     setSharing(true);
     try {
-      await downloadResultImage(
-        { ping, download, upload },
-        { title: st.shareTitle, ping: st.ping, download: st.downloadLabel, upload: st.uploadLabel, locale }
-      );
+      await deliverResultImage(await p);
     } catch {
       // Nothing useful to show; the button simply becomes clickable again.
     } finally {
