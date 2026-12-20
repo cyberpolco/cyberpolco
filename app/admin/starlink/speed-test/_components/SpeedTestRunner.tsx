@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Activity, ArrowDown, ArrowUp, Check, RotateCcw } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, Check, Download, RotateCcw } from "lucide-react";
 import {
   computeMbps,
   createRollingThroughput,
@@ -13,6 +13,7 @@ import {
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import SpeedGauge, { formatSpeed } from "./SpeedGauge";
 import { useEased } from "./useEased";
+import { downloadResultImage } from "./shareResultImage";
 
 type Phase = "idle" | "ping" | "download" | "upload" | "done" | "error";
 
@@ -161,7 +162,8 @@ function makeAggregateProgress(streamCount: number, onCombined: (mbps: number) =
 }
 
 export default function SpeedTestRunner() {
-  const { t } = usePortalI18n();
+  const { t, locale } = usePortalI18n();
+  const [sharing, setSharing] = useState(false);
   const st = t.starlink.speedTest;
   const [phase, setPhase] = useState<Phase>("idle");
   const [ping, setPing] = useState<number | null>(null);
@@ -202,6 +204,21 @@ export default function SpeedTestRunner() {
       totals.reduce((a, b) => a + b, 0),
       elapsedSeconds()
     );
+  }
+
+  async function shareResults() {
+    if (ping === null || download === null || upload === null) return;
+    setSharing(true);
+    try {
+      await downloadResultImage(
+        { ping, download, upload },
+        { title: st.shareTitle, ping: st.ping, download: st.downloadLabel, upload: st.uploadLabel, locale }
+      );
+    } catch {
+      // Nothing useful to show; the button simply becomes clickable again.
+    } finally {
+      setSharing(false);
+    }
   }
 
   async function runTest() {
@@ -323,14 +340,25 @@ export default function SpeedTestRunner() {
             {st.testing}
           </p>
         ) : phase === "done" ? (
-          <button
-            type="button"
-            onClick={runTest}
-            className="st-fade-up flex items-center gap-2 rounded-full border border-black/10 px-6 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
-          >
-            <RotateCcw size={15} />
-            {st.testAgain}
-          </button>
+          <div className="st-fade-up flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={shareResults}
+              disabled={sharing}
+              className="flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-blue to-[#22d3ee] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-blue/25 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-60"
+            >
+              <Download size={15} />
+              {sharing ? st.sharing : st.share}
+            </button>
+            <button
+              type="button"
+              onClick={runTest}
+              className="flex items-center gap-2 rounded-full border border-black/10 px-6 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            >
+              <RotateCcw size={15} />
+              {st.testAgain}
+            </button>
+          </div>
         ) : null}
       </div>
 

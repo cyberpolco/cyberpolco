@@ -303,6 +303,9 @@ const en = {
       pingHint: "Latency",
       testing: "Testing...",
       testAgain: "Test again",
+      share: "Share your results",
+      sharing: "Preparing image...",
+      shareTitle: "Starlink Speed Test",
       start: "Start",
       error: "Something went wrong running the test. Please try again.",
       disclaimer:
@@ -645,6 +648,9 @@ const fr: PortalMessages = {
       pingHint: "Latence",
       testing: "Test en cours...",
       testAgain: "Refaire le test",
+      share: "Partager vos résultats",
+      sharing: "Préparation de l'image...",
+      shareTitle: "Test de débit Starlink",
       start: "Lancer",
       error: "Une erreur s'est produite pendant le test. Veuillez réessayer.",
       disclaimer:
