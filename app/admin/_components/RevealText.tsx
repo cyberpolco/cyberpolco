@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { usePortalI18n } from "./PortalI18n";
 
 export default function RevealText({ value }: { value: string }) {
   const [visible, setVisible] = useState(false);
+  const { t } = usePortalI18n();
 
   return (
     <span className="inline-flex items-center gap-2">
@@ -14,7 +16,7 @@ export default function RevealText({ value }: { value: string }) {
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Hide" : "Show"}
+        aria-label={visible ? t.common.hide : t.common.show}
         className="text-brand-gray dark:text-white/60 hover:text-brand-dark dark:text-white"
       >
         {visible ? <EyeOff size={14} /> : <Eye size={14} />}

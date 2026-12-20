@@ -10,6 +10,7 @@ import {
   MIN_UPLOAD_CHUNK_BYTES,
   TEST_DURATION_MS,
 } from "@/lib/speedtest";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import SpeedGauge from "./SpeedGauge";
 
 type Phase = "idle" | "ping" | "download" | "upload" | "done" | "error";
@@ -161,6 +162,8 @@ function makeAggregateProgress(streamCount: number, onCombined: (mbps: number) =
 }
 
 export default function SpeedTestRunner() {
+  const { t } = usePortalI18n();
+  const st = t.starlink.speedTest;
   const [phase, setPhase] = useState<Phase>("idle");
   const [ping, setPing] = useState<number | null>(null);
   const [pingLive, setPingLive] = useState(0);
@@ -245,7 +248,7 @@ export default function SpeedTestRunner() {
         <SpeedGauge
           value={ping !== null ? ping : pingLive}
           max={pingMax}
-          label="Ping"
+          label={st.ping}
           unit="ms"
           active={phase === "ping"}
           decimals={0}
@@ -254,7 +257,7 @@ export default function SpeedTestRunner() {
         <SpeedGauge
           value={download !== null ? download : downloadLive}
           max={downloadMax}
-          label={`Download (${TEST_RUNS} streams)`}
+          label={st.download(TEST_RUNS)}
           unit="Mbps"
           active={phase === "download"}
         />
@@ -262,7 +265,7 @@ export default function SpeedTestRunner() {
         <SpeedGauge
           value={upload !== null ? upload : uploadLive}
           max={uploadMax}
-          label={`Upload (${TEST_RUNS} streams)`}
+          label={st.upload(TEST_RUNS)}
           unit="Mbps"
           active={phase === "upload"}
         />
@@ -275,16 +278,15 @@ export default function SpeedTestRunner() {
         className="mt-10 flex items-center justify-center gap-2 rounded-full bg-brand-red px-8 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
         <Gauge size={16} />
-        {running ? "Testing..." : phase === "done" || phase === "error" ? "Test again" : "Start test"}
+        {running ? st.testing : phase === "done" || phase === "error" ? st.testAgain : st.start}
       </button>
 
       {phase === "error" && (
-        <p className="mt-3 text-sm text-brand-red">Something went wrong running the test. Please try again.</p>
+        <p className="mt-3 text-sm text-brand-red">{st.error}</p>
       )}
 
       <p className="mt-4 max-w-sm text-xs text-brand-gray dark:text-white/60">
-        This is a rough diagnostic, not a lab-grade measurement — network conditions and server load can affect the
-        result.
+        {st.disclaimer}
       </p>
     </div>
   );

@@ -208,6 +208,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getSession();
   const showChrome = Boolean(session) && !session?.mustChangePassword;
   const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
+  const isStarlinkClient = session?.role === "viewer" && session.viewerType === "starlink_client";
+  // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
+  const showLanguage = isStudent || isStarlinkClient;
   const { locale, t } = await getPortalI18n();
   // Learner menu labels follow their chosen language.
   const LEARNER_LABELS: Record<string, string> = {
@@ -215,6 +218,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/academy/my-courses": t.nav.myCourses,
     "/admin/academy/progress": t.nav.progressReport,
     "/admin/academy/profile": t.nav.myInformation,
+  };
+  const STARLINK_CLIENT_LABELS: Record<string, string> = {
+    "/admin/dashboard": t.starlink.nav.dashboard,
+    "/admin/starlink/my-info": t.starlink.nav.myInfo,
+    "/admin/starlink/speed-test": t.starlink.nav.speedTest,
+    "/admin/starlink/get-help": t.starlink.nav.getHelp,
   };
   const visibleNavItems = session
     ? navItems.filter(
@@ -249,7 +258,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
   const navItemsWithBadges = visibleNavItems.map((item) => {
     const count = BADGE_COUNTS_BY_HREF[item.href];
-    const label = isStudent ? (LEARNER_LABELS[item.href] ?? item.label) : item.label;
+    const label = isStudent
+      ? (LEARNER_LABELS[item.href] ?? item.label)
+      : isStarlinkClient
+        ? (STARLINK_CLIENT_LABELS[item.href] ?? item.label)
+        : item.label;
     return { ...item, label, badge: count > 0 ? count : undefined };
   });
 
@@ -286,7 +299,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   }))}
                   roleBadge={roleBadge}
                   isDark={isDark}
-                  showLanguage={isStudent}
+                  showLanguage={showLanguage}
                 />
                 <aside className="hidden w-60 flex-col border-r border-black/5 bg-white p-5 dark:border-white/10 dark:bg-brand-dark-2 md:flex">
                   <div className="mb-8 font-display text-lg font-bold text-brand-dark dark:text-white">
@@ -312,7 +325,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                       );
                     })}
                   </nav>
-                  {isStudent && <LanguageToggle className="mb-3 px-1" />}
+                  {showLanguage && <LanguageToggle className="mb-3 px-1" />}
                   <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
                   <ThemeToggle initialTheme={isDark ? "dark" : "light"} />
                   <form action={logoutAction}>

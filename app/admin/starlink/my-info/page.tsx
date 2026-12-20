@@ -5,7 +5,6 @@ import { getStarlinkClientById } from "@/lib/db/starlink";
 import { getSettings } from "@/lib/db/settings";
 import { getPawaPayTransactionsForReference } from "@/lib/db/payments";
 import { getReceiptsForReference } from "@/lib/db/receipts";
-import { STARLINK_OPTION_LABELS } from "@/lib/content/starlink-options";
 import { formatUsdCents } from "@/lib/content/money";
 import { isSubscriptionPayable } from "@/lib/starlink/subscription";
 import { initiateStarlinkDepositAction, refreshStarlinkDepositStatusAction } from "@/lib/actions/starlink";
@@ -15,15 +14,19 @@ import PaymentHistoryList from "@/app/admin/_components/PaymentHistoryList";
 import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
 import { kitMonthlyPriceCents, formatLongDate } from "@/lib/starlink/billing";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 export default async function MyInfoPage() {
   const session = await getSession();
   if (session?.role !== "viewer" || session.viewerType !== "starlink_client") redirect("/admin/dashboard");
 
-  const [client, settings] = await Promise.all([
+  const [client, settings, { locale, t }] = await Promise.all([
     session.linkedId ? getStarlinkClientById(session.linkedId) : Promise.resolve(undefined),
     getSettings(),
+    getPortalI18n(),
   ]);
+  const m = t.starlink.myInfo;
+  const opt = t.starlink.options;
 
   const pendingDepositsBySiteId = new Map<string, { pawapayId: string; status: string }>();
   const historyBySiteId = new Map<string, Awaited<ReturnType<typeof getPawaPayTransactionsForReference>>>();
@@ -46,22 +49,22 @@ export default async function MyInfoPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Info</h1>
+      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{m.title}</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">
-        Read-only — contact your administrator to update these details.
+        {m.readOnly}
       </p>
 
       {!client ? (
         <p className="mt-4 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
-          Your account isn&apos;t linked to a Starlink client record yet. Contact your administrator.
+          {t.starlink.notLinked}
         </p>
       ) : (
         <>
           <dl className="mt-6 max-w-lg space-y-2 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 text-sm">
-            <Row label="Client ID" value={client.clientId} />
-            <Row label="Name" value={client.name} />
-            <Row label="Email" value={client.email} />
-            <Row label="Phone" value={client.phone} />
+            <Row label={m.clientId} value={client.clientId} />
+            <Row label={m.name} value={client.name} />
+            <Row label={m.email} value={client.email} />
+            <Row label={m.phone} value={client.phone} />
           </dl>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -85,25 +88,25 @@ export default async function MyInfoPage() {
                     <h2 className="font-semibold">{site.siteName}</h2>
                   </div>
                   <dl className="mt-4 space-y-2 text-sm">
-                    <Row label="Site ID" value={site.kitClientId ?? "—"} />
-                    <Row label="Subscription" value={STARLINK_OPTION_LABELS.subscriptionType[site.subscriptionType]} />
-                    <Row label="Price" value={`${formatUsdCents(monthlyCents)}/mo`} />
+                    <Row label={m.siteId} value={site.kitClientId ?? "—"} />
+                    <Row label={m.subscription} value={opt.subscriptionType[site.subscriptionType]} />
+                    <Row label={m.price} value={m.perMonth(formatUsdCents(monthlyCents))} />
                     {openInvoice && (
                       <Row
-                        label="Amount due"
-                        value={`${formatUsdCents(openInvoice.totalCents)} · ${openInvoice.invoiceNumber} (due ${formatLongDate(openInvoice.dueDate, "en")})`}
+                        label={m.amountDue}
+                        value={`${formatUsdCents(openInvoice.totalCents)} · ${openInvoice.invoiceNumber} (${m.due(formatLongDate(openInvoice.dueDate, locale))})`}
                       />
                     )}
-                    <Row label="Dish type" value={STARLINK_OPTION_LABELS.dishType[site.dishType]} />
+                    <Row label={m.dishType} value={opt.dishType[site.dishType]} />
                     <Row
-                      label="Installation"
-                      value={STARLINK_OPTION_LABELS.installationStatus[site.installationStatus]}
+                      label={m.installation}
+                      value={opt.installationStatus[site.installationStatus]}
                     />
-                    <Row label="Deployment" value={STARLINK_OPTION_LABELS.deploymentStatus[site.deploymentStatus]} />
-                    <Row label="Payment" value={STARLINK_OPTION_LABELS.paymentStatus[site.paymentStatus]} />
+                    <Row label={m.deployment} value={opt.deploymentStatus[site.deploymentStatus]} />
+                    <Row label={m.payment} value={opt.paymentStatus[site.paymentStatus]} />
                     <div className="flex items-center justify-between">
                       <dt className="flex items-center gap-1 text-brand-gray dark:text-white/60">
-                        <Wifi size={14} /> WiFi password
+                        <Wifi size={14} /> {m.wifiPassword}
                       </dt>
                       <dd>
                         <RevealText value={site.wifiPassword} />
@@ -127,7 +130,7 @@ export default async function MyInfoPage() {
                       disabled
                       className="mt-4 w-full cursor-not-allowed rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-brand-dark opacity-50 dark:border-white/15 dark:text-white"
                     >
-                      Not due for renewal yet
+                      {m.notDue}
                     </button>
                   )}
 
@@ -138,14 +141,14 @@ export default async function MyInfoPage() {
             })}
             {client.sites.length === 0 && (
               <p className="rounded-xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60 sm:col-span-2">
-                No sites on file yet.
+                {t.starlink.noSites}
               </p>
             )}
           </div>
 
           {invoices.length > 0 && (
             <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-              <h2 className="font-semibold text-brand-dark dark:text-white">Invoices</h2>
+              <h2 className="font-semibold text-brand-dark dark:text-white">{m.invoices}</h2>
               <ul className="mt-3 divide-y divide-black/5 text-sm dark:divide-white/10">
                 {invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -155,7 +158,7 @@ export default async function MyInfoPage() {
                     <span className="flex-1 truncate px-2 text-brand-gray dark:text-white/60">{inv.lines[0]?.description}</span>
                     <span className="font-medium text-brand-dark dark:text-white">{formatUsdCents(inv.totalCents)}</span>
                     <span className="w-20 text-right text-xs font-semibold text-brand-gray dark:text-white/60">
-                      {inv.proforma ? "Quotation" : inv.status === "paid" ? "Paid" : "Unpaid"}
+                      {inv.proforma ? m.quotation : inv.status === "paid" ? m.paid : m.unpaid}
                     </span>
                   </li>
                 ))}

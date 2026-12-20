@@ -79,7 +79,7 @@ export default function StarlinkClientForm({ client }: { client?: StarlinkClient
           <p className="mt-1 text-xs text-brand-gray dark:text-white/60">Printed under &quot;To&quot; on invoices.</p>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Invoice language</label>
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Language</label>
           <select
             name="locale"
             defaultValue={client?.locale ?? "fr"}
@@ -88,6 +88,9 @@ export default function StarlinkClientForm({ client }: { client?: StarlinkClient
             <option value="fr">Français</option>
             <option value="en">English</option>
           </select>
+          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+            Used for invoices, and the client&apos;s portal until they switch it themselves.
+          </p>
         </div>
       </div>
 

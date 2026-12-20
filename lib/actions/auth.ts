@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/rbac";
+import { PORTAL_LOCALE_COOKIE } from "@/lib/i18n/portal";
 import { getUserById, updateUserPassword } from "@/lib/db/users";
 import {
   createSessionToken,
@@ -61,5 +62,6 @@ export async function changePasswordAction(formData: FormData) {
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete(ADMIN_COOKIE_NAME);
+  cookieStore.delete(PORTAL_LOCALE_COOKIE);
   redirect("/admin/login");
 }

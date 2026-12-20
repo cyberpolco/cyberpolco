@@ -32,6 +32,7 @@ import { applyDepositOutcome } from "@/lib/pawapay/reconcile";
 import { getOpenSubscriptionInvoice } from "@/lib/db/starlink-invoices";
 import { amountDueForKitCents } from "@/lib/invoices/service";
 import { isIsoDate } from "@/lib/starlink/billing";
+import { getPortalI18n } from "@/lib/i18n/portal";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -215,9 +216,10 @@ export async function initiateStarlinkDepositAction(
   const openInvoice = await getOpenSubscriptionInvoice(site.id);
   if (!openInvoice && !isSubscriptionPayable(site, new Date())) redirect("/admin/starlink/my-info");
 
+  const { t } = await getPortalI18n();
   const phoneNumber = field(formData, "phoneNumber").trim();
   if (!PHONE_REGEX.test(phoneNumber)) {
-    return { ok: false, message: "Enter a valid phone number with country code, e.g. +243991234567." };
+    return { ok: false, message: t.payment.errors.invalidPhone };
   }
 
   let prediction;
@@ -225,15 +227,15 @@ export async function initiateStarlinkDepositAction(
     prediction = await predictProvider(phoneNumber);
   } catch (err) {
     console.error("PawaPay predict-provider failed:", err);
-    return { ok: false, message: "Couldn't verify that phone number. Double-check it and try again." };
+    return { ok: false, message: t.payment.errors.verifyFailed };
   }
   if (prediction.country !== "COD") {
-    return { ok: false, message: "Mobile money payment is currently only available for Congolese (+243) numbers." };
+    return { ok: false, message: t.payment.errors.codOnly };
   }
 
   const priceCents = await amountDueForKitCents(site.id, site);
   if (!(priceCents > 0)) {
-    return { ok: false, message: "This kit's price isn't set yet. Please contact Cyber PolCo." };
+    return { ok: false, message: t.starlink.priceNotSet };
   }
   const amount = (priceCents / 100).toFixed(2);
   const depositId = crypto.randomUUID();
@@ -261,14 +263,14 @@ export async function initiateStarlinkDepositAction(
   } catch (err) {
     await markPawaPayTransactionStatus(depositId, "FAILED", {});
     console.error("PawaPay initiate deposit failed:", err);
-    return { ok: false, message: "Couldn't reach the mobile money provider. Please try again in a moment." };
+    return { ok: false, message: t.payment.errors.unreachable };
   }
 
   if (result.status === "REJECTED") {
     await markPawaPayTransactionStatus(depositId, "REJECTED", result.failureReason ?? {});
     return {
       ok: false,
-      message: result.failureReason?.failureMessage || "Your mobile money provider rejected this payment request.",
+      message: result.failureReason?.failureMessage || t.payment.errors.rejected,
     };
   }
 

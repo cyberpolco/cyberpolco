@@ -3,8 +3,10 @@ export default function RankedBarList({
   items,
   colorClassName,
   colors,
+  emptyLabel = "Not enough data yet.",
 }: {
   title: string;
+  emptyLabel?: string;
   items: { label: string; value: number; href?: string }[];
   // Either a single Tailwind class applied to every bar (nominal — the
   // items aren't ordered relative to each other), or one CSS color per
@@ -37,7 +39,7 @@ export default function RankedBarList({
             </div>
           </div>
         ))}
-        {items.length === 0 && <p className="text-sm text-brand-gray dark:text-white/60">Not enough data yet.</p>}
+        {items.length === 0 && <p className="text-sm text-brand-gray dark:text-white/60">{emptyLabel}</p>}
       </div>
     </div>
   );

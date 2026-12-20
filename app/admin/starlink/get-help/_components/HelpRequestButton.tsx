@@ -2,11 +2,13 @@
 
 import { useFormStatus } from "react-dom";
 import { LifeBuoy, Loader2 } from "lucide-react";
+import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 
 // Must render inside the <form> it belongs to — useFormStatus reads the
 // nearest ancestor form's pending state.
 export default function HelpRequestButton() {
   const { pending } = useFormStatus();
+  const { t } = usePortalI18n();
 
   return (
     <div className="relative flex h-40 w-40 items-center justify-center">
@@ -18,7 +20,7 @@ export default function HelpRequestButton() {
       >
         {pending ? <Loader2 size={32} className="animate-spin" /> : <LifeBuoy size={32} />}
         <span className="px-4 text-center text-sm font-semibold leading-tight">
-          {pending ? "Sending... / Envoi..." : "Get Help / Aide"}
+          {pending ? t.starlink.help.sending : t.starlink.help.button}
         </span>
       </button>
     </div>
