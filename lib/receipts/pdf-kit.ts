@@ -1,5 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { RECEIPT_LOGO_PNG_BASE64 } from "./logo";
+import { POPPINS_REGULAR_TTF_BASE64, POPPINS_SEMIBOLD_TTF_BASE64 } from "./fonts";
 
 // Shared letterhead for every PDF the app generates (receipts, proof of
 // registration), so they all carry the same logo, legal block and footer.
@@ -42,8 +44,9 @@ export type BrandedPage = {
   footer: () => void;
 };
 
-// Standard fonts only cover WinAnsi; swap anything else (e.g. a name typed
-// in a non-Latin script) for "?" rather than letting drawText throw.
+// Poppins covers Latin, Latin-1/Extended and Devanagari; swap anything else
+// (e.g. a name typed in another script, an emoji) for "?" rather than
+// letting drawText throw.
 function safe(f: PDFFont, s: string): string {
   return Array.from(s)
     .map((ch) => {
@@ -57,12 +60,29 @@ function safe(f: PDFFont, s: string): string {
     .join("");
 }
 
+// The website's font (Poppins: regular body, semibold for "bold") and logo,
+// embedded once per document however many pages it has. Subset, so a PDF
+// only carries the glyphs it uses (a few KB, not the full ~160 KB fonts).
+const ASSETS = new WeakMap<PDFDocument, Promise<{ font: PDFFont; bold: PDFFont; logo: PDFImage }>>();
+
+function brandAssets(doc: PDFDocument) {
+  let assets = ASSETS.get(doc);
+  if (!assets) {
+    doc.registerFontkit(fontkit);
+    assets = Promise.all([
+      doc.embedFont(Buffer.from(POPPINS_REGULAR_TTF_BASE64, "base64"), { subset: true }),
+      doc.embedFont(Buffer.from(POPPINS_SEMIBOLD_TTF_BASE64, "base64"), { subset: true }),
+      doc.embedPng(Buffer.from(RECEIPT_LOGO_PNG_BASE64, "base64")),
+    ]).then(([font, bold, logo]) => ({ font, bold, logo }));
+    ASSETS.set(doc, assets);
+  }
+  return assets;
+}
+
 // Adds one A4 page to `doc` with fonts, logo and drawing helpers ready.
 export async function addBrandedPage(doc: PDFDocument): Promise<BrandedPage> {
   const page = doc.addPage([595.28, 841.89]);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(RECEIPT_LOGO_PNG_BASE64, "base64"));
+  const { font, bold, logo } = await brandAssets(doc);
 
   const text = (s: string, x: number, y: number, opts: TextOptions = {}) => {
     const f = opts.f ?? font;

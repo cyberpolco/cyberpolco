@@ -76,7 +76,7 @@ export function formatMoneyCents(cents: number, currency: string, locale: "fr" |
     maximumFractionDigits: 2,
   })
     .format(cents / 100)
-    // pdf-lib's standard fonts have no narrow no-break space (fr-FR's
+    // Poppins has no narrow no-break space (fr-FR's
     // thousands separator); a plain space prints the same.
     .replace(/[\u202f\u00a0]/g, " ");
   return `${currency} ${n}`;
