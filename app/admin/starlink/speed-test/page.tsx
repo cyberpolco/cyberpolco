@@ -13,7 +13,7 @@ export default async function SpeedTestPage() {
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.starlink.speedTest.title}</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">{t.starlink.speedTest.subtitle}</p>
 
-      <div className="mt-10">
+      <div className="mt-6 w-full max-w-2xl">
         <SpeedTestRunner />
       </div>
     </div>

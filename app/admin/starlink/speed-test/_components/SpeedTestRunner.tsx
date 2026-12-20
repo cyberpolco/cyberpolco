@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Gauge } from "lucide-react";
+import { useRef, useState } from "react";
+import { Activity, ArrowDown, ArrowUp, Check, RotateCcw } from "lucide-react";
 import {
   computeMbps,
   createRollingThroughput,
@@ -11,7 +11,8 @@ import {
   TEST_DURATION_MS,
 } from "@/lib/speedtest";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
-import SpeedGauge from "./SpeedGauge";
+import SpeedGauge, { formatSpeed } from "./SpeedGauge";
+import { useEased } from "./useEased";
 
 type Phase = "idle" | "ping" | "download" | "upload" | "done" | "error";
 
@@ -24,8 +25,6 @@ type Phase = "idle" | "ping" | "download" | "upload" | "done" | "error";
 // is. Ping still averages 3 sequential round-trips since it measures
 // latency, not throughput.
 const TEST_RUNS = 3;
-const MIN_GAUGE_MAX = 50;
-const MIN_PING_GAUGE_MAX = 200;
 
 // Reports each round-trip as it lands (onSample) so the ping dial can move
 // three times during the phase instead of jumping straight from "—" to the
@@ -167,22 +166,15 @@ export default function SpeedTestRunner() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [ping, setPing] = useState<number | null>(null);
   const [pingLive, setPingLive] = useState(0);
-  const [pingMax, setPingMax] = useState(MIN_PING_GAUGE_MAX);
   const [download, setDownload] = useState<number | null>(null);
   const [downloadLive, setDownloadLive] = useState(0);
-  const [downloadMax, setDownloadMax] = useState(MIN_GAUGE_MAX);
   const [upload, setUpload] = useState<number | null>(null);
   const [uploadLive, setUploadLive] = useState(0);
-  const [uploadMax, setUploadMax] = useState(MIN_GAUGE_MAX);
 
   const running = phase === "ping" || phase === "download" || phase === "upload";
 
   async function measureDownload(): Promise<number> {
-    setDownloadMax(MIN_GAUGE_MAX);
-    const { report, elapsedSeconds } = makeAggregateProgress(TEST_RUNS, (mbps) => {
-      setDownloadLive(mbps);
-      setDownloadMax((m) => Math.max(m, mbps * 1.25));
-    });
+    const { report, elapsedSeconds } = makeAggregateProgress(TEST_RUNS, setDownloadLive);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TEST_DURATION_MS);
     try {
@@ -201,11 +193,7 @@ export default function SpeedTestRunner() {
   }
 
   async function measureUpload(): Promise<number> {
-    setUploadMax(MIN_GAUGE_MAX);
-    const { report, elapsedSeconds } = makeAggregateProgress(TEST_RUNS, (mbps) => {
-      setUploadLive(mbps);
-      setUploadMax((m) => Math.max(m, mbps * 1.25));
-    });
+    const { report, elapsedSeconds } = makeAggregateProgress(TEST_RUNS, setUploadLive);
     const deadline = performance.now() + TEST_DURATION_MS;
     const totals = await Promise.all(
       Array.from({ length: TEST_RUNS }, (_, i) => measureUploadOnce(deadline, (bytes) => report(i, bytes)))
@@ -220,18 +208,12 @@ export default function SpeedTestRunner() {
     setPhase("ping");
     setPing(null);
     setPingLive(0);
-    setPingMax(MIN_PING_GAUGE_MAX);
     setDownload(null);
     setDownloadLive(0);
     setUpload(null);
     setUploadLive(0);
     try {
-      setPing(
-        await measurePing((ms) => {
-          setPingLive(ms);
-          setPingMax((m) => Math.max(m, ms * 1.25));
-        })
-      );
+      setPing(await measurePing(setPingLive));
       setPhase("download");
       setDownload(await measureDownload());
       setPhase("upload");
@@ -242,52 +224,194 @@ export default function SpeedTestRunner() {
     }
   }
 
+  // What the dial shows: the live phase, or the download result once done.
+  const dialSpeed =
+    phase === "download" ? (download ?? downloadLive) : phase === "upload" ? (upload ?? uploadLive) : phase === "done" ? (download ?? 0) : 0;
+  const centerLabel = phase === "upload" ? st.uploadLabel : st.downloadLabel;
+
   return (
-    <div className="flex flex-col items-center text-center">
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
-        <SpeedGauge
-          value={ping !== null ? ping : pingLive}
-          max={pingMax}
+    <div className="flex w-full flex-col items-center text-center">
+      <SpeedGauge mode={phase} speed={dialSpeed}>
+        {phase === "idle" || phase === "error" ? (
+          <button
+            type="button"
+            onClick={runTest}
+            className="st-start group relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-[#22d3ee] text-white shadow-lg shadow-brand-blue/30 outline-offset-4 transition-transform duration-300 hover:scale-105 active:scale-95"
+          >
+            <span className="st-start-ring absolute inset-0 rounded-full border-2 border-brand-blue/50" />
+            <span className="st-start-ring absolute inset-0 rounded-full border-2 border-brand-blue/50 [animation-delay:1.2s]" />
+            <span className="relative px-3 text-base font-bold uppercase leading-tight tracking-wide">
+              {phase === "error" ? st.testAgain : st.start}
+            </span>
+          </button>
+        ) : phase === "ping" ? (
+          <div key="ping" className="st-fade-up relative flex flex-col items-center">
+            <span className="st-ripple absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-blue/40" />
+            <span className="st-ripple absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-blue/40 [animation-delay:0.6s]" />
+            <span className="st-ripple absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-blue/40 [animation-delay:1.2s]" />
+            <Activity size={20} className="relative text-brand-blue" />
+            <EasedText
+              value={pingLive}
+              format={(v) => (v > 0 ? Math.round(v).toString() : "—")}
+              className="relative mt-1 text-5xl font-bold tabular-nums tracking-tight text-brand-dark dark:text-white"
+            />
+            <span className="relative text-xs font-medium uppercase tracking-widest text-brand-gray dark:text-white/60">
+              ms · {st.pingHint}
+            </span>
+          </div>
+        ) : (
+          <div key={phase === "done" ? "done" : phase} className="st-fade-up flex flex-col items-center">
+            {phase === "upload" ? (
+              <ArrowUp size={20} className="text-brand-red" />
+            ) : (
+              <ArrowDown size={20} className="text-brand-blue" />
+            )}
+            <EasedText
+              value={dialSpeed}
+              format={(v) => formatSpeed(v).value}
+              className="mt-1 text-5xl font-bold tabular-nums tracking-tight text-brand-dark dark:text-white sm:text-6xl"
+            />
+            <span className="text-xs font-medium uppercase tracking-widest text-brand-gray dark:text-white/60">
+              {formatSpeed(dialSpeed).unit} · {centerLabel}
+            </span>
+          </div>
+        )}
+      </SpeedGauge>
+
+      <div className="mt-2 grid w-full max-w-xl grid-cols-3 gap-2 sm:gap-3">
+        <ResultCard
+          icon={<Activity size={16} />}
           label={st.ping}
           unit="ms"
-          active={phase === "ping"}
-          decimals={0}
+          state={phase === "ping" ? "active" : ping !== null ? "done" : "waiting"}
+          value={ping ?? pingLive}
+          format={(v) => Math.round(v).toString()}
+          accent="#626fda"
         />
-
-        <SpeedGauge
-          value={download !== null ? download : downloadLive}
-          max={downloadMax}
-          label={st.download(TEST_RUNS)}
+        <ResultCard
+          icon={<ArrowDown size={16} />}
+          label={st.downloadLabel}
           unit="Mbps"
-          active={phase === "download"}
+          state={phase === "download" ? "active" : download !== null ? "done" : "waiting"}
+          value={download ?? downloadLive}
+          format={(v) => formatSpeed(v).value}
+          unitFor={(v) => formatSpeed(v).unit}
+          accent="#22d3ee"
+          durationMs={TEST_DURATION_MS}
         />
-
-        <SpeedGauge
-          value={upload !== null ? upload : uploadLive}
-          max={uploadMax}
-          label={st.upload(TEST_RUNS)}
+        <ResultCard
+          icon={<ArrowUp size={16} />}
+          label={st.uploadLabel}
           unit="Mbps"
-          active={phase === "upload"}
+          state={phase === "upload" ? "active" : upload !== null ? "done" : "waiting"}
+          value={upload ?? uploadLive}
+          format={(v) => formatSpeed(v).value}
+          unitFor={(v) => formatSpeed(v).unit}
+          accent="#e3484f"
+          durationMs={TEST_DURATION_MS}
         />
       </div>
 
-      <button
-        type="button"
-        onClick={runTest}
-        disabled={running}
-        className="mt-10 flex items-center justify-center gap-2 rounded-full bg-brand-red px-8 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
-      >
-        <Gauge size={16} />
-        {running ? st.testing : phase === "done" || phase === "error" ? st.testAgain : st.start}
-      </button>
+      <div className="mt-6 flex min-h-11 items-center justify-center">
+        {running ? (
+          <p className="flex items-center gap-2 text-sm font-medium text-brand-gray dark:text-white/60">
+            <span className="st-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            {st.testing}
+          </p>
+        ) : phase === "done" ? (
+          <button
+            type="button"
+            onClick={runTest}
+            className="st-fade-up flex items-center gap-2 rounded-full border border-black/10 px-6 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+          >
+            <RotateCcw size={15} />
+            {st.testAgain}
+          </button>
+        ) : null}
+      </div>
 
-      {phase === "error" && (
-        <p className="mt-3 text-sm text-brand-red">{st.error}</p>
-      )}
+      {phase === "error" && <p className="mt-1 text-sm text-brand-red">{st.error}</p>}
 
-      <p className="mt-4 max-w-sm text-xs text-brand-gray dark:text-white/60">
-        {st.disclaimer}
+      <p className="mt-4 max-w-sm text-xs text-brand-gray dark:text-white/60">{st.disclaimer}</p>
+    </div>
+  );
+}
+
+// A number that glides to its value instead of flickering through every
+// progress callback. Writes the text node directly each frame.
+function EasedText({ value, format, className }: { value: number; format: (v: number) => string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEased(value, (v) => {
+    if (ref.current) ref.current.textContent = format(v);
+  });
+  return <span ref={ref} className={className} />;
+}
+
+function ResultCard({
+  icon,
+  label,
+  unit,
+  unitFor,
+  state,
+  value,
+  format,
+  accent,
+  durationMs,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  unit: string;
+  unitFor?: (v: number) => string;
+  state: "waiting" | "active" | "done";
+  value: number;
+  format: (v: number) => string;
+  accent: string;
+  // Fixed-length phases fill their bar over this time; others shimmer.
+  durationMs?: number;
+}) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl border bg-white p-3 text-left transition-all duration-500 dark:bg-brand-dark-2 sm:p-4 ${
+        state === "active"
+          ? "-translate-y-0.5 border-transparent shadow-lg"
+          : "border-black/5 dark:border-white/10"
+      }`}
+      style={state === "active" ? { boxShadow: `0 10px 30px -12px ${accent}66, 0 0 0 1.5px ${accent}` } : undefined}
+    >
+      <div className="flex items-center justify-between">
+        <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60 sm:text-xs">
+          <span className="shrink-0" style={{ color: accent }}>{icon}</span>
+          <span className="truncate">{label}</span>
+        </span>
+        {state === "done" && (
+          <span className="help-sent-pop-in flex h-4 w-4 items-center justify-center rounded-full bg-status-good text-white">
+            <Check size={10} strokeWidth={3} />
+          </span>
+        )}
+      </div>
+      <p className="mt-1.5 flex items-baseline gap-1">
+        {state === "waiting" ? (
+          <span className="text-xl font-bold text-brand-dark/25 dark:text-white/20 sm:text-2xl">—</span>
+        ) : (
+          <>
+            <EasedText value={value} format={format} className="text-xl font-bold tabular-nums text-brand-dark dark:text-white sm:text-2xl" />
+            <span className="text-[11px] text-brand-gray dark:text-white/60">{unitFor ? unitFor(value) : unit}</span>
+          </>
+        )}
       </p>
+
+      {state === "active" && (
+        <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-black/5 dark:bg-white/10">
+          <span
+            className={durationMs ? "st-fill block h-full origin-left" : "st-shimmer block h-full w-1/3"}
+            style={{ background: accent, ...(durationMs ? { animationDuration: `${durationMs}ms` } : {}) }}
+          />
+        </span>
+      )}
     </div>
   );
 }

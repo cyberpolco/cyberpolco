@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { SatelliteDish, Timer } from "lucide-react";
+import { ArrowRight, Gauge, LifeBuoy, SatelliteDish, Timer, Wallet } from "lucide-react";
 import { computeStarlinkStats, type StarlinkClient } from "@/lib/db/starlink";
-import { DEPLOYMENT_STATUS_OPTIONS, INSTALLATION_STATUS_OPTIONS } from "@/lib/content/starlink-options";
 import { kitRenewal } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import PaymentStatusTiles from "./PaymentStatusTiles";
-import RankedBarList from "./RankedBarList";
 
 // Stats-only overview — the interactive parts (full site detail, WiFi
 // password, paying, speed test, requesting help) live on their own pages
@@ -27,16 +25,11 @@ export default async function StarlinkViewerDashboard({ client }: { client: Star
 
   const stats = computeStarlinkStats([client]);
   const now = new Date();
-  // computeStarlinkStats lists the statuses in option order, with English
-  // labels; swap in the client's language.
-  const installationItems = stats.installationByStatus.map((item, i) => ({
-    ...item,
-    label: s.options.installationStatus[INSTALLATION_STATUS_OPTIONS[i].value],
-  }));
-  const deploymentItems = stats.deploymentByStatus.map((item, i) => ({
-    ...item,
-    label: s.options.deploymentStatus[DEPLOYMENT_STATUS_OPTIONS[i].value],
-  }));
+  const actions = [
+    { href: "/admin/starlink/my-info", icon: Wallet, title: s.dashboard.payTitle, desc: s.dashboard.payDesc, tint: "bg-brand-red/10 text-brand-red" },
+    { href: "/admin/starlink/speed-test", icon: Gauge, title: s.nav.speedTest, desc: s.dashboard.speedDesc, tint: "bg-brand-blue/10 text-brand-blue" },
+    { href: "/admin/starlink/get-help", icon: LifeBuoy, title: s.nav.getHelp, desc: s.dashboard.helpDesc, tint: "bg-status-good/10 text-status-good" },
+  ];
 
   return (
     <div>
@@ -54,7 +47,9 @@ export default async function StarlinkViewerDashboard({ client }: { client: Star
         </Link>
 
         <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-          <Timer className="text-brand-blue" size={22} />
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60">
+            <Timer className="text-brand-blue" size={18} /> {s.dashboard.renewal}
+          </p>
           <div className="mt-4 space-y-1.5">
             {client.sites.map((site) => {
               const days = kitRenewal(site, now)?.daysLeft ?? null;
@@ -91,19 +86,30 @@ export default async function StarlinkViewerDashboard({ client }: { client: Star
         />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <RankedBarList
-          title={s.dashboard.byInstallation}
-          colorClassName="bg-brand-blue"
-          items={installationItems}
-          emptyLabel={s.dashboard.notEnoughData}
-        />
-        <RankedBarList
-          title={s.dashboard.byDeployment}
-          colorClassName="bg-brand-blue"
-          items={deploymentItems}
-          emptyLabel={s.dashboard.notEnoughData}
-        />
+      <div className="mt-5">
+        <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60">
+          {s.dashboard.quickActions}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {actions.map(({ href, icon: Icon, title, desc, tint }) => (
+            <Link
+              key={href}
+              href={href}
+              className="group flex items-start gap-3 rounded-2xl border border-black/5 bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-brand-dark-2"
+            >
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+                <Icon size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 font-semibold text-brand-dark dark:text-white">
+                  {title}
+                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="mt-0.5 block text-sm text-brand-gray dark:text-white/60">{desc}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
