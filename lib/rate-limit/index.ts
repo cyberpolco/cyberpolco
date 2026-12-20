@@ -1,5 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { warnSecurityDegraded } from "@/lib/security-warnings";
 
 /**
  * Rate limiter keyed by IP + route.
@@ -50,6 +51,11 @@ export async function checkRateLimit(
     const { success, remaining } = await getRedisLimiter(limit, windowMs).limit(key);
     return { success, remaining };
   }
+
+  warnSecurityDegraded(
+    "rate-limit",
+    "UPSTASH_REDIS_REST_URL/TOKEN are not set: rate limits are counted per server instance only and can be exceeded."
+  );
 
   const now = Date.now();
   const bucket = buckets.get(key);

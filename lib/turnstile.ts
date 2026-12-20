@@ -1,3 +1,5 @@
+import { warnSecurityDegraded } from "@/lib/security-warnings";
+
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /**
@@ -10,7 +12,13 @@ const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
  */
 export async function verifyTurnstileToken(token: string, remoteIp?: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true;
+  if (!secret) {
+    warnSecurityDegraded(
+      "turnstile",
+      "TURNSTILE_SECRET_KEY is not set: CAPTCHA checks are skipped and every form submission is accepted."
+    );
+    return true;
+  }
   if (!token) return false;
 
   const body = new URLSearchParams({ secret, response: token });
