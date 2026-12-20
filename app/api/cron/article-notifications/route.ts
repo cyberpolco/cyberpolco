@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/lib/auth/cron";
 import { sendDueArticleNotifications } from "@/lib/articles/notify-subscribers";
 import { deleteStaleSubscribers } from "@/lib/db/article-subscribers";
 
@@ -13,8 +14,7 @@ export const maxDuration = 300;
  * Also drops stale unconfirmed/unsubscribed addresses (privacy policy).
  */
 export async function GET(req: NextRequest) {
-  const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(req.headers)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const result = await sendDueArticleNotifications();

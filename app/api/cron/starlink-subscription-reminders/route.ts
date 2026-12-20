@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/lib/auth/cron";
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { kitRenewal } from "@/lib/starlink/billing";
 import { sendEmail } from "@/lib/email";
@@ -19,8 +20,7 @@ const REMINDER_WINDOW_DAYS = 7;
  * would send a duplicate email that day, but nothing worse.
  */
 export async function GET(req: NextRequest) {
-  const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(req.headers)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

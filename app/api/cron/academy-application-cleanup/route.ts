@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/lib/auth/cron";
 import { deleteAbandonedApplications } from "@/lib/db/academy-applications";
 import { deleteAbandonedDonations } from "@/lib/db/donations";
 
@@ -9,9 +10,7 @@ import { deleteAbandonedDonations } from "@/lib/db/donations";
  * says. Safe to run twice.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  // Refuse when the secret isn't configured, rather than accept "Bearer undefined".
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isAuthorizedCronRequest(req.headers)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
