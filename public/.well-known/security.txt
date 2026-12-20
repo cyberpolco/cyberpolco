@@ -1,0 +1,6 @@
+# Security contact for CyberPolCo (RFC 9116).
+# Please report vulnerabilities privately to the address below.
+Contact: mailto:admin@cyberpolco.com
+Expires: 2027-12-20T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://www.cyberpolco.com/.well-known/security.txt
