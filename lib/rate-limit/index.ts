@@ -67,11 +67,25 @@ export async function checkRateLimit(
   return { success: true, remaining: limit - bucket.count };
 }
 
+/**
+ * The visitor's IP, for rate-limit keys. Only reads headers Vercel's edge
+ * sets itself, overwriting whatever the client sent, so a visitor can't
+ * pick their own IP to dodge a limit.
+ *
+ * Deliberately NOT cf-connecting-ip: the site is served by Vercel directly,
+ * not through Cloudflare, so that header would come straight from the
+ * client and an attacker could send a fresh value on every request. Only
+ * add it back if the site is ever put behind Cloudflare's proxy.
+ */
 export function getClientIp(headers: Headers): string {
   return (
-    headers.get("cf-connecting-ip") ||
-    headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    headers.get("x-real-ip") ||
+    firstIp(headers.get("x-vercel-forwarded-for")) ||
+    headers.get("x-real-ip")?.trim() ||
+    firstIp(headers.get("x-forwarded-for")) ||
     "unknown"
   );
+}
+
+function firstIp(value: string | null): string | undefined {
+  return value?.split(",")[0].trim() || undefined;
 }

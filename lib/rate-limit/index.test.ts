@@ -49,25 +49,36 @@ describe("checkRateLimit (in-memory fallback)", () => {
 });
 
 describe("getClientIp", () => {
-  it("prefers cf-connecting-ip over x-forwarded-for", () => {
+  it("ignores a client-supplied cf-connecting-ip (the site isn't behind Cloudflare)", () => {
     const headers = new Headers({
-      "cf-connecting-ip": "1.1.1.1",
-      "x-forwarded-for": "1.2.3.4, 5.6.7.8",
+      "cf-connecting-ip": "6.6.6.6",
+      "x-vercel-forwarded-for": "1.2.3.4",
     });
-    expect(getClientIp(headers)).toBe("1.1.1.1");
+    expect(getClientIp(headers)).toBe("1.2.3.4");
+    expect(getClientIp(new Headers({ "cf-connecting-ip": "6.6.6.6" }))).toBe("unknown");
   });
 
-  it("prefers the first x-forwarded-for entry", () => {
-    const headers = new Headers({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" });
+  it("prefers Vercel's x-vercel-forwarded-for", () => {
+    const headers = new Headers({
+      "x-vercel-forwarded-for": "1.2.3.4",
+      "x-real-ip": "9.9.9.9",
+      "x-forwarded-for": "5.6.7.8",
+    });
     expect(getClientIp(headers)).toBe("1.2.3.4");
   });
 
   it("falls back to x-real-ip", () => {
-    const headers = new Headers({ "x-real-ip": "9.9.9.9" });
+    const headers = new Headers({ "x-real-ip": "9.9.9.9", "x-forwarded-for": "5.6.7.8" });
     expect(getClientIp(headers)).toBe("9.9.9.9");
+  });
+
+  it("falls back to the first x-forwarded-for entry", () => {
+    const headers = new Headers({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" });
+    expect(getClientIp(headers)).toBe("1.2.3.4");
   });
 
   it("falls back to 'unknown' with no IP headers", () => {
     expect(getClientIp(new Headers())).toBe("unknown");
+    expect(getClientIp(new Headers({ "x-vercel-forwarded-for": " " }))).toBe("unknown");
   });
 });
