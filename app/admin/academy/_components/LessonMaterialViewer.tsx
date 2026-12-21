@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileDown, FileText } from "lucide-react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 
 function isPdf(fileName: string | null): boolean {
@@ -31,7 +31,8 @@ async function downloadFile(url: string, fileName: string) {
 // Renders one page at a time onto a canvas via pdfjs, instead of dumping the
 // whole document into an <iframe>, so learners can page through it like a
 // slide deck. The worker is bundled locally (rather than pulled from a CDN)
-// so it loads from our own origin and needs no CSP changes.
+// so it loads from our own origin and needs no CSP changes. The "legacy"
+// build is the one with polyfills: learners' phones aren't always recent.
 function PdfPager({ url, label }: { url: string; label: string }) {
   const { t } = usePortalI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -42,20 +43,20 @@ function PdfPager({ url, label }: { url: string; label: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    let loadingTask: PDFDocumentLoadingTask | null = null;
 
     (async () => {
-      const pdfjsLib = await import("pdfjs-dist");
+      const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      if (cancelled) return;
       pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-        "pdfjs-dist/build/pdf.worker.min.mjs",
+        "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
         import.meta.url,
       ).toString();
 
       try {
-        const doc = await pdfjsLib.getDocument(url).promise;
-        if (cancelled) {
-          doc.destroy();
-          return;
-        }
+        loadingTask = pdfjsLib.getDocument({ url });
+        const doc = await loadingTask.promise;
+        if (cancelled) return;
         docRef.current = doc;
         setNumPages(doc.numPages);
       } catch {
@@ -65,8 +66,8 @@ function PdfPager({ url, label }: { url: string; label: string }) {
 
     return () => {
       cancelled = true;
-      docRef.current?.destroy();
       docRef.current = null;
+      void loadingTask?.destroy();
     };
   }, [url]);
 
