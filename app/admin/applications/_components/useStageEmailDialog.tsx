@@ -12,7 +12,7 @@ const label = (s: Stage) => STAGES.find((x) => x.value === s)?.label ?? s;
  * Interview/Offer/Hired/Rejected opens the email dialog instead of moving
  * straight away, and a move the pipeline doesn't allow is refused with a
  * toast. `intercept` returns true when it has taken over (or refused) the
- * move. `canReopen` (super admin) allows Hired/Rejected → New.
+ * move. `canReopen` (super admin) allows Interview/Hired/Rejected → New.
  */
 export function useStageEmailDialog(onMoved: (id: string, stage: Stage) => void, canReopen = false) {
   const [target, setTarget] = useState<{ application: Application; stage: EmailStage } | null>(null);

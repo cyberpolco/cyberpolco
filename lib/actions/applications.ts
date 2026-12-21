@@ -31,7 +31,7 @@ export async function moveApplicationStageAction(id: string, stage: Stage) {
     return; // no-op — already on this stage
   }
   if (isReopenTransition(application.stage, stage) && session.role !== "super_admin") {
-    throw new Error("Only a super admin can move a hired or rejected candidate back to New.");
+    throw new Error("Only a super admin can move a candidate back to New.");
   }
   if (!isValidStageTransition(application.stage, stage, { canReopen: session.role === "super_admin" })) {
     throw new Error(

@@ -51,6 +51,12 @@ describe("isValidStageTransition", () => {
     expect(isValidStageTransition("rejected", "hired", { canReopen: true })).toBe(false);
   });
 
+  it("lets only a super admin move interview back to new", () => {
+    expect(isValidStageTransition("interview", "new", { canReopen: true })).toBe(true);
+    expect(isValidStageTransition("interview", "new")).toBe(false);
+    expect(isValidStageTransition("interview", "reviewing", { canReopen: true })).toBe(false);
+  });
+
   it("does not let canReopen unlock other backward moves", () => {
     expect(isValidStageTransition("offer", "new", { canReopen: true })).toBe(false);
     expect(isValidStageTransition("reviewing", "new", { canReopen: true })).toBe(false);

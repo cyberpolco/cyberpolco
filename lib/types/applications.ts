@@ -89,8 +89,8 @@ export type StageDetails = { [S in EmailStage]?: StageDetailsFor[S] & StageEmail
 // Forward-only pipeline: each stage may only advance one step to the next
 // stage, or move to "rejected" from anywhere (a candidate can be passed on
 // at any point, not just after an offer). "hired" and "rejected" are
-// terminal, except that a super admin can reopen either one back to "new"
-// to reconsider the candidate from scratch.
+// terminal. A super admin can also send a candidate in "interview", "hired"
+// or "rejected" back to "new" to consider them again from scratch.
 const ALLOWED_NEXT_STAGES: Record<Stage, Stage[]> = {
   new: ["reviewing", "rejected"],
   reviewing: ["interview", "rejected"],
@@ -100,8 +100,8 @@ const ALLOWED_NEXT_STAGES: Record<Stage, Stage[]> = {
   rejected: [],
 };
 
-// Moves back to "new" out of a closed stage — super admin only.
-const REOPEN_STAGES: Stage[] = ["hired", "rejected"];
+// Stages that can go back to "new" — super admin only.
+const REOPEN_STAGES: Stage[] = ["interview", "hired", "rejected"];
 
 export function isReopenTransition(from: Stage, to: Stage): boolean {
   return to === "new" && REOPEN_STAGES.includes(from);
