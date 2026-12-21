@@ -62,11 +62,11 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    // Next's default Server Action body cap is 1MB, below our own upload
-    // limits (lesson materials up to 20MB, see lib/validation/schemas.ts).
-    // Without this, uploads over 1MB are rejected before the action runs.
+    // Files go from the browser straight to Blob storage (BlobFileField), so
+    // actions only receive text and file links. Next's default is 1MB; this
+    // leaves room for very long articles without accepting huge requests.
     serverActions: {
-      bodySizeLimit: "25mb",
+      bodySizeLimit: "10mb",
     },
   },
   async headers() {
