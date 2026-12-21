@@ -16,6 +16,7 @@ import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
 import { kitMonthlyPriceCents, kitRenewal, formatLongDate } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { fileHref } from "@/lib/files/href";
 
 export default async function MyInfoPage() {
   const session = await getSession();
@@ -226,7 +227,7 @@ export default async function MyInfoPage() {
                     {invoices.map((inv) => (
                       <tr key={inv.id} className="flex flex-wrap items-center gap-x-3 px-6 py-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03] sm:table-row sm:p-0">
                         <td className="sm:px-6 sm:py-3">
-                          <a href={inv.fileUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-semibold text-brand-blue hover:underline">
+                          <a href={fileHref(inv.fileUrl ?? "#")} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-semibold text-brand-blue hover:underline">
                             {inv.invoiceNumber}
                           </a>
                         </td>

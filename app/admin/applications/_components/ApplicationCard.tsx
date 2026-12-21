@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import type { Application, Stage } from "@/lib/types/applications";
 import { formatDate } from "@/lib/utils/date-format";
 import StageSelect from "./StageSelect";
+import { fileHref } from "@/lib/files/href";
 
 export default function ApplicationCard({
   application,
@@ -41,7 +42,7 @@ export default function ApplicationCard({
           <span className="text-xs text-brand-gray dark:text-white/60">Local CV</span>
         ) : (
           <a
-            href={application.cvUrl}
+            href={fileHref(application.cvUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue"

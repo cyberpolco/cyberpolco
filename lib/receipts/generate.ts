@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { put } from "@vercel/blob";
+import { putPrivateFile, readStoredFile } from "@/lib/files/private-store";
 import { getStarlinkClientBySiteId } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
 import { getAcademyApplicationById, type AcademyApplication } from "@/lib/db/academy-applications";
@@ -217,10 +217,8 @@ async function storeReceipt(input: {
   const fileName = `${receiptNumber}.pdf`;
   // Server-side put(), not the client-upload route (app/api/blob-upload) —
   // this runs on the server with no user-uploaded bytes to authorize/relay.
-  const blob = await put(`receipts/${blobKey}.pdf`, Buffer.from(pdfBytes), {
-    access: "public",
+  const fileUrl = await putPrivateFile(`receipts/${blobKey}.pdf`, Buffer.from(pdfBytes), {
     contentType: "application/pdf",
-    addRandomSuffix: false,
   });
 
   await createReceipt({
@@ -229,7 +227,7 @@ async function storeReceipt(input: {
     referenceId,
     pawapayTransactionId: payment.transactionId,
     source: "auto_generated",
-    fileUrl: blob.url,
+    fileUrl,
     fileName,
     amount: payment.amount,
     currency: payment.currency,
@@ -240,12 +238,12 @@ async function storeReceipt(input: {
 
 async function loadStoredReceipt(receipt: Receipt): Promise<IssuedReceipt | undefined> {
   if (receipt.source !== "auto_generated" || !receipt.receiptNumber) return undefined;
-  const res = await fetch(receipt.fileUrl);
-  if (!res.ok) return undefined;
+  const pdfBytes = await readStoredFile(receipt.fileUrl);
+  if (!pdfBytes) return undefined;
   return {
     receiptNumber: receipt.receiptNumber,
     fileName: receipt.fileName ?? `${receipt.receiptNumber}.pdf`,
-    pdfBytes: new Uint8Array(await res.arrayBuffer()),
+    pdfBytes,
   };
 }
 

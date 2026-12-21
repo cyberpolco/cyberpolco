@@ -11,6 +11,7 @@ import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pr
 import { toDatetimeLocalValue } from "@/lib/academy/quiz";
 import QuizEditor from "./QuizEditor";
 import type { AcademyCourse, LearningMode, Lesson, Module } from "@/lib/db/academy";
+import { fileHref } from "@/lib/files/href";
 
 type LessonRow = {
   key: string;
@@ -330,7 +331,7 @@ export default function CourseForm({
                     <div className="mt-2 rounded-lg border border-brand-blue/30 dark:border-brand-blue/40 bg-brand-blue/5 dark:bg-brand-blue/10 p-2.5">
                       {lrow.materialFileName && (
                         <a
-                          href={lrow.materialUrl || undefined}
+                          href={lrow.materialUrl ? fileHref(lrow.materialUrl) : undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="mb-1 inline-flex items-center gap-1 text-xs text-brand-blue hover:underline"

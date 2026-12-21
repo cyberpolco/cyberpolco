@@ -2,6 +2,8 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/rbac";
 import type { Role } from "@/lib/auth/roles";
+import { folderOf } from "@/lib/files/folders";
+import { privateToken } from "@/lib/files/private-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   ALLOWED_IMAGE_TYPES,
@@ -85,9 +87,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
 
   try {
+    // The path decides the store, and is part of what the token below allows.
+    const isPrivate =
+      body.type === "blob.generate-client-token" && folderOf(body.payload.pathname) !== undefined;
     const jsonResponse = await handleUpload({
       body,
       request,
+      token: isPrivate ? privateToken() : undefined,
       onBeforeGenerateToken: async (pathname, clientPayloadRaw) => {
         const clientPayload = clientPayloadRaw ? JSON.parse(clientPayloadRaw) : {};
         const kind = clientPayload?.kind;

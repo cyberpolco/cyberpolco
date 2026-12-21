@@ -36,6 +36,7 @@ const tx = { id: "tx-1", pawapayId: "pp-1", referenceId: "site-1", amount: "90.0
 
 describe("applyStarlinkDepositPayment", () => {
   beforeEach(() => {
+    vi.stubEnv("PRIVATE_BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC123_secret");
     vi.clearAllMocks();
     vi.mocked(inv.insertInvoice).mockImplementation(async (row) => {
       lastInserted = row as Record<string, unknown>;

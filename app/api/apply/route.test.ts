@@ -29,7 +29,7 @@ const validFields: Record<string, string> = {
   website: "",
   turnstileToken: "token",
   locale: "en",
-  cvUrl: "https://abc123.public.blob.vercel-storage.com/cvs/resume.pdf",
+  cvUrl: "https://abc123.private.blob.vercel-storage.com/cvs/resume.pdf",
   cvFileName: "resume.pdf",
 };
 
@@ -44,6 +44,7 @@ function makeRequest(fields: Record<string, string>) {
 describe("POST /api/apply", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("PRIVATE_BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC123_secret");
     vi.mocked(checkRateLimit).mockResolvedValue({ success: true, remaining: 4 });
     vi.mocked(getJobBySlug).mockResolvedValue({ id: "job-1", slug: "soc-analyst" } as Awaited<
       ReturnType<typeof getJobBySlug>
@@ -59,7 +60,7 @@ describe("POST /api/apply", () => {
       phone: "+1 555 0100",
       message: "I'd love to join the team.",
       cvFileName: "resume.pdf",
-      cvUrl: "https://abc123.public.blob.vercel-storage.com/cvs/resume.pdf",
+      cvUrl: "https://abc123.private.blob.vercel-storage.com/cvs/resume.pdf",
       createdAt: "2026-01-01T00:00:00.000Z",
       stage: "new",
       notes: null,
@@ -87,7 +88,7 @@ describe("POST /api/apply", () => {
       phone: "+1 555 0100",
       message: "I'd love to join the team.",
       cvFileName: "resume.pdf",
-      cvUrl: "https://abc123.public.blob.vercel-storage.com/cvs/resume.pdf",
+      cvUrl: "https://abc123.private.blob.vercel-storage.com/cvs/resume.pdf",
       locale: "en",
     });
     expect(renderTemplate).toHaveBeenCalledWith(
@@ -175,7 +176,7 @@ describe("POST /api/apply", () => {
 
   it("returns 400 when the CV URL doesn't point at our Blob store", async () => {
     const res = await POST(
-      makeRequest({ ...validFields, cvUrl: "https://evil.example/cvs/resume.pdf" })
+      makeRequest({ ...validFields, cvUrl: "https://evil999.private.blob.vercel-storage.com/cvs/resume.pdf" })
     );
     const json = await res.json();
 

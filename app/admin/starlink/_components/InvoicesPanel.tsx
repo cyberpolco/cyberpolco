@@ -10,6 +10,7 @@ import {
   voidStarlinkInvoiceAction,
 } from "@/lib/actions/starlink-invoices";
 import InvoiceDialog, { type InvoiceKit } from "./InvoiceDialog";
+import { fileHref } from "@/lib/files/href";
 
 export type InvoiceRow = {
   id: string;
@@ -126,7 +127,7 @@ export default function InvoicesPanel({
               <tr key={inv.id} className="border-t border-black/5 align-top dark:border-white/10">
                 <td className="py-2.5 pr-3">
                   {inv.fileUrl ? (
-                    <a href={inv.fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-brand-blue">
+                    <a href={fileHref(inv.fileUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-brand-blue">
                       <FileText size={13} /> {inv.invoiceNumber}
                     </a>
                   ) : (

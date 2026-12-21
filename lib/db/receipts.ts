@@ -63,6 +63,11 @@ export async function getReceiptsForReference(
   return rows as Receipt[];
 }
 
+export async function getReceiptsByFileUrl(fileUrl: string): Promise<Receipt[]> {
+  const rows = await db.select().from(receiptsTable).where(eq(receiptsTable.fileUrl, fileUrl));
+  return rows as Receipt[];
+}
+
 // Idempotency check for generateReceiptForDeposit — the webhook and the
 // status-poll fallback can both resolve the same deposit to COMPLETED.
 export async function getReceiptByPawapayTransactionId(pawapayTransactionId: string): Promise<Receipt | undefined> {

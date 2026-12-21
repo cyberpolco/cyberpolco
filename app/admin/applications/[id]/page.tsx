@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/utils/date-format";
 import ApplicationDetailPanel from "../_components/ApplicationDetailPanel";
 import StageDetailsSummary from "../_components/StageDetailsSummary";
 import BackLink from "@/app/admin/_components/BackLink";
+import { fileHref } from "@/lib/files/href";
 
 export default async function ApplicationDetailPage({
   params,
@@ -37,7 +38,7 @@ export default async function ApplicationDetailPage({
             <span className="text-brand-gray dark:text-white/60">{application.cvFileName} (local dev storage)</span>
           ) : (
             <a
-              href={application.cvUrl}
+              href={fileHref(application.cvUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-brand-blue"

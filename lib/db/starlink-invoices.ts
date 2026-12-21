@@ -27,6 +27,11 @@ export async function getInvoiceById(id: string): Promise<StarlinkInvoice | unde
   return row;
 }
 
+export async function getInvoiceByFileUrl(fileUrl: string): Promise<StarlinkInvoice | undefined> {
+  const [row] = await db.select().from(table).where(eq(table.fileUrl, fileUrl));
+  return row;
+}
+
 export async function getInvoicesForClient(clientId: string): Promise<StarlinkInvoice[]> {
   return db.select().from(table).where(eq(table.clientId, clientId)).orderBy(desc(table.createdAt));
 }

@@ -5,6 +5,7 @@ import { CircleCheckBig, Circle, FileText, UploadCloud } from "lucide-react";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BlobFileField from "@/app/admin/_components/BlobFileField";
 import { updateEnrollmentProgressAction } from "@/lib/actions/academy";
+import { fileHref } from "@/lib/files/href";
 
 type LessonInfo = { id: string; title: string; materialUrl: string | null; materialFileName: string | null };
 type ModuleInfo = { id: string; title: string; lessons: LessonInfo[] };
@@ -47,7 +48,7 @@ export default function StudentProgressForm({
                   <span className="flex-1">{l.title}</span>
                   {l.materialUrl && (
                     <a
-                      href={l.materialUrl}
+                      href={fileHref(l.materialUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue hover:underline"
@@ -82,7 +83,7 @@ export default function StudentProgressForm({
 
             {certUrl && (
               <a
-                href={certUrl}
+                href={fileHref(certUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-sm text-brand-blue hover:underline"

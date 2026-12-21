@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
+import { deleteStoredFile } from "@/lib/files/private-store";
 import {
   getApplicationById,
   updateApplicationStage,
@@ -56,6 +57,9 @@ export async function deleteApplicationAction(formData: FormData) {
   const session = await requireRole(["super_admin"]);
 
   const id = String(formData.get("id") || "");
+  const application = await getApplicationById(id);
+  // The CV first: if that fails, the application is still there to retry.
+  if (application) await deleteStoredFile(application.cvUrl);
   await deleteApplication(id);
   await logActivity(session, "job_application.deleted", { targetId: id });
   revalidatePath("/admin/applications");

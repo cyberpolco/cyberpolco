@@ -1,6 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
+import { folderOf } from "@/lib/files/folders";
 
 export type UploadKind =
   | "team-photo"
@@ -34,7 +35,7 @@ export async function uploadFileToBlob(
   const pathname = `${PATH_PREFIXES[kind]}/${safeFileName(file.name)}`;
 
   const blob = await upload(pathname, file, {
-    access: "public",
+    access: folderOf(pathname) ? "private" : "public",
     handleUploadUrl: "/api/blob-upload",
     clientPayload: JSON.stringify({ kind }),
   });

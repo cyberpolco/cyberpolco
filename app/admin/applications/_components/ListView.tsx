@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/utils/date-format";
 import StageSelect from "./StageSelect";
 import ApplicationFilters, { useApplicationFilters } from "./ApplicationFilters";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
+import { fileHref } from "@/lib/files/href";
 
 export default function ListView({
   applications,
@@ -101,7 +102,7 @@ export default function ListView({
                         {app.cvFileName} (local dev storage)
                       </span>
                     ) : (
-                      <a href={app.cvUrl} target="_blank" rel="noopener noreferrer" className="text-brand-blue">
+                      <a href={fileHref(app.cvUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-blue">
                         Download
                       </a>
                     )}

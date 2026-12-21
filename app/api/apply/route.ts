@@ -5,6 +5,7 @@ import { getJobBySlug, getEffectiveJobStatus } from "@/lib/db/jobs";
 import { sendEmail } from "@/lib/email";
 import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
+import { privatePathname } from "@/lib/files/private-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 
@@ -13,12 +14,7 @@ import { verifyTurnstileToken } from "@/lib/turnstile";
 // here we only need to check the resulting URL actually points at our own
 // Blob store under the expected prefix, not at something an attacker typed in.
 function isValidCvUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname.endsWith(".public.blob.vercel-storage.com") && parsed.pathname.startsWith("/cvs/");
-  } catch {
-    return false;
-  }
+  return privatePathname(url)?.startsWith("cvs/") ?? false;
 }
 
 export async function POST(req: NextRequest) {

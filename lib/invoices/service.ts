@@ -1,7 +1,7 @@
 // Creating, storing, emailing and settling Starlink invoices. The pure
 // pieces (PDF layout, input checks, period maths) live next door; this file
 // is where they meet the database, Blob storage and email.
-import { put } from "@vercel/blob";
+import { putPrivateFile } from "@/lib/files/private-store";
 import { getStarlinkClientById, saveStarlinkClient, getStarlinkClientBySiteId, type StarlinkClient } from "@/lib/db/starlink";
 import {
   claimInvoicePaid,
@@ -44,16 +44,14 @@ export function invoicePdf(invoice: PdfFields, client: Pick<StarlinkClient, "nam
   });
 }
 
-// Stored under the invoice's random id, not its number, so the public Blob
-// URL of one client's invoice can't be guessed from another's.
+// Stored under the invoice's random id, not its number, so one
+// client's file address can't be guessed from another's.
 async function storePdf(invoice: StarlinkInvoice, bytes: Uint8Array): Promise<StarlinkInvoice> {
-  const blob = await put(`invoices/${invoice.id}.pdf`, Buffer.from(bytes), {
-    access: "public",
+  const fileUrl = await putPrivateFile(`invoices/${invoice.id}.pdf`, Buffer.from(bytes), {
     contentType: "application/pdf",
-    addRandomSuffix: false,
     allowOverwrite: true,
   });
-  return updateInvoice(invoice.id, { fileUrl: blob.url, fileName: `${invoice.invoiceNumber}.pdf` });
+  return updateInvoice(invoice.id, { fileUrl, fileName: `${invoice.invoiceNumber}.pdf` });
 }
 
 /** One line summarising what the invoice is for, for the email. */

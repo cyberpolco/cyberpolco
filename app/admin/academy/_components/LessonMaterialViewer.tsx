@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, FileDown, FileText, Maximize2, X } from "lucide-react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
+import { fileHref } from "@/lib/files/href";
 
 const PILL_CLASS =
   "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:px-4";
@@ -22,11 +23,11 @@ function isPptx(fileName: string | null): boolean {
 }
 
 // Fetches the file client-side and downloads it via an object URL instead
-// of a plain <a download> link, since cross-origin download attributes
-// (this file lives on Blob storage, a different origin) aren't reliably
-// honored by browsers — this guarantees a download with no navigation.
+// of a plain <a download> link, so it keeps its own name and a refused or
+// missing file can't navigate the learner away from the lesson.
 async function downloadFile(url: string, fileName: string) {
   const res = await fetch(url);
+  if (!res.ok) throw new Error(`Download failed (${res.status}).`);
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -247,10 +248,41 @@ function PdfPager({ url, label }: { url: string; label: string }) {
 }
 
 // No client-side PPTX renderer exists, so slides are paged through via
-// Office Online's embed viewer instead — it fetches the (public) Blob URL
-// itself and has its own built-in slide navigation.
+// Office Online's embed viewer instead — it fetches the file itself and has
+// its own built-in slide navigation. It can't log in, so for a private file
+// it's given a link that stops working after a few minutes.
 function PptxViewer({ url, label }: { url: string; label: string }) {
-  const embedSrc = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+  const { t } = usePortalI18n();
+  const isPrivate = url.startsWith("/");
+  const [openUrl, setOpenUrl] = useState(isPrivate ? null : url);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!isPrivate) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${url}?link=1`);
+        if (!res.ok) throw new Error();
+        const link: { url: string } = await res.json();
+        if (!cancelled) setOpenUrl(link.url);
+      } catch {
+        if (!cancelled) setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [url, isPrivate]);
+
+  if (failed) {
+    return <p className="mt-1 text-xs text-brand-gray dark:text-white/60">{t.material.pdfFailed}</p>;
+  }
+  if (!openUrl) {
+    return <div className="mt-3 h-96 w-full animate-pulse rounded-2xl bg-black/5 dark:bg-white/5 lg:h-[70vh]" />;
+  }
+
+  const embedSrc = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(openUrl)}`;
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-black/10 dark:border-white/15">
       <iframe src={embedSrc} title={label} allowFullScreen className="h-96 w-full lg:h-[70vh]" />
@@ -272,11 +304,12 @@ export default function LessonMaterialViewer({
   const pptx = isPptx(materialFileName);
   const previewable = pdf || pptx;
   const label = materialFileName ?? t.material.fallbackLabel;
+  const href = fileHref(materialUrl);
 
   async function handleDownload() {
     setDownloading(true);
     try {
-      await downloadFile(materialUrl, label);
+      await downloadFile(href, label);
     } finally {
       setDownloading(false);
     }
@@ -304,8 +337,8 @@ export default function LessonMaterialViewer({
         </button>
       </div>
 
-      {open && pdf && <PdfPager key={materialUrl} url={materialUrl} label={label} />}
-      {open && pptx && <PptxViewer url={materialUrl} label={label} />}
+      {open && pdf && <PdfPager key={href} url={href} label={label} />}
+      {open && pptx && <PptxViewer key={href} url={href} label={label} />}
       {!previewable && (
         <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
           Preview isn&apos;t available for this file type — download to view.

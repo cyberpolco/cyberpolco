@@ -79,8 +79,11 @@ Persistence is real: `lib/db/*.ts` (articles, jobs, inquiries, applications,
 settings) uses Neon Postgres via Drizzle ORM — see "Database" below. CV
 uploads always go through Vercel Blob (`lib/blob-client-upload.ts`,
 `app/api/blob-upload/route.ts`) — there's no local-disk fallback, so
-`BLOB_READ_WRITE_TOKEN` must be set for career applications to work,
-including in local dev.
+`PRIVATE_BLOB_READ_WRITE_TOKEN` must be set for career applications to work,
+including in local dev. CVs, receipts, invoices, certificates and lesson
+materials live in that private store and only open through `/api/files`,
+which checks who is asking (`lib/files/access.ts`); website images are in the
+public one (`BLOB_READ_WRITE_TOKEN`).
 
 Everything else in the spec (security headers, CSP, rate limiting, Zod
 validation, file-type/size checks on CV uploads, FR/EN routing, the Africa
