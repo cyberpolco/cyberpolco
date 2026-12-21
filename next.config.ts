@@ -31,7 +31,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
-  "connect-src 'self' https://api.resend.com https://cdn.jsdelivr.net https://vercel.com https://*.public.blob.vercel-storage.com https://challenges.cloudflare.com",
+  "connect-src 'self' https://cdn.jsdelivr.net https://vercel.com https://*.public.blob.vercel-storage.com https://challenges.cloudflare.com",
   // Blob storage is also in frame-src so lesson-material PDFs can render
   // inline (see LessonMaterialViewer) instead of opening in a new tab.
   // Office Online is there too, since it's how PPTX slides get a paged
