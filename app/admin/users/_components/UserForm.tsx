@@ -6,7 +6,7 @@ import SubmitButton from "@/app/admin/_components/SubmitButton";
 import ViewerLinkFields from "@/app/admin/users/_components/ViewerLinkFields";
 import { createUserAction, updateUserAction } from "@/lib/actions/users";
 import { splitPhone } from "@/lib/validation/phone";
-import type { User } from "@/lib/db/users";
+import type { PublicUser } from "@/lib/db/users";
 import type { StarlinkClient } from "@/lib/db/starlink";
 import type { AcademyEnrollment } from "@/lib/db/academy";
 
@@ -24,7 +24,7 @@ export default function UserForm({
   starlinkClients,
   academyEnrollments,
 }: {
-  user?: User;
+  user?: PublicUser;
   error?: string;
   starlinkClients: StarlinkClient[];
   academyEnrollments: AcademyEnrollment[];

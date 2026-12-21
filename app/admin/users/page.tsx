@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
-import { getUsers } from "@/lib/db/users";
+import { getUsers, toPublicUser } from "@/lib/db/users";
 import ErrorToast from "@/app/admin/_components/ErrorToast";
 import UsersTable from "@/app/admin/users/_components/UsersTable";
 
@@ -17,7 +17,7 @@ export default async function AdminUsersPage({
 }) {
   const session = await requireRole(["super_admin"]);
   const { error } = await searchParams;
-  const users = await getUsers();
+  const users = (await getUsers()).map(toPublicUser);
 
   return (
     <div>

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/rbac";
-import { getUserById, getUsers } from "@/lib/db/users";
+import { getUserById, getUsers, toPublicUser } from "@/lib/db/users";
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { getAcademyEnrollments } from "@/lib/db/academy";
 import UserForm from "../../_components/UserForm";
@@ -35,7 +35,7 @@ export default async function EditUserPage({
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Edit user</h1>
       <div className="mt-6 max-w-lg">
         <UserForm
-          user={user}
+          user={toPublicUser(user)}
           error={error}
           starlinkClients={starlinkClients.filter((c) => !linkedIds.has(c.id))}
           academyEnrollments={academyEnrollments.filter((e) => !linkedIds.has(e.id))}

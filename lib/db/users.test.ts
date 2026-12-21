@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeUsersStats, type User } from "./users";
+import { computeUsersStats, toPublicUser, type User } from "./users";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 
 function makeUser(role: Role, overrides: Partial<User> = {}): User {
@@ -59,5 +59,16 @@ describe("computeUsersStats", () => {
   it("handles an empty list", () => {
     const stats = computeUsersStats([]);
     expect(stats.byRole.every((r) => r.value === 0)).toBe(true);
+  });
+});
+
+describe("toPublicUser", () => {
+  it("removes the password hash and session version, and nothing else", () => {
+    const user = makeUser("teacher", { name: "Ada", passwordHash: "secret-hash" });
+    const { passwordHash, sessionVersion, ...rest } = user;
+    expect(toPublicUser(user)).toStrictEqual(rest);
+    expect(JSON.stringify(toPublicUser(user))).not.toContain(passwordHash);
+    // The original stays usable on the server.
+    expect(user).toMatchObject({ passwordHash, sessionVersion });
   });
 });

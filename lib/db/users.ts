@@ -23,6 +23,22 @@ export type User = {
   sessionVersion: number;
 };
 
+/**
+ * A user as Client Components may receive it: whatever they are given is sent
+ * to the browser, shown or not. `never` makes passing a whole User an error.
+ */
+export type PublicUser = Omit<User, "passwordHash" | "sessionVersion"> & {
+  passwordHash?: never;
+  sessionVersion?: never;
+};
+
+export function toPublicUser(user: User): PublicUser {
+  const copy: Partial<User> = { ...user };
+  delete copy.passwordHash;
+  delete copy.sessionVersion;
+  return copy as PublicUser;
+}
+
 /** What a session is checked against, and refreshed from, on every request. */
 export type SessionAccount = Pick<
   User,

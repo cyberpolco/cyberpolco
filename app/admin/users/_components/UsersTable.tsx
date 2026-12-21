@@ -7,7 +7,7 @@ import DeleteButton from "@/app/admin/_components/DeleteButton";
 import LogoutEverywhereButton from "./LogoutEverywhereButton";
 import { deleteUserAction } from "@/lib/actions/users";
 import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
-import type { User } from "@/lib/db/users";
+import type { PublicUser } from "@/lib/db/users";
 import { formatDateTime } from "@/lib/utils/date-format";
 
 const MAIN_EMAIL_PROVIDERS = [
@@ -45,7 +45,7 @@ function matchesLastLogin(lastLoginAt: string | null, filter: LastLoginFilter): 
   }
 }
 
-export default function UsersTable({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+export default function UsersTable({ users, currentUserId }: { users: PublicUser[]; currentUserId: string }) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
