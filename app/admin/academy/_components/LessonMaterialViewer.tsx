@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, FileDown, FileText } from "lucide-react";
-import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, FileDown, FileText, Maximize2, X } from "lucide-react";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
+
+const PILL_CLASS =
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:px-4";
+const PILL_OUTLINE_CLASS = `${PILL_CLASS} border border-black/10 text-brand-dark hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10`;
+
+// Widest a page is drawn: beyond this, lines of text get hard to follow.
+const MAX_PAGE_WIDTH = 1100;
 
 function isPdf(fileName: string | null): boolean {
   return (fileName ?? "").toLowerCase().endsWith(".pdf");
@@ -36,10 +44,14 @@ async function downloadFile(url: string, fileName: string) {
 function PdfPager({ url, label }: { url: string; label: string }) {
   const { t } = usePortalI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  // Bumped after the window changes size, to redraw the page to fit.
+  const [resizes, setResizes] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,19 +84,70 @@ function PdfPager({ url, label }: { url: string; label: string }) {
   }, [url]);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setResizes((n) => n + 1), 200);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // Full screen: Escape closes, arrow keys turn pages, the page behind stays put.
+  useEffect(() => {
+    if (!expanded || !numPages) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+      if (e.key === "ArrowLeft") setPage((p) => Math.max(1, p - 1));
+      if (e.key === "ArrowRight") setPage((p) => Math.min(numPages, p + 1));
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded, numPages]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [page]);
+
+  useEffect(() => {
     const doc = docRef.current;
     const canvas = canvasRef.current;
-    if (!doc || !canvas || !numPages) return;
+    const box = scrollRef.current;
+    if (!doc || !canvas || !box || !numPages) return;
 
     let cancelled = false;
+    let renderTask: RenderTask | null = null;
     (async () => {
       const pdfPage = await doc.getPage(page);
       if (cancelled) return;
-      const viewport = pdfPage.getViewport({ scale: 1.5 });
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
+
+      const base = pdfPage.getViewport({ scale: 1 });
+      const style = getComputedStyle(box);
+      const roomX = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const roomY = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      let width = Math.min(roomX, MAX_PAGE_WIDTH);
+      // A slide in full screen should be visible whole; a document page is
+      // fitted to the width and scrolled instead, or its text would be tiny.
+      if (expanded && base.width > base.height) width = Math.min(roomX, roomY * (base.width / base.height));
+
+      // Drawn at the screen's real pixel density so text is sharp, capped so
+      // a high-density phone doesn't run out of canvas memory.
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const viewport = pdfPage.getViewport({ scale: (width / base.width) * density });
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${Math.floor(width)}px`;
       try {
-        await pdfPage.render({ canvas, viewport }).promise;
+        renderTask = pdfPage.render({ canvas, viewport });
+        await renderTask.promise;
       } catch {
         // Render tasks throw when cancelled mid-flight (e.g. rapid page
         // flips) — nothing to surface to the user in that case.
@@ -93,8 +156,9 @@ function PdfPager({ url, label }: { url: string; label: string }) {
 
     return () => {
       cancelled = true;
+      renderTask?.cancel();
     };
-  }, [page, numPages]);
+  }, [page, numPages, expanded, resizes]);
 
   if (failed) {
     return (
@@ -104,38 +168,82 @@ function PdfPager({ url, label }: { url: string; label: string }) {
     );
   }
 
-  return (
-    <div className="mt-2 overflow-hidden rounded-lg border border-black/10 dark:border-white/15">
-      <div className="max-h-[32rem] overflow-auto bg-black/5 p-2 dark:bg-white/5">
-        <canvas ref={canvasRef} aria-label={label} className="mx-auto block max-w-full" />
+  const viewer = (
+    <div
+      {...(expanded ? { role: "dialog", "aria-modal": true, "aria-label": label } : {})}
+      className={
+        expanded
+          ? "fixed inset-0 z-[100] flex flex-col bg-white dark:bg-brand-dark"
+          : "mt-3 overflow-hidden rounded-2xl border border-black/10 dark:border-white/15"
+      }
+    >
+      <div
+        ref={scrollRef}
+        className={`overflow-auto bg-black/5 p-2 [scrollbar-gutter:stable] dark:bg-white/5 sm:p-4 ${
+          expanded ? "min-h-0 flex-1" : "max-h-[70vh] min-h-48 lg:max-h-[80vh]"
+        }`}
+      >
+        <canvas ref={canvasRef} aria-label={label} className="mx-auto block max-w-full rounded-lg shadow-sm" />
       </div>
-      {numPages !== null && numPages > 1 && (
-        <div className="flex items-center justify-center gap-3 border-t border-black/10 bg-white p-2 text-xs text-brand-gray dark:border-white/15 dark:bg-transparent dark:text-white/60">
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="disabled:opacity-40"
-            aria-label={t.material.previousPage}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <span>
-            {t.material.pageOf(page, numPages)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.min(numPages, p + 1))}
-            disabled={page >= numPages}
-            className="disabled:opacity-40"
-            aria-label={t.material.nextPage}
-          >
-            <ChevronRight size={16} />
-          </button>
+
+      {numPages !== null && (
+        <div className="border-t border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
+          {numPages > 1 && (
+            <div className="h-1 bg-black/5 dark:bg-white/10" aria-hidden="true">
+              <div
+                className="h-full rounded-r-full bg-brand-blue transition-[width] duration-300"
+                style={{ width: `${(page / numPages) * 100}%` }}
+              />
+            </div>
+          )}
+          <div className="flex items-center gap-2 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
+            {numPages > 1 && (
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className={PILL_OUTLINE_CLASS}
+                aria-label={t.material.previousPage}
+              >
+                <ChevronLeft size={18} />
+                <span className="hidden sm:inline">{t.material.previousPage}</span>
+              </button>
+            )}
+            <span
+              aria-live="polite"
+              className="flex-1 text-center text-sm font-medium tabular-nums text-brand-gray dark:text-white/60"
+            >
+              {t.material.pageOf(page, numPages)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              className={PILL_OUTLINE_CLASS}
+              aria-label={expanded ? t.material.exitFullScreen : t.material.fullScreen}
+              title={expanded ? t.material.exitFullScreen : t.material.fullScreen}
+            >
+              {expanded ? <X size={18} /> : <Maximize2 size={16} />}
+            </button>
+            {numPages > 1 && (
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(numPages, p + 1))}
+                disabled={page >= numPages}
+                className={`${PILL_CLASS} bg-brand-blue text-white hover:bg-brand-blue/90`}
+                aria-label={t.material.nextPage}
+              >
+                <span className="hidden sm:inline">{t.material.nextPage}</span>
+                <ChevronRight size={18} />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
+
+  // Portalled to <body> so no ancestor's overflow or transform can clip it.
+  return expanded ? createPortal(viewer, document.body) : viewer;
 }
 
 // No client-side PPTX renderer exists, so slides are paged through via
@@ -144,8 +252,8 @@ function PdfPager({ url, label }: { url: string; label: string }) {
 function PptxViewer({ url, label }: { url: string; label: string }) {
   const embedSrc = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
   return (
-    <div className="mt-2 overflow-hidden rounded-lg border border-black/10 dark:border-white/15">
-      <iframe src={embedSrc} title={label} className="h-96 w-full" />
+    <div className="mt-3 overflow-hidden rounded-2xl border border-black/10 dark:border-white/15">
+      <iframe src={embedSrc} title={label} allowFullScreen className="h-96 w-full lg:h-[70vh]" />
     </div>
   );
 }

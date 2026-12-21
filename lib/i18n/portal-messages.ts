@@ -223,6 +223,8 @@ const en = {
     pageOf: (p: number, n: number) => `Page ${p} of ${n}`,
     previousPage: "Previous page",
     nextPage: "Next page",
+    fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen",
     pdfFailed: "Couldn't load this PDF for preview — download to view.",
   },
   referral: {
@@ -567,6 +569,8 @@ const fr: PortalMessages = {
     pageOf: (p: number, n: number) => `Page ${p} sur ${n}`,
     previousPage: "Page précédente",
     nextPage: "Page suivante",
+    fullScreen: "Plein écran",
+    exitFullScreen: "Quitter le plein écran",
     pdfFailed: "Impossible d'afficher l'aperçu de ce PDF. Téléchargez-le pour le consulter.",
   },
   referral: {

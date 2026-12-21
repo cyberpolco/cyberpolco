@@ -53,7 +53,11 @@ export default async function LessonDetailPage({
   const prev = flatIndex > 0 ? flat[flatIndex - 1] : null;
 
   return (
-    <div key={lesson.id} className="fb-lesson-slide-in mx-auto max-w-3xl pb-24 md:pb-0">
+    // Wider on desktop when there's a document to read.
+    <div
+      key={lesson.id}
+      className={`fb-lesson-slide-in mx-auto max-w-3xl pb-24 md:pb-0 ${lesson.materialUrl ? "lg:max-w-6xl" : ""}`}
+    >
       {/* Compact top bar: close back to the module, and where you are. */}
       <div className="flex items-center gap-3">
         <Link
@@ -92,7 +96,7 @@ export default async function LessonDetailPage({
         </p>
       )}
       {lesson.description && (
-        <p className="mt-3 whitespace-pre-line leading-relaxed text-brand-gray dark:text-white/70">{lesson.description}</p>
+        <p className="mt-3 max-w-3xl whitespace-pre-line leading-relaxed text-brand-gray dark:text-white/70">{lesson.description}</p>
       )}
 
       {lesson.materialUrl && (
