@@ -152,6 +152,7 @@
       "signIn": "Se connecter",
       "signingIn": "Connexion en cours...",
       "errorConfig": "Le serveur n'est pas encore configuré. Définissez ADMIN_SESSION_SECRET (voir README.md).",
+      "errorLocked": "Trop de tentatives échouées sur ce compte. Réinitialisez votre mot de passe avec « Mot de passe oublié ? » ou réessayez dans une heure.",
       "errorRateLimit": "Trop de tentatives de connexion. Merci de patienter quelques minutes avant de réessayer.",
       "roles": {
         "admin": {

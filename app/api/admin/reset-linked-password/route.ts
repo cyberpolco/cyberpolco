@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import { getSession } from "@/lib/auth/rbac";
 import { getUsers, saveUser } from "@/lib/db/users";
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
     const password = crypto.randomBytes(9).toString("base64url");
     const passwordHash = await hashPassword(password);
     await saveUser({ ...user, passwordHash, mustChangePassword: true });
+    await clearLoginAttempts(user.id);
 
     return NextResponse.json({ password });
   } catch (err) {

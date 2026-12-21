@@ -4,11 +4,18 @@ import bcrypt from "bcryptjs";
 vi.mock("@/lib/db/users", () => ({ getUserByEmail: vi.fn(), getUserByLinkedId: vi.fn() }));
 vi.mock("@/lib/db/academy", () => ({ getEnrollmentByStudentId: vi.fn() }));
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClientByClientId: vi.fn() }));
+vi.mock("./login-lockout", () => ({ countLoginAttempt: vi.fn(async () => true), clearLoginAttempts: vi.fn() }));
 
 const { getUserByEmail, getUserByLinkedId } = await import("@/lib/db/users");
 const { getEnrollmentByStudentId } = await import("@/lib/db/academy");
 const { getStarlinkClientByClientId } = await import("@/lib/db/starlink");
-const { isValidLoginIdentifier, verifyUserCredentials } = await import("./credentials");
+const { countLoginAttempt, clearLoginAttempts } = await import("./login-lockout");
+const { attemptLogin, isValidLoginIdentifier } = await import("./credentials");
+
+async function login(identifier: string, password: string) {
+  const result = await attemptLogin(identifier, password);
+  return result.status === "ok" ? result.user : null;
+}
 
 const passwordHash = bcrypt.hashSync("correct-horse-battery-staple", 10);
 
@@ -49,13 +56,13 @@ describe("isValidLoginIdentifier", () => {
   });
 });
 
-describe("verifyUserCredentials", () => {
+describe("attemptLogin", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
   it("returns null for a malformed identifier without touching the DB", async () => {
-    const result = await verifyUserCredentials("not-an-identifier", "whatever");
+    const result = await login("not-an-identifier", "whatever");
 
     expect(result).toBeNull();
     expect(getUserByEmail).not.toHaveBeenCalled();
@@ -66,7 +73,7 @@ describe("verifyUserCredentials", () => {
   it("looks up by email when the identifier is a well-formed email", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
 
-    const result = await verifyUserCredentials("admin@example.com", "correct-horse-battery-staple");
+    const result = await login("admin@example.com", "correct-horse-battery-staple");
 
     expect(result).toEqual(adminUser);
   });
@@ -74,7 +81,7 @@ describe("verifyUserCredentials", () => {
   it("returns null when the email's password doesn't match", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
 
-    const result = await verifyUserCredentials("admin@example.com", "wrong-password");
+    const result = await login("admin@example.com", "wrong-password");
 
     expect(result).toBeNull();
   });
@@ -83,26 +90,26 @@ describe("verifyUserCredentials", () => {
     vi.mocked(getEnrollmentByStudentId).mockResolvedValue({ id: "enrollment-1" } as never);
     vi.mocked(getUserByLinkedId).mockResolvedValue({ ...studentUser, email: "cpcac00126@cyberpolco.com" });
 
-    expect(await verifyUserCredentials("CPC26J18M003", "correct-horse-battery-staple")).toBeNull();
+    expect(await login("CPC26J18M003", "correct-horse-battery-staple")).toBeNull();
   });
 
   it("signs a student in with their cpcac login ID, in any letter case", async () => {
     const student = { ...studentUser, email: "cpcac00126@cyberpolco.com" };
     vi.mocked(getUserByEmail).mockResolvedValue(student);
 
-    expect(await verifyUserCredentials("CPCAC00126@cyberpolco.com", "correct-horse-battery-staple")).toEqual(student);
+    expect(await login("CPCAC00126@cyberpolco.com", "correct-horse-battery-staple")).toEqual(student);
   });
 
   it("refuses a student who hasn't been given a cpcac login ID yet", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue({ ...studentUser, email: "ada@example.com" });
 
-    expect(await verifyUserCredentials("ada@example.com", "correct-horse-battery-staple")).toBeNull();
+    expect(await login("ada@example.com", "correct-horse-battery-staple")).toBeNull();
   });
 
   it("returns null for a well-formed Student ID with no matching enrollment", async () => {
     vi.mocked(getEnrollmentByStudentId).mockResolvedValue(undefined);
 
-    const result = await verifyUserCredentials("CPC26J18M003", "whatever");
+    const result = await login("CPC26J18M003", "whatever");
 
     expect(result).toBeNull();
     expect(getUserByLinkedId).not.toHaveBeenCalled();
@@ -112,7 +119,7 @@ describe("verifyUserCredentials", () => {
     vi.mocked(getStarlinkClientByClientId).mockResolvedValue({ id: "client-1" } as never);
     vi.mocked(getUserByLinkedId).mockResolvedValue(clientUser);
 
-    const result = await verifyUserCredentials("STK-0001", "correct-horse-battery-staple");
+    const result = await login("STK-0001", "correct-horse-battery-staple");
 
     expect(getStarlinkClientByClientId).toHaveBeenCalledWith("STK-0001");
     expect(getUserByLinkedId).toHaveBeenCalledWith("starlink_client", "client-1");
@@ -122,9 +129,35 @@ describe("verifyUserCredentials", () => {
   it("returns null for a well-formed Client ID with no matching client", async () => {
     vi.mocked(getStarlinkClientByClientId).mockResolvedValue(undefined);
 
-    const result = await verifyUserCredentials("STK-0001", "whatever");
+    const result = await login("STK-0001", "whatever");
 
     expect(result).toBeNull();
     expect(getUserByLinkedId).not.toHaveBeenCalled();
+  });
+
+  it("refuses even the right password while the account is locked", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
+    vi.mocked(countLoginAttempt).mockResolvedValueOnce(false);
+
+    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple")).toEqual({ status: "locked" });
+    expect(clearLoginAttempts).not.toHaveBeenCalled();
+  });
+
+  it("counts by account, and clears the count only after a correct login", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
+
+    await login("admin@example.com", "wrong-password");
+    expect(countLoginAttempt).toHaveBeenCalledWith("user-1", "admin@example.com");
+    expect(clearLoginAttempts).not.toHaveBeenCalled();
+
+    await login("admin@example.com", "correct-horse-battery-staple");
+    expect(clearLoginAttempts).toHaveBeenCalledWith("user-1");
+  });
+
+  it("counts attempts on accounts that don't exist too", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue(undefined);
+
+    expect(await attemptLogin("ghost@example.com", "whatever")).toEqual({ status: "invalid" });
+    expect(countLoginAttempt).toHaveBeenCalledWith(undefined, "ghost@example.com");
   });
 });

@@ -74,6 +74,32 @@ export async function checkRateLimit(
 }
 
 /**
+ * Counts one attempt and says whether it's within the limit. Unlike
+ * checkRateLimit, the count can be cleared again (clearAttempts), on every
+ * server at once: Upstash's limiter remembers blocked keys in each
+ * instance's memory, so clearing one there doesn't unblock it everywhere.
+ *
+ * Counting and checking is one atomic step, so a burst of parallel attempts
+ * can't slip through. The window starts at the first attempt and is not
+ * extended by later ones, so a block never lasts longer than windowMs.
+ */
+export async function countAttempt(key: string, limit: number, windowMs: number): Promise<boolean> {
+  if (!redis) return (await checkRateLimit(key, limit, windowMs)).success;
+
+  const [, count] = await redis
+    .multi()
+    .set(key, 0, { nx: true, px: windowMs })
+    .incr(key)
+    .exec<[unknown, number]>();
+  return count <= limit;
+}
+
+export async function clearAttempts(key: string): Promise<void> {
+  buckets.delete(key);
+  if (redis) await redis.del(key);
+}
+
+/**
  * The visitor's IP, for rate-limit keys. Only reads headers Vercel's edge
  * sets itself, overwriting whatever the client sent, so a visitor can't
  * pick their own IP to dodge a limit.

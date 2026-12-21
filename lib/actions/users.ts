@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "crypto";
+import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -209,6 +210,7 @@ export async function updateUserAction(formData: FormData) {
   };
 
   await saveUser(user);
+  if (tempPassword) await clearLoginAttempts(id);
   revalidatePath("/admin/users");
   redirect("/admin/users");
 }

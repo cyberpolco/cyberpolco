@@ -41,7 +41,7 @@ export default function LoginCard({
   loginAction: (formData: FormData) => void;
   error?: string;
   initialRole?: number;
-  errorMessages: { config?: string; "rate-limit"?: string };
+  errorMessages: { config?: string; "rate-limit"?: string; locked?: string };
   roleLabels: [string, string, string];
   roleContent: [RoleContent, RoleContent, RoleContent];
   password: string;
@@ -66,7 +66,7 @@ export default function LoginCard({
         ? content.errorFormat
         : error === "wrong-tab"
           ? content.errorWrongTab ?? content.errorInvalid
-          : errorMessages[error as "config" | "rate-limit"];
+          : errorMessages[error as "config" | "rate-limit" | "locked"];
 
   return (
     <>

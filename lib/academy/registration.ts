@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import {
   claimAcademyApplicationForActivation,
@@ -264,6 +265,7 @@ export async function resendAcademyCredentials(application: AcademyApplication):
 
   const tempPassword = generateTempPassword();
   await updateUserPassword(user.id, await hashPassword(tempPassword), true);
+  await clearLoginAttempts(user.id);
 
   const hasReceipt = (await getReceiptsForReference("academy_registration", application.id)).some(
     (r) => r.source === "auto_generated"

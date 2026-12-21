@@ -1,3 +1,4 @@
+import { clearLoginAttempts, countLoginAttempt } from "./login-lockout";
 import { verifyLoginPassword } from "./password";
 import { getUserByEmail, getUserByLinkedId, type User } from "@/lib/db/users";
 import { getEnrollmentByStudentId } from "@/lib/db/academy";
@@ -39,17 +40,21 @@ export function isAllowedIdentifierForUser(user: User, identifier: string): bool
   return isLoginId("ac", identifier) && identifier.trim().toLowerCase() === user.email.toLowerCase();
 }
 
-export async function verifyUserCredentials(
-  identifier: string,
-  password: string
-): Promise<User | null> {
+export type LoginResult = { status: "ok"; user: User } | { status: "invalid" } | { status: "locked" };
+
+export async function attemptLogin(identifier: string, password: string): Promise<LoginResult> {
   const trimmed = identifier.trim();
-  if (!isValidLoginIdentifier(trimmed)) return null;
+  if (!isValidLoginIdentifier(trimmed)) return { status: "invalid" };
 
   const user = await findUserByIdentifier(trimmed);
+  if (!(await countLoginAttempt(user?.id, trimmed))) return { status: "locked" };
+
   const allowed = user && isAllowedIdentifierForUser(user, trimmed) ? user : undefined;
 
   // Always runs, even with no account, so timing doesn't reveal who exists.
   const valid = await verifyLoginPassword(password, allowed?.passwordHash);
-  return allowed && valid ? allowed : null;
+  if (!allowed || !valid) return { status: "invalid" };
+
+  await clearLoginAttempts(allowed.id);
+  return { status: "ok", user: allowed };
 }

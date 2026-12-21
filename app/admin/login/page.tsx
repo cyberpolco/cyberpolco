@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import Image from "next/image";
-import { isValidLoginIdentifier, verifyUserCredentials } from "@/lib/auth/credentials";
+import { attemptLogin, isValidLoginIdentifier } from "@/lib/auth/credentials";
 import { isLoginId } from "@/lib/content/login-id-format";
 import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
@@ -27,7 +27,10 @@ async function login(formData: FormData) {
   const password = String(formData.get("password") || "");
 
   const ip = getClientIp(await headers());
-  const rate = await checkRateLimit(`admin-login:${ip}`, 5, 5 * 60_000);
+  // Generous on purpose: mobile carriers put many customers behind one IP, so
+  // a low limit locks out people who never mistyped anything. Guessing at one
+  // account is stopped by the per-account limit in attemptLogin instead.
+  const rate = await checkRateLimit(`admin-login:${ip}`, 30, 5 * 60_000);
   if (!rate.success) {
     redirect("/admin/login?error=rate-limit");
   }
@@ -36,17 +39,18 @@ async function login(formData: FormData) {
 
   // The Student tab only takes the cpcac…@cyberpolco.com login ID; the
   // `role` field is just which tab was showing (students are held to the same
-  // rule on every tab in verifyUserCredentials).
+  // rule on every tab in attemptLogin).
   const role = String(formData.get("role") || "");
   if (role === "student" ? !isLoginId("ac", identifier) : !isValidLoginIdentifier(identifier)) {
     redirect(`/admin/login?error=format${role === "student" ? "&tab=student" : ""}`);
   }
 
   const tabParam = role === "student" ? "&tab=student" : role === "client" ? "&tab=client" : "";
-  const user = await verifyUserCredentials(identifier, password);
-  if (!user) {
-    redirect(`/admin/login?error=invalid${tabParam}`);
+  const result = await attemptLogin(identifier, password);
+  if (result.status !== "ok") {
+    redirect(`/admin/login?error=${result.status}${tabParam}`);
   }
+  const { user } = result;
 
   // Each tab only signs in its own kind of account: Admin is staff only
   // (never a learner or Starlink client), Client is Starlink clients only.
@@ -100,6 +104,7 @@ export default async function AdminLoginPage({
   const errorMessages = {
     config: t.errorConfig,
     "rate-limit": t.errorRateLimit,
+    locked: t.errorLocked,
   };
 
   return (

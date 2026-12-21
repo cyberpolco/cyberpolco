@@ -1,5 +1,6 @@
 "use server";
 
+import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -41,5 +42,6 @@ export async function resetPasswordAction(formData: FormData) {
 
   // They chose this password themselves, so no forced change on next login.
   await updateUserPassword(consumed.userId, await hashPassword(newPassword), false);
+  await clearLoginAttempts(consumed.userId);
   redirect("/admin/login?reset=1");
 }
