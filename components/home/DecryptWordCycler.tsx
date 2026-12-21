@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const DEFAULT_WORDS = ["LAM", "MAYU", "KIZA", "DJO", "ILO", "FLO"];
 const SCRAMBLE_CHARS = "@#$%&01";
@@ -20,6 +20,31 @@ function buildDisplay(word: string, revealed: number) {
     .join("");
 }
 
+// Fixed symbols for the first frame: random ones would differ between the
+// server's HTML and the browser's first render (a hydration mismatch).
+function firstFrame(word: string) {
+  return word
+    .split("")
+    .map((letter, i) => (letter === " " ? letter : SCRAMBLE_CHARS[i % SCRAMBLE_CHARS.length]))
+    .join("");
+}
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false
+  );
+}
+
 export default function DecryptWordCycler({
   words = DEFAULT_WORDS,
   startIndex = 0,
@@ -30,43 +55,45 @@ export default function DecryptWordCycler({
   className?: string;
 }) {
   // An ever-incrementing counter, not `cycle % words.length`: with a
-  // single-word pool that modulo is always 0, and React bails out of
-  // re-rendering when setState gets back the same value, which would
-  // freeze the animation after just one pass.
+  // single-word pool that modulo is always 0, and the key below would never
+  // change, which would freeze the animation after just one pass.
   const [cycle, setCycle] = useState(startIndex);
-  const word = words[cycle % words.length];
-  const [display, setDisplay] = useState(() => buildDisplay(word, 0));
+
+  // The key mounts a new word each cycle, so every pass starts from scratch.
+  return (
+    <DecryptWord key={cycle} word={words[cycle % words.length]} setCycle={setCycle} className={className} />
+  );
+}
+
+function DecryptWord({
+  word,
+  setCycle,
+  className,
+}: {
+  word: string;
+  setCycle: React.Dispatch<React.SetStateAction<number>>;
+  className: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  const [display, setDisplay] = useState(() => firstFrame(word));
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     if (reduceMotion) {
-      setDisplay(word);
-      const t = setTimeout(() => {
-        setCycle((c) => c + 1);
-      }, HOLD_MS + 1000);
+      const t = setTimeout(() => setCycle((c) => c + 1), HOLD_MS + 1000);
       return () => clearTimeout(t);
     }
 
-    let cancelled = false;
     let revealed = 0;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    setLeaving(false);
-    setDisplay(buildDisplay(word, 0));
-
     const scrambleInterval = setInterval(() => {
-      if (cancelled) return;
       setDisplay(buildDisplay(word, revealed));
     }, SCRAMBLE_TICK_MS);
 
     word.split("").forEach((_, i) => {
       timers.push(
         setTimeout(() => {
-          if (cancelled) return;
           revealed = i + 1;
           setDisplay(buildDisplay(word, revealed));
         }, (i + 1) * LETTER_STEP_MS)
@@ -77,43 +104,27 @@ export default function DecryptWordCycler({
 
     timers.push(
       setTimeout(() => {
-        if (cancelled) return;
         clearInterval(scrambleInterval);
         setDisplay(word);
-      }, revealDuration)
-    );
-
-    timers.push(
-      setTimeout(() => {
-        if (cancelled) return;
-        setLeaving(true);
-      }, revealDuration + HOLD_MS)
-    );
-
-    timers.push(
-      setTimeout(() => {
-        if (cancelled) return;
-        setCycle((c) => c + 1);
-      }, revealDuration + HOLD_MS + TRANSITION_MS)
+      }, revealDuration),
+      setTimeout(() => setLeaving(true), revealDuration + HOLD_MS),
+      setTimeout(() => setCycle((c) => c + 1), revealDuration + HOLD_MS + TRANSITION_MS)
     );
 
     return () => {
-      cancelled = true;
       clearInterval(scrambleInterval);
       timers.forEach(clearTimeout);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cycle]);
+  }, [word, reduceMotion, setCycle]);
 
   return (
     <span
-      key={cycle}
       aria-hidden="true"
       className={`decrypt-word inline-block min-w-[3ch] font-mono tracking-[0.15em] ${
         leaving ? "decrypt-word-out" : "decrypt-word-in"
       } ${className}`}
     >
-      {display}
+      {reduceMotion ? word : display}
     </span>
   );
 }
