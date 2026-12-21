@@ -50,9 +50,11 @@ function loadTurnstileScript(): Promise<void> {
 export default function TurnstileWidget({
   onVerify,
   onExpire,
+  failedMessage = "CAPTCHA failed to load. Please refresh the page and try again.",
 }: {
   onVerify: (token: string) => void;
   onExpire?: () => void;
+  failedMessage?: string;
 }) {
   const containerId = `turnstile-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const widgetIdRef = useRef<string | null>(null);
@@ -91,11 +93,7 @@ export default function TurnstileWidget({
   if (!siteKey) return null;
 
   if (failed) {
-    return (
-      <p className="text-sm text-brand-red">
-        CAPTCHA failed to load. Please refresh the page and try again.
-      </p>
-    );
+    return <p className="text-sm text-brand-red">{failedMessage}</p>;
   }
 
   return <div id={containerId} />;

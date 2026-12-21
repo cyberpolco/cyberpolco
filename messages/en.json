@@ -152,6 +152,8 @@
       "signIn": "Sign in",
       "signingIn": "Signing in...",
       "errorConfig": "Server isn't configured yet. Set ADMIN_SESSION_SECRET (see README.md).",
+      "errorCaptcha": "Please complete the security check, then try again.",
+      "captchaFailed": "The security check couldn't load. Check your connection, then refresh the page.",
       "errorLocked": "Too many failed attempts on this account. Reset your password with “Forgot password?” or try again in an hour.",
       "errorRateLimit": "Too many login attempts. Please wait a few minutes and try again.",
       "roles": {

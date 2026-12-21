@@ -2,6 +2,9 @@ import { warnSecurityDegraded } from "@/lib/security-warnings";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
+/** The input Turnstile's widget adds to the form it's in. */
+export const TURNSTILE_FIELD = "cf-turnstile-response";
+
 /**
  * Verifies a Cloudflare Turnstile token server-side.
  *

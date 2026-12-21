@@ -7,6 +7,7 @@ import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
 import { createSessionToken, ADMIN_COOKIE_NAME, ADMIN_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { TURNSTILE_FIELD, verifyTurnstileToken } from "@/lib/turnstile";
 import type { Locale } from "@/i18n/routing";
 import { getLoginLocale } from "@/lib/auth/login-locale";
 import enMessages from "@/messages/en.json";
@@ -46,9 +47,14 @@ async function login(formData: FormData) {
   }
 
   const tabParam = role === "student" ? "&tab=student" : role === "client" ? "&tab=client" : "";
-  const result = await attemptLogin(identifier, password);
+  const result = await attemptLogin(identifier, password, () =>
+    verifyTurnstileToken(String(formData.get(TURNSTILE_FIELD) || ""), ip)
+  );
   if (result.status !== "ok") {
-    redirect(`/admin/login?error=${result.status}${tabParam}`);
+    const showCaptcha = result.status === "captcha" || (result.status === "invalid" && result.showCaptcha);
+    // The value differs every time, so the page mounts a fresh check.
+    const captchaParam = showCaptcha ? `&captcha=${Date.now()}` : "";
+    redirect(`/admin/login?error=${result.status}${tabParam}${captchaParam}`);
   }
   const { user } = result;
 
@@ -96,15 +102,16 @@ async function login(formData: FormData) {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; reset?: string; tab?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; tab?: string; captcha?: string }>;
 }) {
-  const { error, reset, tab } = await searchParams;
+  const { error, reset, tab, captcha } = await searchParams;
   const locale = await getLoginLocale();
   const t = LOGIN_MESSAGES[locale];
   const errorMessages = {
     config: t.errorConfig,
     "rate-limit": t.errorRateLimit,
     locked: t.errorLocked,
+    captcha: t.errorCaptcha,
   };
 
   return (
@@ -125,6 +132,7 @@ export default async function AdminLoginPage({
         error={error}
         initialRole={tab === "student" ? 2 : tab === "client" ? 1 : 0}
         errorMessages={errorMessages}
+        captcha={captcha ? { attempt: captcha, failedMessage: t.captchaFailed } : undefined}
         roleLabels={[t.roleAdmin, t.roleClient, t.roleStudent]}
         roleContent={[t.roles.admin, t.roles.client, t.roles.student]}
         password={t.password}

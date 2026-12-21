@@ -40,20 +40,35 @@ export function isAllowedIdentifierForUser(user: User, identifier: string): bool
   return isLoginId("ac", identifier) && identifier.trim().toLowerCase() === user.email.toLowerCase();
 }
 
-export type LoginResult = { status: "ok"; user: User } | { status: "invalid" } | { status: "locked" };
+export type LoginResult =
+  | { status: "ok"; user: User }
+  // showCaptcha: the next try on this account will need one.
+  | { status: "invalid"; showCaptcha: boolean }
+  | { status: "captcha" }
+  | { status: "locked" };
 
-export async function attemptLogin(identifier: string, password: string): Promise<LoginResult> {
+/**
+ * `verifyCaptcha` is only called once the account has had a few wrong
+ * passwords; most logins never need it.
+ */
+export async function attemptLogin(
+  identifier: string,
+  password: string,
+  verifyCaptcha: () => Promise<boolean>
+): Promise<LoginResult> {
   const trimmed = identifier.trim();
-  if (!isValidLoginIdentifier(trimmed)) return { status: "invalid" };
+  if (!isValidLoginIdentifier(trimmed)) return { status: "invalid", showCaptcha: false };
 
   const user = await findUserByIdentifier(trimmed);
-  if (!(await countLoginAttempt(user?.id, trimmed))) return { status: "locked" };
+  const attempt = await countLoginAttempt(user?.id, trimmed);
+  if (attempt.locked) return { status: "locked" };
+  if (attempt.needsCaptcha && !(await verifyCaptcha())) return { status: "captcha" };
 
   const allowed = user && isAllowedIdentifierForUser(user, trimmed) ? user : undefined;
 
   // Always runs, even with no account, so timing doesn't reveal who exists.
   const valid = await verifyLoginPassword(password, allowed?.passwordHash);
-  if (!allowed || !valid) return { status: "invalid" };
+  if (!allowed || !valid) return { status: "invalid", showCaptcha: attempt.nextNeedsCaptcha };
 
   await clearLoginAttempts(allowed.id);
   return { status: "ok", user: allowed };

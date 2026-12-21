@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 vi.mock("@/lib/db/users", () => ({ getUserByEmail: vi.fn(), getUserByLinkedId: vi.fn() }));
 vi.mock("@/lib/db/academy", () => ({ getEnrollmentByStudentId: vi.fn() }));
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClientByClientId: vi.fn() }));
-vi.mock("./login-lockout", () => ({ countLoginAttempt: vi.fn(async () => true), clearLoginAttempts: vi.fn() }));
+vi.mock("./login-lockout", () => ({ countLoginAttempt: vi.fn(async () => ({ locked: false, needsCaptcha: false, nextNeedsCaptcha: false })), clearLoginAttempts: vi.fn() }));
 
 const { getUserByEmail, getUserByLinkedId } = await import("@/lib/db/users");
 const { getEnrollmentByStudentId } = await import("@/lib/db/academy");
@@ -12,8 +12,10 @@ const { getStarlinkClientByClientId } = await import("@/lib/db/starlink");
 const { countLoginAttempt, clearLoginAttempts } = await import("./login-lockout");
 const { attemptLogin, isValidLoginIdentifier } = await import("./credentials");
 
+const noCaptcha = vi.fn(async () => false);
+
 async function login(identifier: string, password: string) {
-  const result = await attemptLogin(identifier, password);
+  const result = await attemptLogin(identifier, password, noCaptcha);
   return result.status === "ok" ? result.user : null;
 }
 
@@ -137,9 +139,9 @@ describe("attemptLogin", () => {
 
   it("refuses even the right password while the account is locked", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
-    vi.mocked(countLoginAttempt).mockResolvedValueOnce(false);
+    vi.mocked(countLoginAttempt).mockResolvedValueOnce({ locked: true, needsCaptcha: true, nextNeedsCaptcha: true });
 
-    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple")).toEqual({ status: "locked" });
+    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple", noCaptcha)).toEqual({ status: "locked" });
     expect(clearLoginAttempts).not.toHaveBeenCalled();
   });
 
@@ -157,7 +159,25 @@ describe("attemptLogin", () => {
   it("counts attempts on accounts that don't exist too", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue(undefined);
 
-    expect(await attemptLogin("ghost@example.com", "whatever")).toEqual({ status: "invalid" });
+    expect(await attemptLogin("ghost@example.com", "whatever", noCaptcha)).toEqual({ status: "invalid", showCaptcha: false });
     expect(countLoginAttempt).toHaveBeenCalledWith(undefined, "ghost@example.com");
+  });
+
+  it("doesn't ask for a CAPTCHA on a normal login", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
+
+    expect(await login("admin@example.com", "correct-horse-battery-staple")).toEqual(adminUser);
+    expect(noCaptcha).not.toHaveBeenCalled();
+  });
+
+  it("needs a passed CAPTCHA, not just the right password, after several failures", async () => {
+    vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
+    vi.mocked(countLoginAttempt).mockResolvedValue({ locked: false, needsCaptcha: true, nextNeedsCaptcha: true });
+
+    const attempt = (passed: boolean, password = "correct-horse-battery-staple") =>
+      attemptLogin("admin@example.com", password, async () => passed);
+    expect(await attempt(false)).toEqual({ status: "captcha" });
+    expect(await attempt(true, "wrong-password")).toEqual({ status: "invalid", showCaptcha: true });
+    expect(await attempt(true)).toEqual({ status: "ok", user: adminUser });
   });
 });

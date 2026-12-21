@@ -5,7 +5,7 @@ import frMessages from "@/messages/fr.json";
 import { getLoginLocale } from "@/lib/auth/login-locale";
 import { requestPasswordResetAction } from "@/lib/actions/password-reset";
 import AuthPageBackground from "@/app/admin/_components/AuthPageBackground";
-import SubmitButton from "@/app/admin/_components/SubmitButton";
+import CaptchaSubmit from "@/app/admin/_components/CaptchaSubmit";
 
 const MESSAGES: Record<Locale, { login: (typeof enMessages)["admin"]["login"]; reset: (typeof enMessages)["admin"]["passwordReset"] }> = {
   en: { login: enMessages.admin.login, reset: enMessages.admin.passwordReset },
@@ -15,9 +15,9 @@ const MESSAGES: Record<Locale, { login: (typeof enMessages)["admin"]["login"]; r
 export default async function ForgotPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; captcha?: string }>;
 }) {
-  const { sent, error } = await searchParams;
+  const { sent, error, captcha } = await searchParams;
   const { login, reset: t } = MESSAGES[await getLoginLocale()];
 
   return (
@@ -42,9 +42,13 @@ export default async function ForgotPasswordPage({
             />
           </div>
           {error === "rate-limit" && <p className="text-sm text-brand-red">{t.errorRateLimit}</p>}
-          <SubmitButton pendingLabel={t.sending} className="w-full">
-            {t.send}
-          </SubmitButton>
+          {error === "captcha" && <p className="text-sm text-brand-red">{login.errorCaptcha}</p>}
+          <CaptchaSubmit
+            key={captcha ?? "first"}
+            label={t.send}
+            pendingLabel={t.sending}
+            failedMessage={login.captchaFailed}
+          />
         </form>
       )}
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import PortalRoleTabs from "./PortalRoleTabs";
 import PasswordField from "./PasswordField";
+import CaptchaSubmit from "./CaptchaSubmit";
 import SignInButton from "./SignInButton";
 import ErrorToast from "./ErrorToast";
 
@@ -28,6 +29,7 @@ export default function LoginCard({
   error,
   initialRole = 0,
   errorMessages,
+  captcha,
   roleLabels,
   roleContent,
   password,
@@ -41,7 +43,9 @@ export default function LoginCard({
   loginAction: (formData: FormData) => void;
   error?: string;
   initialRole?: number;
-  errorMessages: { config?: string; "rate-limit"?: string; locked?: string };
+  errorMessages: { config?: string; "rate-limit"?: string; locked?: string; captcha?: string };
+  // Set after several wrong passwords; `attempt` changes on every submit.
+  captcha?: { attempt: string; failedMessage: string };
   roleLabels: [string, string, string];
   roleContent: [RoleContent, RoleContent, RoleContent];
   password: string;
@@ -66,7 +70,7 @@ export default function LoginCard({
         ? content.errorFormat
         : error === "wrong-tab"
           ? content.errorWrongTab ?? content.errorInvalid
-          : errorMessages[error as "config" | "rate-limit" | "locked"];
+          : errorMessages[error as "config" | "rate-limit" | "locked" | "captcha"];
 
   return (
     <>
@@ -105,7 +109,16 @@ export default function LoginCard({
         {error && errorMessage && <p className="text-sm text-brand-red">{errorMessage}</p>}
         <ErrorToast message={error ? errorMessage : undefined} />
 
-        <SignInButton label={signIn} pendingLabel={signingIn} />
+        {captcha ? (
+          <CaptchaSubmit
+            key={captcha.attempt}
+            label={signIn}
+            pendingLabel={signingIn}
+            failedMessage={captcha.failedMessage}
+          />
+        ) : (
+          <SignInButton label={signIn} pendingLabel={signingIn} />
+        )}
       </form>
 
       <p className="mt-4 text-center text-sm">

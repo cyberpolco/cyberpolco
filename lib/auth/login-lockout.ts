@@ -8,6 +8,8 @@ import { clearAttempts, countAttempt } from "@/lib/rate-limit";
  * one, so in effect only wrong passwords add up.
  */
 export const MAX_LOGIN_ATTEMPTS = 10;
+/** Wrong passwords on an account before logging in to it needs a CAPTCHA. */
+export const CAPTCHA_AFTER_ATTEMPTS = 3;
 const LOCKOUT_WINDOW_MS = 60 * 60_000;
 
 const userKey = (userId: string) => `login-attempts:user:${userId}`;
@@ -21,10 +23,19 @@ function unknownKey(identifier: string): string {
 
 /**
  * Keyed by user id when there is one, so a client can't be guessed at twice
- * over through their email and their Client ID. False means locked.
+ * over through their email and their Client ID.
  */
-export function countLoginAttempt(userId: string | undefined, identifier: string): Promise<boolean> {
-  return countAttempt(userId ? userKey(userId) : unknownKey(identifier), MAX_LOGIN_ATTEMPTS, LOCKOUT_WINDOW_MS);
+export async function countLoginAttempt(
+  userId: string | undefined,
+  identifier: string
+): Promise<{ locked: boolean; needsCaptcha: boolean; nextNeedsCaptcha: boolean }> {
+  const key = userId ? userKey(userId) : unknownKey(identifier);
+  const count = await countAttempt(key, MAX_LOGIN_ATTEMPTS, LOCKOUT_WINDOW_MS);
+  return {
+    locked: count > MAX_LOGIN_ATTEMPTS,
+    needsCaptcha: count > CAPTCHA_AFTER_ATTEMPTS,
+    nextNeedsCaptcha: count >= CAPTCHA_AFTER_ATTEMPTS,
+  };
 }
 
 /**

@@ -74,7 +74,8 @@ export async function checkRateLimit(
 }
 
 /**
- * Counts one attempt and says whether it's within the limit. Unlike
+ * Counts one attempt and returns how many there have been in this window
+ * (more than `limit` means refuse). Unlike
  * checkRateLimit, the count can be cleared again (clearAttempts), on every
  * server at once: Upstash's limiter remembers blocked keys in each
  * instance's memory, so clearing one there doesn't unblock it everywhere.
@@ -83,15 +84,18 @@ export async function checkRateLimit(
  * can't slip through. The window starts at the first attempt and is not
  * extended by later ones, so a block never lasts longer than windowMs.
  */
-export async function countAttempt(key: string, limit: number, windowMs: number): Promise<boolean> {
-  if (!redis) return (await checkRateLimit(key, limit, windowMs)).success;
+export async function countAttempt(key: string, limit: number, windowMs: number): Promise<number> {
+  if (!redis) {
+    const { success, remaining } = await checkRateLimit(key, limit, windowMs);
+    return success ? limit - remaining : limit + 1;
+  }
 
   const [, count] = await redis
     .multi()
     .set(key, 0, { nx: true, px: windowMs })
     .incr(key)
     .exec<[unknown, number]>();
-  return count <= limit;
+  return count;
 }
 
 export async function clearAttempts(key: string): Promise<void> {

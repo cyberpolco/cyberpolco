@@ -8,6 +8,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { requestPasswordReset } from "@/lib/auth/password-reset";
 import { consumeResetToken, findValidResetToken } from "@/lib/db/password-resets";
 import { updateUserPassword } from "@/lib/db/users";
+import { TURNSTILE_FIELD, verifyTurnstileToken } from "@/lib/turnstile";
 
 // Same minimum as changePasswordAction (lib/actions/auth.ts).
 const MIN_PASSWORD_LENGTH = 10;
@@ -15,7 +16,12 @@ const MIN_PASSWORD_LENGTH = 10;
 export async function requestPasswordResetAction(formData: FormData) {
   const ip = getClientIp(await headers());
   const rate = await checkRateLimit(`password-reset:${ip}`, 5, 15 * 60_000);
-  if (!rate.success) redirect("/admin/forgot-password?error=rate-limit");
+  if (!rate.success) redirect(`/admin/forgot-password?error=rate-limit&captcha=${Date.now()}`);
+
+  // The value differs every time, so the page mounts a fresh check.
+  if (!(await verifyTurnstileToken(String(formData.get(TURNSTILE_FIELD) || ""), ip))) {
+    redirect(`/admin/forgot-password?error=captcha&captcha=${Date.now()}`);
+  }
 
   try {
     await requestPasswordReset(String(formData.get("identifier") || ""));
