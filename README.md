@@ -27,7 +27,7 @@ production (Settings → Environment Variables).
 |---|---|---|
 | `DATABASE_URL` | Yes | Neon Postgres connection string — powers the admin panel (articles, jobs, inquiries, applications, settings) |
 | `ADMIN_SESSION_SECRET` | Yes | Random secret for signing the admin session cookie — generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` | Yes (first run only) | Bootstraps the first Super Admin account in the `users` table the first time anyone logs in. After that, these vars are inert — manage all admin accounts from `/admin/users`. Generate the hash with `node -e "console.log(require('bcryptjs').hashSync('YOUR_PASSWORD', 10))"` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` | Yes (first run only) | Bootstraps the first Super Admin account in the `users` table the first time anyone logs in. After that, these vars are inert — manage all admin accounts from `/admin/users`. Generate the hash with `node -e "console.log(require('bcryptjs').hashSync('YOUR_PASSWORD', 12))"` |
 | `RESEND_API_KEY` | No | Enables real email delivery for contact/application notifications. Without it, emails are logged to the server console instead — the site still works end-to-end. |
 | `EMAIL_FROM` | No | From-address for outgoing email (defaults to a placeholder) |
 | `BLOB_READ_WRITE_TOKEN` | Yes | Vercel Blob store for CV uploads. Career applications fail without it — there's no local-disk fallback. |

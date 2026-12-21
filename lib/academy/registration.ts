@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "@/lib/auth/password";
 import {
   claimAcademyApplicationForActivation,
   setAcademyApplicationStatus,
@@ -128,7 +128,7 @@ async function activate(
     await saveUser({
       id: userId,
       email: loginId,
-      passwordHash: await bcrypt.hash(tempPassword, 10),
+      passwordHash: await hashPassword(tempPassword),
       role: "viewer",
       name: studentName,
       mustChangePassword: true,
@@ -263,7 +263,7 @@ export async function resendAcademyCredentials(application: AcademyApplication):
   if (!user) return false;
 
   const tempPassword = generateTempPassword();
-  await updateUserPassword(user.id, await bcrypt.hash(tempPassword, 10), true);
+  await updateUserPassword(user.id, await hashPassword(tempPassword), true);
 
   const hasReceipt = (await getReceiptsForReference("academy_registration", application.id)).some(
     (r) => r.source === "auto_generated"

@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { verifyLoginPassword } from "./password";
 import { getUserByEmail, getUserByLinkedId, type User } from "@/lib/db/users";
 import { getEnrollmentByStudentId } from "@/lib/db/academy";
 import { getStarlinkClientByClientId } from "@/lib/db/starlink";
@@ -47,8 +47,9 @@ export async function verifyUserCredentials(
   if (!isValidLoginIdentifier(trimmed)) return null;
 
   const user = await findUserByIdentifier(trimmed);
-  if (!user || !isAllowedIdentifierForUser(user, trimmed)) return null;
+  const allowed = user && isAllowedIdentifierForUser(user, trimmed) ? user : undefined;
 
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  return valid ? user : null;
+  // Always runs, even with no account, so timing doesn't reveal who exists.
+  const valid = await verifyLoginPassword(password, allowed?.passwordHash);
+  return allowed && valid ? allowed : null;
 }

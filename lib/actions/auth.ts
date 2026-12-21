@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { hashPassword } from "@/lib/auth/password";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/rbac";
@@ -36,7 +37,7 @@ export async function changePasswordAction(formData: FormData) {
     redirect("/admin/change-password?error=mismatch");
   }
 
-  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const passwordHash = await hashPassword(newPassword);
   await updateUserPassword(user.id, passwordHash, false);
 
   const token = createSessionToken({

@@ -1,6 +1,6 @@
 "use server";
 
-import bcrypt from "bcryptjs";
+import { hashPassword } from "@/lib/auth/password";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -40,6 +40,6 @@ export async function resetPasswordAction(formData: FormData) {
   if (!consumed) redirect("/admin/reset-password?error=expired");
 
   // They chose this password themselves, so no forced change on next login.
-  await updateUserPassword(consumed.userId, await bcrypt.hash(newPassword, 10), false);
+  await updateUserPassword(consumed.userId, await hashPassword(newPassword), false);
   redirect("/admin/login?reset=1");
 }

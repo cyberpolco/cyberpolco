@@ -1,7 +1,7 @@
 "use server";
 
 import crypto from "crypto";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "@/lib/auth/password";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/rbac";
@@ -68,7 +68,7 @@ export async function createUserAction(formData: FormData) {
     redirect("/admin/users/new?error=duplicate");
   }
 
-  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const passwordHash = await hashPassword(tempPassword);
 
   const user: User = {
     id: crypto.randomUUID(),
@@ -173,7 +173,7 @@ export async function updateUserAction(formData: FormData) {
     if (tempPassword.length < MIN_PASSWORD_LENGTH) {
       redirect(`/admin/users/${id}/edit?error=length`);
     }
-    passwordHash = await bcrypt.hash(tempPassword, 10);
+    passwordHash = await hashPassword(tempPassword);
     mustChangePassword = true;
   }
 
