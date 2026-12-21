@@ -1,0 +1,46 @@
+# Runs on every push to main. It reports problems; it doesn't hold back the
+# Vercel deployment. The repository is public, so these logs are too: no
+# secrets here, and none are needed (tests never touch a real service).
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Types
+            # typegen creates next-env.d.ts and the route types, which aren't in git.
+            run: npx next typegen && npx tsc --noEmit
+          - name: Code style
+            run: npm run lint
+          - name: Tests
+            run: npm test
+          - name: Vulnerable packages
+            run: npm audit --omit=dev --audit-level=moderate
+    steps:
+      # Pinned to exact commits, so a hijacked tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # same as Vercel
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: ${{ matrix.run }}
