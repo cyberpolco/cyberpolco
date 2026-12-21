@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { starlinkClients as starlinkClientsTable, starlinkHelpHistory as starlinkHelpHistoryTable } from "./schema";
+import { withEncryptedPasswords } from "@/lib/starlink/site-passwords";
 import {
   INSTALLATION_STATUS_OPTIONS,
   DEPLOYMENT_STATUS_OPTIONS,
@@ -29,6 +30,7 @@ export type StarlinkSite = {
   kitAcquisitionType: KitAcquisitionType;
   deliveryDate: string | null;
   deploymentStatus: DeploymentStatus;
+  // Both encrypted in the database: see lib/starlink/site-passwords.ts.
   wifiPassword: string;
   accountPassword: string;
   paymentStatus: PaymentStatus;
@@ -72,11 +74,19 @@ export async function getStarlinkClientByClientId(clientId: string): Promise<Sta
   return row;
 }
 
+/** What pickers and lists in the browser need: no passwords. */
+export type StarlinkClientOption = Pick<StarlinkClient, "id" | "clientId" | "name" | "email">;
+
+export function toClientOption({ id, clientId, name, email }: StarlinkClient): StarlinkClientOption {
+  return { id, clientId, name, email };
+}
+
 export async function saveStarlinkClient(client: StarlinkClient): Promise<void> {
+  const values = withEncryptedPasswords(client);
   await db
     .insert(starlinkClientsTable)
-    .values(client)
-    .onConflictDoUpdate({ target: starlinkClientsTable.id, set: client });
+    .values(values)
+    .onConflictDoUpdate({ target: starlinkClientsTable.id, set: values });
 }
 
 export async function deleteStarlinkClient(id: string): Promise<void> {

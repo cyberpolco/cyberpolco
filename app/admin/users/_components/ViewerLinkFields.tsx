@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import type { ViewerType } from "@/lib/db/users";
-import type { StarlinkClient } from "@/lib/db/starlink";
+import type { StarlinkClientOption } from "@/lib/db/starlink";
 import type { AcademyEnrollment } from "@/lib/db/academy";
 import LinkedRecordSearch from "@/app/admin/_components/LinkedRecordSearch";
 
@@ -19,7 +19,7 @@ export default function ViewerLinkFields({
   defaultRole: Role;
   defaultViewerType?: ViewerType | null;
   defaultLinkedId?: string | null;
-  starlinkClients: StarlinkClient[];
+  starlinkClients: StarlinkClientOption[];
   academyEnrollments: AcademyEnrollment[];
   onLinkedEmailChange?: (email: string) => void;
   onLinkedNameChange?: (name: string) => void;

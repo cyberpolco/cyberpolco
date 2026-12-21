@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { CalendarClock, Gauge, Satellite, Mail, Phone, Receipt, SatelliteDish, Wifi } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
+import { decryptText } from "@/lib/crypto/secret-text";
 import { getStarlinkClientById } from "@/lib/db/starlink";
 import { getSettings } from "@/lib/db/settings";
 import { getPawaPayTransactionsForReference } from "@/lib/db/payments";
@@ -133,7 +134,7 @@ export default async function MyInfoPage() {
                             <Wifi size={15} /> {m.wifiPassword}
                           </dt>
                           <dd className="mt-1">
-                            <RevealText value={site.wifiPassword} />
+                            <RevealText value={decryptText(site.wifiPassword)} />
                           </dd>
                         </div>
                       </dl>

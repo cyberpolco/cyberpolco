@@ -16,7 +16,7 @@ export default function HelpRequestBadge({
   sitesNeedingHelp,
 }: {
   clientId: string;
-  sitesNeedingHelp: StarlinkSite[];
+  sitesNeedingHelp: Pick<StarlinkSite, "id" | "siteName" | "helpRequestedAt">[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [justResolved, setJustResolved] = useState(false);

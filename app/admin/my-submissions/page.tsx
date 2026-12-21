@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingChangesByProposer } from "@/lib/db/pending-changes";
 import { getUserById } from "@/lib/db/users";
-import { TARGET_LABELS, getLiveRecord, diffFields } from "@/lib/pending-changes/review";
+import { TARGET_LABELS, getLiveRecord, getProposedRecord, diffFields } from "@/lib/pending-changes/review";
 import { formatDateTime } from "@/lib/utils/date-format";
 import ExpandableDiff from "@/app/admin/pending-changes/_components/ExpandableDiff";
 
@@ -22,7 +22,7 @@ export default async function MySubmissionsPage() {
         getLiveRecord(change),
         change.reviewedBy ? getUserById(change.reviewedBy) : Promise.resolve(undefined),
       ]);
-      const diff = diffFields(live, change.proposedData as Record<string, unknown>);
+      const diff = diffFields(live, getProposedRecord(change));
       return { change, reviewerEmail: reviewer?.email, diff };
     })
   );

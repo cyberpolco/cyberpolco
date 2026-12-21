@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth/rbac";
 import { getPendingChanges } from "@/lib/db/pending-changes";
 import { getUserById } from "@/lib/db/users";
 import { approvePendingChangeAction, rejectPendingChangeAction } from "@/lib/actions/pending-changes";
-import { TARGET_LABELS, getLiveRecord, diffFields } from "@/lib/pending-changes/review";
+import { TARGET_LABELS, getLiveRecord, getProposedRecord, diffFields } from "@/lib/pending-changes/review";
 import { formatDateTime } from "@/lib/utils/date-format";
 import ExpandableDiff from "./_components/ExpandableDiff";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -15,7 +15,7 @@ export default async function PendingChangesPage() {
   const rows = await Promise.all(
     changes.map(async (change) => {
       const [live, proposer] = await Promise.all([getLiveRecord(change), getUserById(change.proposedBy)]);
-      const diff = diffFields(live, change.proposedData as Record<string, unknown>);
+      const diff = diffFields(live, getProposedRecord(change));
       return { change, live, proposerEmail: proposer?.email ?? "Unknown", diff };
     })
   );

@@ -7,7 +7,12 @@ import DeleteButton from "@/app/admin/_components/DeleteButton";
 import HelpRequestBadge from "@/app/admin/starlink/_components/HelpRequestBadge";
 import { deleteStarlinkClientAction } from "@/lib/actions/starlink";
 import { isValidClientId, isValidKitClientId } from "@/lib/content/starlink-options";
-import type { StarlinkClient } from "@/lib/db/starlink";
+import type { StarlinkClient, StarlinkSite } from "@/lib/db/starlink";
+
+// Only what the table shows: everything passed here reaches the browser.
+type ClientRow = Pick<StarlinkClient, "id" | "clientId" | "name"> & {
+  sites: Pick<StarlinkSite, "id" | "siteName" | "kitClientId" | "helpRequestedAt">[];
+};
 
 // Exact lengths of a fully-formed id in each format (STK-0001 / STK260154E18RE)
 // — used to decide when a query has "enough" characters at a checkpoint to
@@ -20,14 +25,14 @@ export default function StarlinkClientsTable({
   pendingTargetIds,
   canDelete,
 }: {
-  clients: StarlinkClient[];
+  clients: ClientRow[];
   pendingTargetIds: Set<string>;
   canDelete: boolean;
 }) {
   const [query, setQuery] = useState("");
 
   const q = query.trim().toUpperCase();
-  const matches = (c: StarlinkClient) =>
+  const matches = (c: ClientRow) =>
     c.clientId.toUpperCase().includes(q) || c.sites.some((s) => s.kitClientId?.toUpperCase().includes(q));
   const filtered = q ? clients.filter(matches) : clients;
 

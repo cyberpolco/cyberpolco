@@ -1,6 +1,8 @@
 import { and, count, eq } from "drizzle-orm";
 import { db } from "./client";
 import { pendingChanges as pendingChangesTable } from "./schema";
+import { withEncryptedPasswords } from "@/lib/starlink/site-passwords";
+import type { StarlinkClient } from "./starlink";
 
 export type TargetTable =
   | "starlink_client"
@@ -39,6 +41,10 @@ export async function addPendingChange(input: {
     .insert(pendingChangesTable)
     .values({
       ...input,
+      proposedData:
+        input.targetTable === "starlink_client"
+          ? withEncryptedPasswords(input.proposedData as StarlinkClient)
+          : input.proposedData,
       id: crypto.randomUUID(),
       proposedAt: new Date().toISOString(),
       status: "pending",

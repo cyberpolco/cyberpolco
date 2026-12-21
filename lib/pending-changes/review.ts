@@ -1,5 +1,6 @@
 import type { PendingChange } from "@/lib/db/pending-changes";
-import { getStarlinkClientById } from "@/lib/db/starlink";
+import { getStarlinkClientById, type StarlinkClient } from "@/lib/db/starlink";
+import { withReadablePasswords } from "@/lib/starlink/site-passwords";
 import { getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
 import { getSettings } from "@/lib/db/settings";
 import { getArticleBySlug } from "@/lib/db/articles";
@@ -26,10 +27,19 @@ export const TARGET_LABELS: Record<PendingChange["targetTable"], string> = {
   content_block: "Page content",
 };
 
+/** The proposed values, as a reviewer should see them. */
+export function getProposedRecord(change: PendingChange): Record<string, unknown> {
+  return change.targetTable === "starlink_client"
+    ? withReadablePasswords(change.proposedData as StarlinkClient)
+    : (change.proposedData as Record<string, unknown>);
+}
+
 export async function getLiveRecord(change: PendingChange): Promise<Record<string, unknown> | undefined> {
   switch (change.targetTable) {
-    case "starlink_client":
-      return getStarlinkClientById(change.targetId) as Promise<Record<string, unknown> | undefined>;
+    case "starlink_client": {
+      const client = await getStarlinkClientById(change.targetId);
+      return client && withReadablePasswords(client);
+    }
     case "academy_course":
       return getAcademyCourseById(change.targetId) as Promise<Record<string, unknown> | undefined>;
     case "academy_enrollment":

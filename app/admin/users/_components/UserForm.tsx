@@ -7,7 +7,7 @@ import ViewerLinkFields from "@/app/admin/users/_components/ViewerLinkFields";
 import { createUserAction, updateUserAction } from "@/lib/actions/users";
 import { splitPhone } from "@/lib/validation/phone";
 import type { PublicUser } from "@/lib/db/users";
-import type { StarlinkClient } from "@/lib/db/starlink";
+import type { StarlinkClientOption } from "@/lib/db/starlink";
 import type { AcademyEnrollment } from "@/lib/db/academy";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -26,7 +26,7 @@ export default function UserForm({
 }: {
   user?: PublicUser;
   error?: string;
-  starlinkClients: StarlinkClient[];
+  starlinkClients: StarlinkClientOption[];
   academyEnrollments: AcademyEnrollment[];
 }) {
   const action = user ? updateUserAction : createUserAction;

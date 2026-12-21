@@ -12,6 +12,7 @@ import ReceiptUploadForm from "@/app/admin/_components/ReceiptUploadForm";
 import InvoicesPanel from "@/app/admin/starlink/_components/InvoicesPanel";
 import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
 import { getSettings } from "@/lib/db/settings";
+import { withReadablePasswords } from "@/lib/starlink/site-passwords";
 import { kitMonthlyPriceCents, nextBillingPeriod, todayIso } from "@/lib/starlink/billing";
 
 export default async function EditStarlinkClientPage({
@@ -78,7 +79,7 @@ export default async function EditStarlinkClientPage({
       )}
 
       <div className="mt-6">
-        <StarlinkClientForm client={client} />
+        <StarlinkClientForm client={withReadablePasswords(client)} />
       </div>
 
       <div className="mt-6 space-y-4">

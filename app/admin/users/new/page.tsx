@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/auth/rbac";
 import { getUsers } from "@/lib/db/users";
-import { getStarlinkClients } from "@/lib/db/starlink";
+import { getStarlinkClients, toClientOption } from "@/lib/db/starlink";
 import { getAcademyEnrollments } from "@/lib/db/academy";
 import UserForm from "../_components/UserForm";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -28,7 +28,7 @@ export default async function NewUserPage({
       <div className="mt-6 max-w-lg">
         <UserForm
           error={error}
-          starlinkClients={starlinkClients.filter((c) => !linkedIds.has(c.id))}
+          starlinkClients={starlinkClients.filter((c) => !linkedIds.has(c.id)).map(toClientOption)}
           academyEnrollments={academyEnrollments.filter((e) => !linkedIds.has(e.id))}
         />
       </div>

@@ -53,7 +53,17 @@ export default async function StarlinkClientsPage({
 
       <div className="mt-6">
         <StarlinkClientsTable
-          clients={clients}
+          clients={clients.map((c) => ({
+            id: c.id,
+            clientId: c.clientId,
+            name: c.name,
+            sites: c.sites.map(({ id, siteName, kitClientId, helpRequestedAt }) => ({
+              id,
+              siteName,
+              kitClientId,
+              helpRequestedAt,
+            })),
+          }))}
           pendingTargetIds={pendingTargetIds}
           canDelete={session.role === "super_admin"}
         />
