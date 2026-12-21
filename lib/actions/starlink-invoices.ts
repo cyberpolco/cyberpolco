@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { getStarlinkClientById, type StarlinkClient } from "@/lib/db/starlink";
 import { getInvoiceById, updateInvoice } from "@/lib/db/starlink-invoices";
@@ -76,6 +77,9 @@ export async function sendStarlinkInvoiceAction(
   }
 
   const { invoice, pdfBytes } = await issueInvoice(draft, client, session.userId);
+  if (draft.markPaid) {
+    await logActivity(session, "invoice.marked_paid", { target: invoice.invoiceNumber, details: "Created as paid" });
+  }
   refresh(client.id);
   if (!email) return { ok: true, invoiceNumber: invoice.invoiceNumber, emailed: false };
 
@@ -104,12 +108,13 @@ export async function markStarlinkInvoicePaidAction(
   paymentNote: string,
   sendPaidInvoice: boolean
 ): Promise<Fail | { ok: true; emailed: boolean }> {
-  await requireRole([...STAFF]);
+  const session = await requireRole([...STAFF]);
   const existing = await getInvoiceById(invoiceId);
   if (!existing) return { ok: false, message: "Invoice not found." };
   if (existing.proforma) return { ok: false, message: "A proforma invoice can't be marked paid — send a real invoice instead." };
   const result = await markInvoicePaid(invoiceId, paymentNote.trim().slice(0, 200) || null);
   if (!result) return { ok: false, message: "This invoice is no longer unpaid." };
+  await logActivity(session, "invoice.marked_paid", { target: result.invoice.invoiceNumber });
   refresh(result.client.id);
   if (!sendPaidInvoice) return { ok: true, emailed: false };
   try {
@@ -141,11 +146,12 @@ export async function resendStarlinkInvoiceAction(invoiceId: string): Promise<Fa
 
 /** Cancels an invoice sent by mistake. Its number stays used; super admins only. */
 export async function voidStarlinkInvoiceAction(invoiceId: string): Promise<Fail | { ok: true }> {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
   const invoice = await getInvoiceById(invoiceId);
   if (!invoice) return { ok: false, message: "Invoice not found." };
   if (invoice.status === "paid") return { ok: false, message: "A paid invoice can't be voided." };
   await updateInvoice(invoiceId, { status: "void" });
+  await logActivity(session, "invoice.voided", { target: invoice.invoiceNumber });
   refresh(invoice.clientId);
   return { ok: true };
 }

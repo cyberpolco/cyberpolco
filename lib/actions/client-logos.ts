@@ -11,6 +11,7 @@ import {
   getNextClientLogoDisplayOrder,
   type ClientLogo,
 } from "@/lib/db/client-logos";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -81,8 +82,10 @@ export async function upsertClientLogoAction(formData: FormData) {
 }
 
 export async function deleteClientLogoAction(formData: FormData) {
-  await requireRole(["super_admin", "content_editor"]);
-  await deleteClientLogo(String(formData.get("id") || ""));
+  const session = await requireRole(["super_admin", "content_editor"]);
+  const id = String(formData.get("id") || "");
+  await deleteClientLogo(id);
+  await logActivity(session, "client_logo.deleted", { targetId: id });
   revalidateClientLogos();
 }
 

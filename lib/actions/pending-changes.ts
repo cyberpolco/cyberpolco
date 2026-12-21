@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { carryOverArticleNotification } from "@/lib/db/article-subscribers";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingChangeById, resolvePendingChange } from "@/lib/db/pending-changes";
 import { saveStarlinkClient, type StarlinkClient } from "@/lib/db/starlink";
@@ -122,6 +123,7 @@ export async function approvePendingChangeAction(formData: FormData) {
   }
 
   await resolvePendingChange(id, "approved", session.userId);
+  await logActivity(session, "change.approved", { target: change.targetTable, targetId: change.targetId });
   revalidatePath("/admin/pending-changes");
 }
 
@@ -130,6 +132,8 @@ export async function rejectPendingChangeAction(formData: FormData) {
 
   const id = field(formData, "id");
   const note = field(formData, "reviewNote") || undefined;
+  const change = await getPendingChangeById(id);
   await resolvePendingChange(id, "rejected", session.userId, note);
+  await logActivity(session, "change.rejected", { target: change?.targetTable, targetId: change?.targetId });
   revalidatePath("/admin/pending-changes");
 }

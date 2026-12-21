@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { markInquiryRead, deleteInquiry } from "@/lib/db/inquiries";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 
 export async function toggleInquiryReadAction(formData: FormData) {
@@ -14,9 +15,10 @@ export async function toggleInquiryReadAction(formData: FormData) {
 }
 
 export async function deleteInquiryAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = String(formData.get("id") || "");
   await deleteInquiry(id);
+  await logActivity(session, "inquiry.deleted", { targetId: id });
   revalidatePath("/admin/inquiries");
 }

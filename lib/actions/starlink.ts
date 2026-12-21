@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -135,10 +136,12 @@ export async function upsertStarlinkClientAction(formData: FormData) {
 }
 
 export async function deleteStarlinkClientAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = field(formData, "id");
+  const client = await getStarlinkClientById(id);
   await deleteStarlinkClient(id);
+  await logActivity(session, "starlink_client.deleted", { target: client?.clientId, targetId: id });
   revalidatePath("/admin/starlink");
 }
 

@@ -22,6 +22,7 @@ import {
   Wallet,
   Home,
   HandHeart,
+  ScrollText,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { logoutAction } from "@/lib/actions/auth";
@@ -95,6 +96,7 @@ const navItems: {
     roles: ["super_admin", "hr_recruiter"],
   },
   { href: "/admin/users", label: "Users", icon: Users, roles: ["super_admin"] },
+  { href: "/admin/activity-log", label: "Activity log", icon: ScrollText, roles: ["super_admin"] },
   {
     href: "/admin/starlink",
     label: "Starlink Management",

@@ -1,4 +1,4 @@
-import { pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
+import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
 
@@ -745,3 +745,24 @@ export const articleSubscribers = pgTable("article_subscribers", {
   confirmedAt: text("confirmed_at"),
   unsubscribedAt: text("unsubscribed_at"),
 });
+
+// Who did what (lib/activity/log.ts). A trigger (migration 0040) refuses
+// updates, and deletes of anything newer than 365 days. No foreign keys: an
+// entry has to outlive the account it is about.
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: text("id").primaryKey(),
+    at: text("at").notNull(),
+    // Null when it isn't a known account, e.g. a failed login.
+    actorId: text("actor_id"),
+    actorEmail: text("actor_email"),
+    actorRole: text("actor_role"),
+    action: text("action").notNull(),
+    target: text("target"),
+    targetId: text("target_id"),
+    details: text("details"),
+    ip: text("ip"),
+  },
+  (table) => [index("activity_log_at_idx").on(table.at)]
+);

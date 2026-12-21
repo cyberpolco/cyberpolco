@@ -7,6 +7,7 @@ import { renderTemplate } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { BASE_URL } from "@/lib/seo";
+import { logActivity } from "@/lib/activity/log";
 
 type Recipient = { user: User; email: string; name: string };
 
@@ -67,5 +68,7 @@ export async function requestPasswordReset(identifier: string): Promise<void> {
       resetUrl: `${BASE_URL}/admin/reset-password?token=${encodeURIComponent(token)}`,
     });
     await sendEmail({ to: recipient.email, subject, html });
+    // Whoever typed the identifier, not necessarily the account's owner.
+    await logActivity(null, "password.reset_requested", { target: user.email, targetId: user.id });
   }
 }

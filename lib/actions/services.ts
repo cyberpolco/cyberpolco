@@ -9,6 +9,7 @@ import {
   getServiceBySlug,
   type Service,
 } from "@/lib/db/services";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -95,10 +96,11 @@ export async function upsertServiceAction(formData: FormData) {
 }
 
 export async function deleteServiceAction(formData: FormData) {
-  await requireRole(["super_admin", "content_editor"]);
+  const session = await requireRole(["super_admin", "content_editor"]);
 
   const slug = String(formData.get("slug") || "");
   await deleteService(slug);
+  await logActivity(session, "service.deleted", { target: slug });
   revalidatePath("/admin/cms/services");
   revalidatePath("/[locale]/services", "page");
   revalidatePath("/[locale]", "layout");

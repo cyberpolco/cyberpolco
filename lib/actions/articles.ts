@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { saveArticle, deleteArticle, getArticleBySlug } from "@/lib/db/articles";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -129,10 +130,11 @@ export async function upsertArticleAction(formData: FormData) {
 }
 
 export async function deleteArticleAction(formData: FormData) {
-  await requireRole(["super_admin", "content_editor"]);
+  const session = await requireRole(["super_admin", "content_editor"]);
 
   const slug = String(formData.get("slug") || "");
   await deleteArticle(slug);
+  await logActivity(session, "article.deleted", { target: slug });
   revalidatePath("/admin/articles");
   revalidatePath("/[locale]/articles", "page");
   revalidatePath("/[locale]/articles/[slug]", "page");

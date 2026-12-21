@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { requestPasswordReset } from "@/lib/auth/password-reset";
 import { consumeResetToken, findValidResetToken } from "@/lib/db/password-resets";
-import { updateUserPassword } from "@/lib/db/users";
+import { logActivity } from "@/lib/activity/log";
+import { getUserById, updateUserPassword } from "@/lib/db/users";
 import { TURNSTILE_FIELD, verifyTurnstileToken } from "@/lib/turnstile";
 
 // Same minimum as changePasswordAction (lib/actions/auth.ts).
@@ -49,5 +50,7 @@ export async function resetPasswordAction(formData: FormData) {
   // They chose this password themselves, so no forced change on next login.
   await updateUserPassword(consumed.userId, await hashPassword(newPassword), false);
   await clearLoginAttempts(consumed.userId);
+  const user = await getUserById(consumed.userId);
+  await logActivity(user ? { userId: user.id, email: user.email, role: user.role } : null, "password.reset");
   redirect("/admin/login?reset=1");
 }

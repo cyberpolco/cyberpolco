@@ -142,7 +142,7 @@ describe("attemptLogin", () => {
     vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
     vi.mocked(countLoginAttempt).mockResolvedValueOnce({ locked: true, needsCaptcha: true, nextNeedsCaptcha: true });
 
-    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple", noCaptcha)).toEqual({ status: "locked" });
+    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple", noCaptcha)).toEqual({ status: "locked", account: adminUser });
     expect(clearLoginAttempts).not.toHaveBeenCalled();
   });
 
@@ -178,7 +178,7 @@ describe("attemptLogin", () => {
     const attempt = (passed: boolean, password = "correct-horse-battery-staple") =>
       attemptLogin("admin@example.com", password, async () => passed);
     expect(await attempt(false)).toEqual({ status: "captcha" });
-    expect(await attempt(true, "wrong-password")).toEqual({ status: "invalid", showCaptcha: true });
+    expect(await attempt(true, "wrong-password")).toEqual({ status: "invalid", showCaptcha: true, account: adminUser });
     expect(await attempt(true)).toEqual({ status: "ok", user: adminUser });
   });
 });

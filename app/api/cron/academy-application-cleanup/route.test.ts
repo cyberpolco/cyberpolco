@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import * as applications from "@/lib/db/academy-applications";
 import * as donations from "@/lib/db/donations";
+import * as activity from "@/lib/db/activity-log";
 import { GET } from "./route";
 
 const call = (authorization?: string) =>
@@ -26,8 +27,14 @@ describe("academy application cleanup", () => {
   it("runs with the secret", async () => {
     vi.spyOn(applications, "deleteAbandonedApplications").mockResolvedValue(2);
     vi.spyOn(donations, "deleteAbandonedDonations").mockResolvedValue(3);
+    vi.spyOn(activity, "deleteOldActivity").mockResolvedValue(4);
     vi.stubEnv("CRON_SECRET", "s3cret");
-    expect(await (await call("Bearer s3cret")).json()).toEqual({ ok: true, deleted: 2, deletedDonations: 3 });
+    expect(await (await call("Bearer s3cret")).json()).toEqual({
+      ok: true,
+      deleted: 2,
+      deletedDonations: 3,
+      deletedActivity: 4,
+    });
   });
 
   it("only targets unpaid or rejected applications untouched for 6 months", () => {

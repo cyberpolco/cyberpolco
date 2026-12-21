@@ -281,6 +281,13 @@
       "when": 1797861484725,
       "tag": "0039_session_version",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797864964302,
+      "tag": "0040_activity_log",
+      "breakpoints": true
     }
   ]
 }

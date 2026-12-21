@@ -5,8 +5,9 @@ import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
-import { ROLES, type Role } from "@/lib/auth/roles";
+import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import {
   saveUser,
   deleteUser,
@@ -88,6 +89,8 @@ export async function createUserAction(formData: FormData) {
     phoneUpdatedAt: null,
   });
 
+  await logActivity(session, "user.created", { target: loginEmail, targetId: userId, details: ROLE_LABELS[role] });
+
   // Same first email a self-registered learner gets (login ID, temporary
   // password, proof-of-registration PDF), sent to their personal email.
   // There's no registration-fee receipt on this path, so the PDF is the
@@ -127,11 +130,12 @@ async function sendStaffCreatedStudentEmail(enrollmentId: string, loginId: strin
 }
 
 export async function updateUserAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = String(formData.get("id") || "");
   const email = String(formData.get("email") || "").trim();
   const role = parseRole(formData.get("role"));
+  const name = String(formData.get("name") || "").trim() || null;
   const tempPassword = String(formData.get("tempPassword") || "");
   const countryCode = String(formData.get("countryCode") || "").trim();
   const localNumber = String(formData.get("localNumber") || "").trim();
@@ -199,7 +203,7 @@ export async function updateUserAction(formData: FormData) {
     ...existingUser,
     email: loginEmail,
     role,
-    name: String(formData.get("name") || "").trim() || null,
+    name,
     passwordHash,
     mustChangePassword,
     viewerType: viewerLink.viewerType,
@@ -208,13 +212,36 @@ export async function updateUserAction(formData: FormData) {
     phoneUpdatedAt,
   });
   if (tempPassword) await clearLoginAttempts(id);
+
+  const about = { target: loginEmail, targetId: id };
+  if (role !== existingUser.role) {
+    await logActivity(session, "user.role_changed", {
+      ...about,
+      details: `${ROLE_LABELS[existingUser.role]} → ${ROLE_LABELS[role]}`,
+    });
+  }
+  if (tempPassword) await logActivity(session, "password.reset_by_staff", about);
+  const changed = [
+    loginEmail !== existingUser.email && "login",
+    name !== existingUser.name && "name",
+    phone !== existingUser.phone && "phone",
+    (viewerLink.viewerType !== existingUser.viewerType || viewerLink.linkedId !== existingUser.linkedId) &&
+      "linked record",
+  ].filter(Boolean);
+  if (changed.length) {
+    await logActivity(session, "user.updated", { ...about, details: `Changed: ${changed.join(", ")}` });
+  }
   revalidatePath("/admin/users");
   redirect("/admin/users");
 }
 
 export async function logoutEverywhereAction(formData: FormData) {
-  await requireRole(["super_admin"]);
-  await endUserSessions(String(formData.get("id") || ""));
+  const session = await requireRole(["super_admin"]);
+  const id = String(formData.get("id") || "");
+  const target = await getUserById(id);
+  if (!target) return;
+  await endUserSessions(id);
+  await logActivity(session, "user.logged_out", { target: target.email, targetId: id });
   revalidatePath("/admin/users");
 }
 
@@ -235,5 +262,6 @@ export async function deleteUserAction(formData: FormData) {
   }
 
   await deleteUser(id);
+  await logActivity(session, "user.deleted", { target: target?.email, targetId: id });
   revalidatePath("/admin/users");
 }

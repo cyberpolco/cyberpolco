@@ -6,6 +6,7 @@ import { isLoginId } from "@/lib/content/login-id-format";
 import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
 import { createSessionToken, ADMIN_COOKIE_NAME, ADMIN_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
+import { logActivity } from "@/lib/activity/log";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { TURNSTILE_FIELD, verifyTurnstileToken } from "@/lib/turnstile";
 import type { Locale } from "@/i18n/routing";
@@ -51,6 +52,13 @@ async function login(formData: FormData) {
     verifyTurnstileToken(String(formData.get(TURNSTILE_FIELD) || ""), ip)
   );
   if (result.status !== "ok") {
+    // What was typed isn't recorded: it may be a password in the wrong box.
+    if (result.status !== "captcha") {
+      await logActivity(null, result.status === "locked" ? "login.locked" : "login.failed", {
+        target: result.account?.email,
+        targetId: result.account?.id,
+      });
+    }
     const showCaptcha = result.status === "captcha" || (result.status === "invalid" && result.showCaptcha);
     // The value differs every time, so the page mounts a fresh check.
     const captchaParam = showCaptcha ? `&captcha=${Date.now()}` : "";
@@ -64,10 +72,14 @@ async function login(formData: FormData) {
   // Any non-learner viewer counts as a client, so an older viewer account
   // with no type set isn't locked out of every tab.
   const isClient = user.role === "viewer" && user.viewerType !== "academy_student";
+  const actor = { userId: user.id, email: user.email, role: user.role };
+  const wrongTab = { target: user.email, targetId: user.id, details: "Right password, wrong tab" };
   if ((role === "admin" || role === "") && user.role === "viewer") {
+    await logActivity(null, "login.failed", wrongTab);
     redirect("/admin/login?error=wrong-tab");
   }
   if (role === "client" && !isClient) {
+    await logActivity(null, "login.failed", wrongTab);
     redirect("/admin/login?error=wrong-tab&tab=client");
   }
 
@@ -96,6 +108,7 @@ async function login(formData: FormData) {
   });
 
   await touchLastLogin(user.id);
+  await logActivity(actor, "login.success");
 
   redirect(user.mustChangePassword ? "/admin/change-password" : "/admin/dashboard");
 }

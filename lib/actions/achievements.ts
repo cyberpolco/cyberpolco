@@ -9,6 +9,7 @@ import {
   getAchievementById,
   type Achievement,
 } from "@/lib/db/achievements";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -64,10 +65,11 @@ export async function upsertAchievementAction(formData: FormData) {
 }
 
 export async function deleteAchievementAction(formData: FormData) {
-  await requireRole(["super_admin", "content_editor"]);
+  const session = await requireRole(["super_admin", "content_editor"]);
 
   const id = String(formData.get("id") || "");
   await deleteAchievement(id);
+  await logActivity(session, "achievement.deleted", { targetId: id });
   revalidatePath("/admin/cms/achievements");
   revalidatePath("/[locale]/achievements", "page");
 }

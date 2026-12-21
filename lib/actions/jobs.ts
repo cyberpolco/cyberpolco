@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { saveJob, deleteJob, fromDatetimeLocalValue, type Job, type JobStatus } from "@/lib/db/jobs";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { isTextAlign, type TextAlign } from "@/lib/types/text-align";
 
@@ -59,10 +60,11 @@ export async function upsertJobAction(formData: FormData) {
 }
 
 export async function deleteJobAction(formData: FormData) {
-  await requireRole(["super_admin", "hr_recruiter"]);
+  const session = await requireRole(["super_admin", "hr_recruiter"]);
 
   const id = String(formData.get("id") || "");
   await deleteJob(id);
+  await logActivity(session, "job.deleted", { targetId: id });
   revalidatePath("/admin/jobs");
   revalidatePath("/[locale]/careers", "page");
   revalidatePath("/sitemap.xml");

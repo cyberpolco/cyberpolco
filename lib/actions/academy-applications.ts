@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyApplicationById, setAcademyApplicationStatus } from "@/lib/db/academy-applications";
 import { getSettings, saveSettings } from "@/lib/db/settings";
@@ -20,6 +21,7 @@ function field(formData: FormData, name: string): string {
 export async function approveAcademyApplicationAction(formData: FormData) {
   const session = await requireRole(["super_admin"]);
   const approved = await approveAcademyApplicationManually(field(formData, "id"), session, field(formData, "note") || null);
+  if (approved) await logActivity(session, "application.approved", { targetId: field(formData, "id") });
   revalidatePath(PAGE);
   redirect(`${PAGE}?${approved ? "approved=1" : "error=not-approvable"}`);
 }
@@ -36,14 +38,22 @@ export async function rejectAcademyApplicationAction(formData: FormData) {
     reviewedAt: new Date().toISOString(),
     reviewNote: field(formData, "note") || null,
   });
+  await logActivity(session, "application.rejected", { targetId: application.id });
   revalidatePath(PAGE);
   redirect(PAGE);
 }
 
 export async function resendAcademyCredentialsAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
   const application = await getAcademyApplicationById(field(formData, "id"));
   const sent = application ? await resendAcademyCredentials(application) : false;
+  if (sent) {
+    await logActivity(session, "password.reset_by_staff", {
+      target: application?.studentId,
+      targetId: application?.userId,
+      details: "Login details sent again",
+    });
+  }
   redirect(`${PAGE}?${sent ? "resent=1" : "error=not-resendable"}`);
 }
 

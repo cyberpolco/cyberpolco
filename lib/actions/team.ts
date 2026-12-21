@@ -10,6 +10,7 @@ import {
   getNextTeamDisplayOrder,
   type TeamMember,
 } from "@/lib/db/team";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -64,10 +65,11 @@ export async function upsertTeamMemberAction(formData: FormData) {
 }
 
 export async function deleteTeamMemberAction(formData: FormData) {
-  await requireRole(["super_admin", "content_editor"]);
+  const session = await requireRole(["super_admin", "content_editor"]);
 
   const id = String(formData.get("id") || "");
   await deleteTeamMember(id);
+  await logActivity(session, "team_member.deleted", { targetId: id });
   revalidatePath("/admin/cms/team");
   revalidatePath("/[locale]/about", "page");
 }

@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
 import { addPendingChange } from "@/lib/db/pending-changes";
@@ -246,10 +247,11 @@ export async function upsertAcademyCourseAction(formData: FormData) {
 }
 
 export async function deleteAcademyCourseAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = field(formData, "id");
   await deleteAcademyCourse(id);
+  await logActivity(session, "course.deleted", { targetId: id });
   revalidatePath("/admin/academy/courses");
 }
 
@@ -314,6 +316,13 @@ export async function createEnrollmentAction(formData: FormData) {
   };
 
   await saveAcademyEnrollment(enrollment);
+  if (markPaid) {
+    await logActivity(session, "payment.fee_marked_paid", {
+      target: enrollment.studentId,
+      targetId: enrollment.id,
+      details: `${course.en.title} (while enrolling)`,
+    });
+  }
   revalidatePath("/admin/academy/students");
   redirect(existingStudentId ? `/admin/academy/students/${enrollment.id}` : "/admin/academy/students");
 }
@@ -332,17 +341,25 @@ export async function markEnrollmentPaidAction(formData: FormData) {
     throw new Error("Choose one of this course's pricing options.");
   }
 
-  if (!enrollment.feePaid) await markEnrollmentFeePaid(enrollment.id, { learningMode: mode, paidBy: session.userId });
+  if (!enrollment.feePaid) {
+    await markEnrollmentFeePaid(enrollment.id, { learningMode: mode, paidBy: session.userId });
+    await logActivity(session, "payment.fee_marked_paid", {
+      target: enrollment.studentId,
+      targetId: enrollment.id,
+      details: course.en.title,
+    });
+  }
   revalidatePath(`/admin/academy/students/${enrollment.id}`);
   revalidatePath("/admin/academy/students");
 }
 
 export async function deleteEnrollmentAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = field(formData, "id");
   const enrollment = await getAcademyEnrollmentById(id);
   await deleteAcademyEnrollment(id);
+  await logActivity(session, "student.deleted", { target: enrollment?.studentId, targetId: id });
   // Don't keep personal answers for someone who is no longer a student.
   if (enrollment && (await getEnrollmentsByStudentId(enrollment.studentId)).length === 0) {
     await deleteLearnerProfile(enrollment.studentId);

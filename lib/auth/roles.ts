@@ -43,6 +43,7 @@ const ROUTE_RULES: RouteRule[] = [
   // enforced in lib/actions/inquiries.ts, same pattern as Starlink/Academy below.
   { prefix: "/admin/inquiries", roles: ["super_admin", "hr_recruiter", "technician", "teacher"] },
   { prefix: "/admin/users", roles: ["super_admin"] },
+  { prefix: "/admin/activity-log", roles: ["super_admin"] },
   // Donor contact details and wall moderation — matches requireRole in
   // app/admin/donations/page.tsx.
   { prefix: "/admin/donations", roles: ["super_admin"] },

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import {
   getApplicationById,
@@ -52,10 +53,11 @@ export async function updateApplicationNotesAction(id: string, notes: string) {
 }
 
 export async function deleteApplicationAction(formData: FormData) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
 
   const id = String(formData.get("id") || "");
   await deleteApplication(id);
+  await logActivity(session, "job_application.deleted", { targetId: id });
   revalidatePath("/admin/applications");
 }
 

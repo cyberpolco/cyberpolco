@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { hashPassword } from "@/lib/auth/password";
 import { cookies } from "next/headers";
+import { logActivity } from "@/lib/activity/log";
 import { redirect } from "next/navigation";
 import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
 import { PORTAL_LOCALE_COOKIE } from "@/lib/i18n/portal";
@@ -40,6 +41,8 @@ export async function changePasswordAction(formData: FormData) {
   const passwordHash = await hashPassword(newPassword);
   // Ends every session, so this device gets a new one below.
   const sessionVersion = await updateUserPassword(user.id, passwordHash, false);
+
+  await logActivity(session, "password.changed");
 
   const token = createSessionToken({
     userId: user.id,

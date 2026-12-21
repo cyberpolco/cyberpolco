@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { logActivity } from "@/lib/activity/log";
 import { clearLoginAttempts } from "@/lib/auth/login-lockout";
 import { hashPassword } from "@/lib/auth/password";
 import { getSession } from "@/lib/auth/rbac";
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
     const passwordHash = await hashPassword(password);
     await saveUser({ ...user, passwordHash, mustChangePassword: true });
     await clearLoginAttempts(user.id);
+    await logActivity(session, "password.reset_by_staff", { target: user.email, targetId: user.id });
 
     return NextResponse.json({ password });
   } catch (err) {
