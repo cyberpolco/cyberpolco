@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "./client";
 import { users as usersTable } from "./schema";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
@@ -20,7 +20,14 @@ export type User = {
   linkedId: string | null;
   phone: string | null;
   phoneUpdatedAt: string | null;
+  sessionVersion: number;
 };
+
+/** What a session is checked against, and refreshed from, on every request. */
+export type SessionAccount = Pick<
+  User,
+  "id" | "email" | "role" | "mustChangePassword" | "viewerType" | "linkedId" | "sessionVersion"
+>;
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -33,6 +40,22 @@ export async function getUsers(): Promise<User[]> {
 export async function getUserById(id: string): Promise<User | undefined> {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id));
   return user;
+}
+
+export async function getSessionAccount(id: string): Promise<SessionAccount | undefined> {
+  const [account] = await db
+    .select({
+      id: usersTable.id,
+      email: usersTable.email,
+      role: usersTable.role,
+      mustChangePassword: usersTable.mustChangePassword,
+      viewerType: usersTable.viewerType,
+      linkedId: usersTable.linkedId,
+      sessionVersion: usersTable.sessionVersion,
+    })
+    .from(usersTable)
+    .where(eq(usersTable.id, id));
+  return account;
 }
 
 export async function getUserByEmail(email: string): Promise<User | undefined> {
@@ -67,27 +90,56 @@ export async function countSuperAdmins(): Promise<number> {
   return rows.length;
 }
 
-export async function saveUser(user: User): Promise<void> {
-  const normalized = { ...user, email: normalizeEmail(user.email) };
+// Compared by the database against the stored row, so every caller that
+// changes a password or what an account can access ends its sessions.
+const SESSION_VERSION_AFTER_SAVE = sql`${usersTable.sessionVersion} + case when
+  (${usersTable.passwordHash}, ${usersTable.role}, ${usersTable.viewerType}, ${usersTable.linkedId})
+  is distinct from (excluded.password_hash, excluded.role, excluded.viewer_type, excluded.linked_id)
+  then 1 else 0 end`;
+
+export async function saveUser(user: Omit<User, "sessionVersion">): Promise<void> {
+  // A sessionVersion spread in from a loaded user may be out of date.
+  const values: Omit<User, "sessionVersion"> & { sessionVersion?: number } = {
+    ...user,
+    email: normalizeEmail(user.email),
+  };
+  delete values.sessionVersion;
   await db
     .insert(usersTable)
-    .values(normalized)
-    .onConflictDoUpdate({ target: usersTable.id, set: normalized });
+    .values(values)
+    .onConflictDoUpdate({
+      target: usersTable.id,
+      set: { ...values, sessionVersion: SESSION_VERSION_AFTER_SAVE },
+    });
+}
+
+const NEXT_SESSION_VERSION = sql`${usersTable.sessionVersion} + 1`;
+
+/** Ends every session of this account. */
+export async function endUserSessions(id: string): Promise<void> {
+  await db.update(usersTable).set({ sessionVersion: NEXT_SESSION_VERSION }).where(eq(usersTable.id, id));
 }
 
 export async function deleteUser(id: string): Promise<void> {
   await db.delete(usersTable).where(eq(usersTable.id, id));
 }
 
+/**
+ * Also ends every session of the account. Returns the new session version,
+ * for giving the person who just changed their own password a fresh session.
+ */
 export async function updateUserPassword(
   id: string,
   passwordHash: string,
   mustChangePassword: boolean
-): Promise<void> {
-  await db
+): Promise<number> {
+  const [updated] = await db
     .update(usersTable)
-    .set({ passwordHash, mustChangePassword })
-    .where(eq(usersTable.id, id));
+    .set({ passwordHash, mustChangePassword, sessionVersion: NEXT_SESSION_VERSION })
+    .where(eq(usersTable.id, id))
+    .returning({ sessionVersion: usersTable.sessionVersion });
+  if (!updated) throw new Error("Password not changed: the account no longer exists.");
+  return updated.sessionVersion;
 }
 
 export async function touchLastLogin(id: string): Promise<void> {

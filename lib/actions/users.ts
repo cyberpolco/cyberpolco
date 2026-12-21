@@ -10,10 +10,10 @@ import { ROLES, type Role } from "@/lib/auth/roles";
 import {
   saveUser,
   deleteUser,
+  endUserSessions,
   getUserByEmail,
   getUserById,
   countSuperAdmins,
-  type User,
   type ViewerType,
 } from "@/lib/db/users";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
@@ -71,8 +71,9 @@ export async function createUserAction(formData: FormData) {
 
   const passwordHash = await hashPassword(tempPassword);
 
-  const user: User = {
-    id: crypto.randomUUID(),
+  const userId = crypto.randomUUID();
+  await saveUser({
+    id: userId,
     email: loginEmail,
     passwordHash,
     role,
@@ -85,9 +86,7 @@ export async function createUserAction(formData: FormData) {
     linkedId: viewerLink.linkedId,
     phone: null,
     phoneUpdatedAt: null,
-  };
-
-  await saveUser(user);
+  });
 
   // Same first email a self-registered learner gets (login ID, temporary
   // password, proof-of-registration PDF), sent to their personal email.
@@ -97,7 +96,7 @@ export async function createUserAction(formData: FormData) {
     try {
       await sendStaffCreatedStudentEmail(viewerLink.linkedId, loginEmail, tempPassword);
     } catch (err) {
-      console.error(`Failed to email login details for student user ${user.id}:`, err);
+      console.error(`Failed to email login details for student user ${userId}:`, err);
     }
   }
 
@@ -196,7 +195,7 @@ export async function updateUserAction(formData: FormData) {
     }
   }
 
-  const user: User = {
+  await saveUser({
     ...existingUser,
     email: loginEmail,
     role,
@@ -207,12 +206,16 @@ export async function updateUserAction(formData: FormData) {
     linkedId: viewerLink.linkedId,
     phone,
     phoneUpdatedAt,
-  };
-
-  await saveUser(user);
+  });
   if (tempPassword) await clearLoginAttempts(id);
   revalidatePath("/admin/users");
   redirect("/admin/users");
+}
+
+export async function logoutEverywhereAction(formData: FormData) {
+  await requireRole(["super_admin"]);
+  await endUserSessions(String(formData.get("id") || ""));
+  revalidatePath("/admin/users");
 }
 
 export async function deleteUserAction(formData: FormData) {

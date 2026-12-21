@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { leaveEndedSession } from "@/lib/auth/rbac";
 import { getAcademyEnrollmentById, type AcademyEnrollment } from "@/lib/db/academy";
 import type { SessionPayload } from "@/lib/auth/session";
 
@@ -11,7 +12,8 @@ export async function requireOwnEnrollmentPage(
   session: SessionPayload | null,
   enrollmentId: string
 ): Promise<AcademyEnrollment> {
-  if (session?.role !== "viewer" || session.viewerType !== "academy_student" || !session.linkedId) {
+  if (!session) return leaveEndedSession();
+  if (session.role !== "viewer" || session.viewerType !== "academy_student" || !session.linkedId) {
     redirect("/admin/dashboard");
   }
 

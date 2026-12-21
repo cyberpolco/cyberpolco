@@ -180,6 +180,7 @@
         }
       },
       "forgotPassword": "Mot de passe oublié ?",
+      "sessionEnded": "Vous avez été déconnecté. Veuillez vous reconnecter.",
       "resetDone": "Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe.",
       "newHere": "Nouveau ?",
       "registerCourse": "S'inscrire à un cours en ligne"

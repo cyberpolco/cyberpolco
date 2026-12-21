@@ -180,6 +180,7 @@
         }
       },
       "forgotPassword": "Forgot password?",
+      "sessionEnded": "You've been logged out. Please sign in again.",
       "resetDone": "Your password has been changed. Sign in with your new password.",
       "newHere": "New here?",
       "registerCourse": "Register for an online course"

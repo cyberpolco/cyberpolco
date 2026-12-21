@@ -13,8 +13,7 @@ import { getStarlinkClientById, getStarlinkStats } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId, getAcademyCourses, getAcademyStats } from "@/lib/db/academy";
 import { getUsersStats } from "@/lib/db/users";
 import { getPaymentsStats } from "@/lib/db/payments";
-import { getSession } from "@/lib/auth/rbac";
-import type { Role } from "@/lib/auth/roles";
+import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
 import RankedBarList from "./_components/RankedBarList";
 import StarlinkViewerDashboard from "./_components/StarlinkViewerDashboard";
 import AcademyViewerDashboard from "./_components/AcademyViewerDashboard";
@@ -61,7 +60,8 @@ function TileRow({ children }: { children: ReactNode }) {
 
 export default async function DashboardPage() {
   const session = await getSession();
-  const role = session?.role as Role;
+  if (!session) return leaveEndedSession();
+  const role = session.role;
 
   if (role === "viewer" && session?.viewerType === "starlink_client") {
     const client = session.linkedId ? await getStarlinkClientById(session.linkedId) : undefined;

@@ -26,6 +26,8 @@ export type SessionPayload = {
   mustChangePassword: boolean;
   viewerType?: ViewerType | null;
   linkedId?: string | null;
+  // Must match the account's current one — see getSession in rbac.ts.
+  sessionVersion: number;
 };
 
 function getSecret(): string {

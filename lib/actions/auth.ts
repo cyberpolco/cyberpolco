@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { hashPassword } from "@/lib/auth/password";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth/rbac";
+import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
 import { PORTAL_LOCALE_COOKIE } from "@/lib/i18n/portal";
 import { getUserById, updateUserPassword } from "@/lib/db/users";
 import {
@@ -17,14 +17,14 @@ const MIN_PASSWORD_LENGTH = 10;
 
 export async function changePasswordAction(formData: FormData) {
   const session = await getSession();
-  if (!session) redirect("/admin/login");
+  if (!session) return leaveEndedSession();
 
   const currentPassword = String(formData.get("currentPassword") || "");
   const newPassword = String(formData.get("newPassword") || "");
   const confirmPassword = String(formData.get("confirmPassword") || "");
 
   const user = await getUserById(session.userId);
-  if (!user) redirect("/admin/login");
+  if (!user) return leaveEndedSession();
 
   const currentValid = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!currentValid) {
@@ -38,7 +38,8 @@ export async function changePasswordAction(formData: FormData) {
   }
 
   const passwordHash = await hashPassword(newPassword);
-  await updateUserPassword(user.id, passwordHash, false);
+  // Ends every session, so this device gets a new one below.
+  const sessionVersion = await updateUserPassword(user.id, passwordHash, false);
 
   const token = createSessionToken({
     userId: user.id,
@@ -47,6 +48,7 @@ export async function changePasswordAction(formData: FormData) {
     mustChangePassword: false,
     viewerType: user.viewerType,
     linkedId: user.linkedId,
+    sessionVersion,
   });
   const cookieStore = await cookies();
   cookieStore.set(ADMIN_COOKIE_NAME, token, {

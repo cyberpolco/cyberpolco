@@ -6,7 +6,7 @@ import { isRouteAllowed } from "@/lib/auth/roles";
 
 const intlProxy = createMiddleware(routing);
 
-const PASSWORD_RESET_PAGES = new Set(["/admin/forgot-password", "/admin/reset-password"]);
+const OPEN_PAGES = new Set(["/admin/forgot-password", "/admin/reset-password", "/admin/session-ended"]);
 
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -16,11 +16,14 @@ export default function proxy(request: NextRequest) {
   // "/admin.php", redirecting them to the real login page instead of
   // letting them 404 through the locale router below.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    // Reached from a "forgot password" email, usually with no session at
-    // all — and harmless with one — so neither redirect below applies.
-    if (PASSWORD_RESET_PAGES.has(pathname)) return NextResponse.next();
+    // The reset pages are reached from a "forgot password" email, usually
+    // with no session at all — and harmless with one. session-ended clears a
+    // cookie that still looks valid here. No redirect below applies to them.
+    if (OPEN_PAGES.has(pathname)) return NextResponse.next();
 
     const isLoginPage = pathname === "/admin/login";
+    // Signature only: whether the session was ended since is checked by
+    // getSession, in every page and action.
     const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     const session = verifySessionToken(token);
 

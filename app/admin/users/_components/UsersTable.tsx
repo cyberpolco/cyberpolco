@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Pencil, Search } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
+import LogoutEverywhereButton from "./LogoutEverywhereButton";
 import { deleteUserAction } from "@/lib/actions/users";
 import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import type { User } from "@/lib/db/users";
@@ -190,6 +191,7 @@ export default function UsersTable({ users, currentUserId }: { users: User[]; cu
                       <Link href={`/admin/users/${u.id}/edit`} className="text-brand-blue">
                         <Pencil size={16} />
                       </Link>
+                      <LogoutEverywhereButton id={u.id} email={u.email} isSelf={u.id === currentUserId} />
                       {u.id !== currentUserId && (
                         <DeleteButton
                           action={deleteUserAction}

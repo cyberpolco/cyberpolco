@@ -10,6 +10,7 @@ export default function ConfirmDialog({
   title,
   body,
   confirmLabel = "Delete",
+  pendingLabel = "Deleting...",
   pending,
   onConfirm,
   onCancel,
@@ -18,6 +19,7 @@ export default function ConfirmDialog({
   title: string;
   body?: string;
   confirmLabel?: string;
+  pendingLabel?: string;
   pending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -70,7 +72,7 @@ export default function ConfirmDialog({
             className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
           >
             {pending && <Loader2 size={15} className="animate-spin" />}
-            {pending ? "Deleting..." : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </button>
         </div>
       </div>

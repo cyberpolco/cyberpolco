@@ -35,6 +35,7 @@ const adminUser = {
   linkedId: null,
   phone: null,
   phoneUpdatedAt: null,
+  sessionVersion: 1,
 };
 
 const studentUser = { ...adminUser, id: "user-2", role: "viewer" as const, viewerType: "academy_student" as const, linkedId: "enrollment-1" };

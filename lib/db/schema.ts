@@ -153,6 +153,9 @@ export const users = pgTable("users", {
   // PHONE_UPDATE_COOLDOWN_DAYS via lib/auth/phone-cooldown.ts; admin writes
   // bypass that check but still bump this timestamp, resetting the clock.
   phoneUpdatedAt: text("phone_updated_at"),
+  // Copied into every session cookie; a cookie carrying an older number no
+  // longer works. Raised in lib/db/users.ts to log an account out everywhere.
+  sessionVersion: integer("session_version").notNull().default(1),
 });
 
 // Generic keyed content for one-off page sections (hero, mission, vision,

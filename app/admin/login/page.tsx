@@ -80,6 +80,7 @@ async function login(formData: FormData) {
       mustChangePassword: user.mustChangePassword,
       viewerType: user.viewerType,
       linkedId: user.linkedId,
+      sessionVersion: user.sessionVersion,
     });
   } catch {
     redirect("/admin/login?error=config");
@@ -102,9 +103,9 @@ async function login(formData: FormData) {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; reset?: string; tab?: string; captcha?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string; tab?: string; captcha?: string; ended?: string }>;
 }) {
-  const { error, reset, tab, captcha } = await searchParams;
+  const { error, reset, tab, captcha, ended } = await searchParams;
   const locale = await getLoginLocale();
   const t = LOGIN_MESSAGES[locale];
   const errorMessages = {
@@ -140,7 +141,7 @@ export default async function AdminLoginPage({
         hidePassword={t.hidePassword}
         signIn={t.signIn}
         signingIn={t.signingIn}
-        notice={reset === "1" ? t.resetDone : undefined}
+        notice={reset === "1" ? t.resetDone : ended === "1" ? t.sessionEnded : undefined}
         links={{
           forgotPassword: { href: "/admin/forgot-password", label: t.forgotPassword },
           newHere: t.newHere,

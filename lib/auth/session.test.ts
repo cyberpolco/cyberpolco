@@ -12,6 +12,7 @@ const basePayload = {
   email: "admin@example.com",
   role: "super_admin" as const,
   mustChangePassword: false,
+  sessionVersion: 1,
 };
 
 describe("session tokens", () => {

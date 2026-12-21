@@ -274,6 +274,13 @@
       "when": 1797694693805,
       "tag": "0038_starlink_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797861484725,
+      "tag": "0039_session_version",
+      "breakpoints": true
     }
   ]
 }
