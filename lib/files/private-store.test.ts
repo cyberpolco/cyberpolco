@@ -34,16 +34,14 @@ describe("private store", () => {
     expect(privatePathname("nonsense")).toBeUndefined();
   });
 
-  it("deletes a file and the public original it came from", async () => {
+  it("deletes a private file", async () => {
     await deleteStoredFile(`${PRIVATE}/cvs/1-a.pdf`);
-    expect(vi.mocked(del).mock.calls).toEqual([
-      ["cvs/1-a.pdf", { token: "vercel_blob_rw_Priv1_x" }],
-      ["cvs/1-a.pdf", { token: "vercel_blob_rw_Pub1_y" }],
-    ]);
+    expect(vi.mocked(del).mock.calls).toEqual([["cvs/1-a.pdf", { token: "vercel_blob_rw_Priv1_x" }]]);
   });
 
   it("never deletes website images or files elsewhere", async () => {
     await deleteStoredFile(`${PUBLIC}/team-photos/1.png`);
+    await deleteStoredFile(`${PUBLIC}/cvs/1-a.pdf`);
     await deleteStoredFile("https://example.com/cvs/1-a.pdf");
     await deleteStoredFile("local-storage://cv.pdf");
     expect(del).not.toHaveBeenCalled();

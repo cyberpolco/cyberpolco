@@ -3,7 +3,6 @@ import { NextRequest } from "next/server";
 import * as applications from "@/lib/db/academy-applications";
 import * as donations from "@/lib/db/donations";
 import * as activity from "@/lib/db/activity-log";
-import * as files from "@/lib/files/move-to-private";
 import * as passwords from "@/lib/db/starlink-passwords";
 import { GET } from "./route";
 
@@ -31,8 +30,6 @@ describe("academy application cleanup", () => {
     vi.spyOn(donations, "deleteAbandonedDonations").mockResolvedValue(3);
     vi.spyOn(activity, "deleteOldActivity").mockResolvedValue(4);
     vi.spyOn(passwords, "encryptStoredPasswords").mockResolvedValue(5);
-    vi.spyOn(files, "moveFilesToPrivateStore").mockResolvedValue({ moved: 6, unused: {} });
-    vi.spyOn(files, "findLinksToOriginals").mockResolvedValue({ columnsSearched: 1 });
     vi.stubEnv("CRON_SECRET", "s3cret");
     expect(await (await call("Bearer s3cret")).json()).toEqual({
       ok: true,
@@ -40,7 +37,6 @@ describe("academy application cleanup", () => {
       deletedDonations: 3,
       deletedActivity: 4,
       encryptedRecords: 5,
-      files: { moved: 6, unused: {} },
     });
   });
 

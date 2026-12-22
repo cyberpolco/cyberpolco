@@ -2,7 +2,7 @@ import { del, get, issueSignedToken, presignUrl, put } from "@vercel/blob";
 import { folderOf } from "./folders";
 
 /**
- * Two Blob stores: the public one (BLOB_READ_WRITE_TOKEN) holds the
+ * Two Blob stores: the public one (BLOB_READ_WRITE_TOKEN) holds only the
  * website's images; this private one holds CVs, receipts, invoices,
  * certificates and lesson materials. Nothing in it opens without our token,
  * so visitors only get files through /api/files.
@@ -33,13 +33,6 @@ function pathnameIn(url: string, origin: string): string | undefined {
 /** The file's path if it's in our own private store, else undefined. */
 export function privatePathname(url: string): string | undefined {
   return pathnameIn(url, storeOrigin(privateToken(), "private"));
-}
-
-/** The path of a private kind of file still in our public store. */
-export function publicOriginalPathname(url: string): string | undefined {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  const pathname = token ? pathnameIn(url, storeOrigin(token, "public")) : undefined;
-  return pathname && folderOf(pathname) ? pathname : undefined;
 }
 
 export async function putPrivateFile(
@@ -79,14 +72,8 @@ export async function temporaryLink(pathname: string): Promise<string> {
   return presignedUrl;
 }
 
-/**
- * Deletes a private kind of file, and the public original it was copied from
- * if that is still there. Leaves addresses outside our stores alone.
- */
+/** Deletes a file from the private store. Leaves any other address alone. */
 export async function deleteStoredFile(url: string): Promise<void> {
-  const pathname = privatePathname(url) ?? publicOriginalPathname(url);
-  if (!pathname || !folderOf(pathname)) return;
-  await del(pathname, { token: privateToken() });
-  const publicToken = process.env.BLOB_READ_WRITE_TOKEN;
-  if (publicToken) await del(pathname, { token: publicToken });
+  const pathname = privatePathname(url);
+  if (pathname && folderOf(pathname)) await del(pathname, { token: privateToken() });
 }
