@@ -9,8 +9,8 @@ import {
   receipts,
   starlinkInvoices,
 } from "@/lib/db/schema";
-import { PRIVATE_FOLDERS, folderOf } from "./folders";
-import { privatePathname, publicOriginalPathname, putPrivateFile } from "./private-store";
+import { folderOf } from "./folders";
+import { privatePathname, privateToken, publicOriginalPathname, putPrivateFile } from "./private-store";
 
 // Also as a page would encode it (next/image), with %2F for /.
 const LINK_TO_ORIGINAL =
@@ -24,7 +24,7 @@ const LINK_TO_ORIGINAL =
  *
  * Temporary: remove once the originals have been deleted.
  */
-export async function moveFilesToPrivateStore(): Promise<{ moved: number; unused: Record<string, number> }> {
+export async function moveFilesToPrivateStore(): Promise<{ moved: number; unused: Record<string, number | string[]> }> {
   const newUrls = new Map<string, string>();
   const used = new Set<string>();
   let moved = 0;
@@ -117,18 +117,20 @@ export async function moveFilesToPrivateStore(): Promise<{ moved: number; unused
     moved++;
   }
 
-  // Originals no record mentions any more, e.g. CVs of deleted applications.
-  const unused: Record<string, number> = {};
-  for (const folder of PRIVATE_FOLDERS) {
-    let cursor: string | undefined;
-    do {
-      const page = await list({ prefix: `${folder}/`, cursor, token: process.env.BLOB_READ_WRITE_TOKEN });
-      for (const blob of page.blobs) {
-        if (!used.has(blob.pathname)) unused[folder] = (unused[folder] ?? 0) + 1;
-      }
-      cursor = page.hasMore ? page.cursor : undefined;
-    } while (cursor);
-  }
+  // Files in the private store no record mentions. Receipt names are
+  // payment IDs, safe to log; others are counted only.
+  const unused: Record<string, number | string[]> = {};
+  let cursor: string | undefined;
+  do {
+    const page = await list({ cursor, token: privateToken() });
+    for (const blob of page.blobs) {
+      if (used.has(blob.pathname)) continue;
+      const folder = folderOf(blob.pathname) ?? "other";
+      if (folder === "receipts") unused.receipts = [...((unused.receipts as string[]) ?? []), blob.pathname];
+      else unused[folder] = ((unused[folder] as number) ?? 0) + 1;
+    }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
   return { moved, unused };
 }
 
