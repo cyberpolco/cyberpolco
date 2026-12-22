@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { routing } from "@/i18n/routing";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { isRouteAllowed } from "@/lib/auth/roles";
+import { newNonce, portalCsp } from "@/lib/security/csp";
 
 const intlProxy = createMiddleware(routing);
 
@@ -19,7 +20,7 @@ export default function proxy(request: NextRequest) {
     // The reset pages are reached from a "forgot password" email, usually
     // with no session at all — and harmless with one. session-ended clears a
     // cookie that still looks valid here. No redirect below applies to them.
-    if (OPEN_PAGES.has(pathname)) return NextResponse.next();
+    if (OPEN_PAGES.has(pathname)) return withPortalCsp(request);
 
     const isLoginPage = pathname === "/admin/login";
     // Signature only: whether the session was ended since is checked by
@@ -48,11 +49,25 @@ export default function proxy(request: NextRequest) {
       }
     }
 
-    return NextResponse.next();
+    return withPortalCsp(request);
   }
 
   // Everything else (public site) goes through locale routing
   return intlProxy(request);
+}
+
+/**
+ * Lets the portal page through with a fresh nonce. Next.js reads it from the
+ * request's CSP header and puts it on its own scripts; the browser gets the
+ * same policy and runs nothing else.
+ */
+function withPortalCsp(request: NextRequest): NextResponse {
+  const csp = portalCsp(newNonce(), process.env.NODE_ENV === "development");
+  const headers = new Headers(request.headers);
+  headers.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {
