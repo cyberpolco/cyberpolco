@@ -15,8 +15,7 @@ export default async function QuizGradingPage() {
       const course = enrollment ? await getAcademyCourseById(enrollment.courseId) : undefined;
       const quiz = course ? findQuizById(course, submission.quizId) : undefined;
       const pendingCount = submission.answers.filter((a) => a.reviewStatus === "pending").length;
-      const failedCount = submission.answers.filter((a) => a.aiGradingStatus === "failed").length;
-      return { submission, enrollment, course, quiz, pendingCount, failedCount };
+      return { submission, enrollment, course, quiz, pendingCount };
     })
   );
 
@@ -24,12 +23,12 @@ export default async function QuizGradingPage() {
     <div>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Quiz Grading</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">
-        Free-text answers graded by AI wait here for a teacher to approve or adjust — a student&apos;s score and
-        course progression stay blocked until every answer on their submission is reviewed.
+        Written answers wait here for a teacher or super admin to read and score — a student&apos;s score and
+        course progression stay blocked until every answer on their submission is graded.
       </p>
 
       <div className="mt-6 space-y-3">
-        {rows.map(({ submission, enrollment, course, quiz, pendingCount, failedCount }) => (
+        {rows.map(({ submission, enrollment, course, quiz, pendingCount }) => (
           <Link
             key={submission.id}
             href={`/admin/academy/grading/${submission.id}`}
@@ -45,13 +44,8 @@ export default async function QuizGradingPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {failedCount > 0 && (
-                  <span className="rounded-full bg-status-critical/15 px-2.5 py-0.5 text-xs font-semibold text-status-critical">
-                    {failedCount} AI grading failed
-                  </span>
-                )}
                 <span className="rounded-full bg-status-warning/15 px-2.5 py-0.5 text-xs font-semibold text-status-warning">
-                  {pendingCount} pending review
+                  {pendingCount} to grade
                 </span>
               </div>
             </div>

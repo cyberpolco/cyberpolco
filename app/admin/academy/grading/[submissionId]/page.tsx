@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/rbac";
 import { getQuizSubmissionById, getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
 import { findQuizById } from "@/lib/academy/quiz";
-import { approveAiGradingAction, adjustGradingAction, retryAiGradingAction } from "@/lib/actions/academy";
+import { adjustGradingAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -73,44 +73,8 @@ export default async function QuizGradingDetailPage({
                 </p>
               </div>
 
-              {answer.aiGradingStatus === "graded" && (
-                <div className="mt-3 rounded-lg bg-brand-blue/5 p-3 text-sm">
-                  <p className="font-semibold text-brand-blue">AI suggested score: {answer.aiScorePercent}%</p>
-                  {answer.aiRationale && (
-                    <p className="mt-1 text-xs text-brand-gray dark:text-white/60">{answer.aiRationale}</p>
-                  )}
-                </div>
-              )}
-
-              {answer.aiGradingStatus === "failed" && (
-                <div className="mt-3 rounded-lg bg-status-critical/10 p-3 text-sm text-status-critical">
-                  <p className="font-semibold">AI grading failed: {answer.aiError}</p>
-                  <form action={retryAiGradingAction} className="mt-2">
-                    <input type="hidden" name="answerId" value={answer.id} />
-                    <input type="hidden" name="submissionId" value={submission.id} />
-                    <SubmitButton variant="compact" pendingLabel="Retrying...">
-                      Retry AI grading
-                    </SubmitButton>
-                  </form>
-                </div>
-              )}
-
               {answer.reviewStatus === "pending" && (
                 <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-black/10 dark:border-white/15 pt-3">
-                  {answer.aiGradingStatus === "graded" && (
-                    <form action={approveAiGradingAction}>
-                      <input type="hidden" name="answerId" value={answer.id} />
-                      <input type="hidden" name="submissionId" value={submission.id} />
-                      <SubmitButton
-                        variant="subtle"
-                        pendingLabel="Approving..."
-                        className="!border-none !bg-status-good/10 !text-status-good hover:!bg-status-good/20"
-                      >
-                        Approve {answer.aiScorePercent}%
-                      </SubmitButton>
-                    </form>
-                  )}
-
                   <form action={adjustGradingAction} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="answerId" value={answer.id} />
                     <input type="hidden" name="submissionId" value={submission.id} />
@@ -123,7 +87,6 @@ export default async function QuizGradingDetailPage({
                         name="scorePercent"
                         min={0}
                         max={100}
-                        defaultValue={answer.aiScorePercent ?? undefined}
                         required
                         className="w-24 rounded-lg border border-black/10 dark:border-white/15 px-2.5 py-1.5 text-sm dark:bg-white/5 dark:text-white"
                       />

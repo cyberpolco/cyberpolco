@@ -15,7 +15,7 @@ type QuestionRow =
 const TYPE_LABELS: Record<QuestionType, string> = {
   multiple_choice: "Multiple choice (single answer)",
   multiple_select: "Multiple select (all-or-nothing)",
-  free_text: "Free text (AI graded)",
+  free_text: "Written answer (graded by a teacher)",
 };
 
 // Self-contained: manages its own question/option state and renders the
@@ -259,7 +259,7 @@ export default function QuizEditor({
                     value={q.rubric}
                     onChange={(e) => updateQuestion(q.key, { rubric: e.target.value })}
                     name={`${namePrefix}_question_${qi}_rubric`}
-                    placeholder="What should the AI look for in a good answer?"
+                    placeholder="What should a good answer include?"
                     rows={2}
                     className="w-full rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
                   />
@@ -278,8 +278,7 @@ export default function QuizEditor({
                   />
                 </div>
                 <p className="text-xs text-brand-gray dark:text-white/60">
-                  The rubric and model answer are sent to the AI grader; a teacher still reviews every AI-suggested
-                  score before it counts.
+                  Students don&apos;t see the rubric or model answer: they guide whoever grades the answer.
                 </p>
               </div>
             )}

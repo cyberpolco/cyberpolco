@@ -27,7 +27,7 @@ const sections = [
   {
     href: "/admin/academy/grading",
     label: "Quiz Grading",
-    description: "Review AI-graded free-text answers before scores are finalized.",
+    description: "Read and score written quiz answers.",
     icon: ClipboardList,
   },
 ];

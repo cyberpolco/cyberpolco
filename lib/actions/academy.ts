@@ -1,7 +1,6 @@
 "use server";
 
 import crypto from "crypto";
-import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
@@ -22,7 +21,6 @@ import {
   createQuizSubmission,
   updateQuizAnswerReview,
   recomputeSubmissionScore,
-  getQuizAnswerById,
   setEnrollmentLearningMode,
   markEnrollmentFeePaid,
   type AcademyCourse,
@@ -51,7 +49,6 @@ import {
   findQuizById,
   fromDatetimeLocalValue,
 } from "@/lib/academy/quiz";
-import { gradeSubmissionFreeTextAnswers, retryAiGradingForAnswer } from "@/lib/academy/ai-grading";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 import { initiateDeposit, predictProvider, checkDepositStatus } from "@/lib/pawapay/client";
 import {
@@ -770,13 +767,12 @@ export async function submitQuizAction(formData: FormData) {
       };
     }
 
-    // free_text — graded asynchronously (see the after() call below), and
-    // not finalized until a teacher approves/adjusts it.
+    // free_text — a teacher or super admin reads it and sets the score.
     return {
       ...base,
       freeTextResponse: field(formData, `question_${q.id}`),
       scorePercent: 0,
-      aiGradingStatus: "pending" as const,
+      aiGradingStatus: "not_applicable" as const,
       reviewStatus: "pending" as const,
     };
   });
@@ -798,45 +794,11 @@ export async function submitQuizAction(formData: FormData) {
     answers
   );
 
-  // Runs after the response is sent — doesn't block the student's redirect.
-  // If it fails (or ANTHROPIC/GEMINI credentials aren't configured), the
-  // free_text rows stay aiGradingStatus:"failed"/"pending" and surface in
-  // the teacher review queue for manual grading instead.
-  if (hasFreeText) {
-    after(() => gradeSubmissionFreeTextAnswers(submissionId));
-  }
-
   revalidatePath(resultPath);
   redirect(resultPath);
 }
 
-// Teacher review of an AI-graded free_text answer — modeled on
-// approvePendingChangeAction/rejectPendingChangeAction in
-// lib/actions/pending-changes.ts, but scoped to one answer row (a numeric
-// score adjustment, not a whole-record replace) since many rows can belong
-// to one submission and review is a teacher action, not super_admin-only.
-export async function approveAiGradingAction(formData: FormData) {
-  const session = await requireRole(["super_admin", "teacher"]);
-
-  const answerId = field(formData, "answerId");
-  const submissionId = field(formData, "submissionId");
-  const answer = await getQuizAnswerById(answerId);
-  if (!answer || answer.aiScorePercent === null) {
-    revalidatePath(`/admin/academy/grading/${submissionId}`);
-    return;
-  }
-
-  await updateQuizAnswerReview(answerId, {
-    status: "approved",
-    reviewedBy: session.userId,
-    scorePercent: answer.aiScorePercent,
-  });
-  await recomputeSubmissionScore(submissionId);
-
-  revalidatePath(`/admin/academy/grading/${submissionId}`);
-  revalidatePath("/admin/academy/grading");
-}
-
+// A teacher or super admin sets the score of a written answer.
 export async function adjustGradingAction(formData: FormData) {
   const session = await requireRole(["super_admin", "teacher"]);
 
@@ -857,16 +819,3 @@ export async function adjustGradingAction(formData: FormData) {
   revalidatePath("/admin/academy/grading");
 }
 
-// Re-runs AI grading for one answer whose aiGradingStatus is "failed" —
-// invoked from the (already-authenticated) admin review page, so it's safe
-// to call gradeFreeTextAnswer synchronously here (unlike the untrusted
-// submission path, which defers via after()).
-export async function retryAiGradingAction(formData: FormData) {
-  await requireRole(["super_admin", "teacher"]);
-
-  const answerId = field(formData, "answerId");
-  const submissionId = field(formData, "submissionId");
-  await retryAiGradingForAnswer(answerId);
-
-  revalidatePath(`/admin/academy/grading/${submissionId}`);
-}

@@ -139,30 +139,16 @@ describe("computeSubmissionScore", () => {
 });
 
 describe("isSubmissionFullyGraded", () => {
-  function makeAnswer(overrides: Partial<Pick<QuizAnswer, "aiGradingStatus" | "reviewStatus">> = {}) {
-    return { aiGradingStatus: "not_applicable" as const, reviewStatus: "not_applicable" as const, ...overrides };
-  }
+  const answer = (reviewStatus: QuizAnswer["reviewStatus"]) => ({ reviewStatus });
 
-  it("is true when every answer is resolved", () => {
-    expect(
-      isSubmissionFullyGraded([makeAnswer(), makeAnswer({ aiGradingStatus: "graded", reviewStatus: "approved" })])
-    ).toBe(true);
+  it("is true once every written answer has a score from a teacher", () => {
+    expect(isSubmissionFullyGraded([answer("not_applicable"), answer("adjusted")])).toBe(true);
+    // Scored back when AI suggested scores.
+    expect(isSubmissionFullyGraded([answer("approved")])).toBe(true);
   });
 
-  it("is false while any answer is awaiting AI grading", () => {
-    expect(isSubmissionFullyGraded([makeAnswer(), makeAnswer({ aiGradingStatus: "pending", reviewStatus: "pending" })])).toBe(
-      false
-    );
-  });
-
-  it("is false while any answer is awaiting teacher review", () => {
-    expect(
-      isSubmissionFullyGraded([makeAnswer(), makeAnswer({ aiGradingStatus: "graded", reviewStatus: "pending" })])
-    ).toBe(false);
-  });
-
-  it("is false while any answer's AI grading failed (still needs manual review)", () => {
-    expect(isSubmissionFullyGraded([makeAnswer({ aiGradingStatus: "failed", reviewStatus: "pending" })])).toBe(false);
+  it("is false while any written answer is waiting for a teacher", () => {
+    expect(isSubmissionFullyGraded([answer("not_applicable"), answer("pending")])).toBe(false);
   });
 });
 

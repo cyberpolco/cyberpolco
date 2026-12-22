@@ -38,8 +38,7 @@ export type MultipleSelectQuestion = QuizQuestionBase & {
 
 export type FreeTextQuestion = QuizQuestionBase & {
   type: "free_text";
-  // Sent to the AI grader alongside the student's response — see
-  // lib/academy/ai-grading.ts.
+  // Guidance shown to whoever grades the answer.
   rubric: string;
   modelAnswer: string;
 };
@@ -82,10 +81,10 @@ export type QuizAnswer = {
   freeTextResponse: string | null; // free_text
   // 0-100, this question's contribution to the quiz score. multiple_choice
   // /multiple_select resolve this synchronously at submit time. free_text
-  // starts at 0 and only becomes authoritative once reviewStatus is
-  // "approved" or "adjusted" — see aiScorePercent for the interim AI
-  // suggestion, which is not shown to the student pre-approval.
+  // starts at 0 and only counts once a teacher has set it (reviewStatus
+  // "adjusted"; "approved" is from when AI suggested scores).
   scorePercent: number;
+  // AI grading was removed; kept for answers saved before.
   aiGradingStatus: "not_applicable" | "pending" | "graded" | "failed";
   aiScorePercent: number | null;
   aiRationale: string | null;
@@ -461,35 +460,6 @@ export async function getQuizAnswerById(id: string): Promise<QuizAnswer | undefi
   return row;
 }
 
-export async function updateQuizAnswerAiGrading(
-  id: string,
-  update:
-    | { status: "graded"; scorePercent: number; rationale: string; gradedAt: string }
-    | { status: "failed"; error: string }
-): Promise<void> {
-  if (update.status === "graded") {
-    await db
-      .update(academyQuizAnswersTable)
-      .set({
-        aiGradingStatus: "graded",
-        aiScorePercent: update.scorePercent,
-        aiRationale: update.rationale,
-        aiGradedAt: update.gradedAt,
-        aiError: null,
-        // The AI's suggestion becomes the row's working score — still
-        // provisional (not shown to the student) until reviewStatus leaves
-        // "pending".
-        scorePercent: update.scorePercent,
-      })
-      .where(eq(academyQuizAnswersTable.id, id));
-  } else {
-    await db
-      .update(academyQuizAnswersTable)
-      .set({ aiGradingStatus: "failed", aiError: update.error })
-      .where(eq(academyQuizAnswersTable.id, id));
-  }
-}
-
 export async function updateQuizAnswerReview(
   id: string,
   update: { status: "approved" | "adjusted"; reviewedBy: string; scorePercent: number; reviewNote?: string | null }
@@ -508,9 +478,8 @@ export async function updateQuizAnswerReview(
 
 // The single choke point that finalizes a submission: recomputes
 // scorePercent from current answer rows and flips gradingStatus to "graded"
-// (setting finalizedAt) once no answer is still aiGradingStatus:"pending" or
-// reviewStatus:"pending". Called after initial submit, after AI grading
-// completes, and after each teacher review action.
+// (setting finalizedAt) once no answer is still reviewStatus:"pending".
+// Called after initial submit and after each teacher grading action.
 export async function recomputeSubmissionScore(submissionId: string): Promise<QuizSubmission | undefined> {
   const answers = await db
     .select()

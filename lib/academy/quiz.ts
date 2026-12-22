@@ -34,21 +34,19 @@ export function scoreMultipleSelect(
   return 100;
 }
 
-// free_text has no synchronous scorer — see lib/academy/ai-grading.ts. Its
-// answer row starts at scorePercent: 0 with aiGradingStatus/reviewStatus
-// "pending" and is folded into computeSubmissionScore like any other answer
-// once graded.
+// free_text has no automatic scorer: its answer starts at scorePercent 0
+// with reviewStatus "pending", and counts once a teacher sets the score.
 
 export function computeSubmissionScore(answers: { scorePercent: number }[]): number {
   if (answers.length === 0) return 0;
   return Math.round(answers.reduce((sum, a) => sum + a.scorePercent, 0) / answers.length);
 }
 
-// A submission is fully graded once no answer is still awaiting AI grading
-// or teacher review — the choke point recomputeSubmissionScore uses to
-// decide whether gradingStatus flips to "graded".
-export function isSubmissionFullyGraded(answers: Pick<QuizAnswer, "aiGradingStatus" | "reviewStatus">[]): boolean {
-  return answers.every((a) => a.aiGradingStatus !== "pending" && a.reviewStatus !== "pending");
+// A submission is fully graded once no answer is waiting for a teacher —
+// the choke point recomputeSubmissionScore uses to decide whether
+// gradingStatus flips to "graded".
+export function isSubmissionFullyGraded(answers: Pick<QuizAnswer, "reviewStatus">[]): boolean {
+  return answers.every((a) => a.reviewStatus !== "pending");
 }
 
 // Searches every module's test plus the course's final exam for a matching

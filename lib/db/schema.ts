@@ -353,16 +353,15 @@ export const academyQuizQuestions = pgTable("academy_quiz_questions", {
   options: jsonb("options").$type<string[] | null>(), // multiple_choice / multiple_select only
   correctOptionIndex: integer("correct_option_index"), // multiple_choice only
   correctOptionIndexes: jsonb("correct_option_indexes").$type<number[] | null>(), // multiple_select only, all-or-nothing set
-  rubric: text("rubric"), // free_text only — sent to the AI grader
-  modelAnswer: text("model_answer"), // free_text only — sent to the AI grader
+  rubric: text("rubric"), // free_text only — guidance for the grader
+  modelAnswer: text("model_answer"), // free_text only — guidance for the grader
 });
 
 // One row per student attempt at a module test or the final exam. Identity
 // fields (id, enrollmentId, quizId, submittedAt) are immutable — a second
 // attempt is rejected outright, no retakes (lib/actions/academy.ts
 // submitQuizAction). scorePercent/gradingStatus/finalizedAt ARE updated in
-// place as grading resolves (AI grading, then teacher review of any
-// free-text answers), always by recomputing from academyQuizAnswers rows —
+// place as a teacher grades any written answers, always by recomputing from academyQuizAnswers rows —
 // never a freeform overwrite.
 export const academyQuizSubmissions = pgTable("academy_quiz_submissions", {
   id: text("id").primaryKey(),
@@ -392,7 +391,7 @@ export const academyQuizAnswers = pgTable("academy_quiz_answers", {
   // 0-100, this question's contribution to the submission's overall score.
   scorePercent: integer("score_percent").notNull(),
 
-  // --- free_text / AI grading only; "not_applicable" for other types ---
+  // --- From when AI suggested scores (removed): kept for old answers. ---
   aiGradingStatus: text("ai_grading_status", { enum: ["not_applicable", "pending", "graded", "failed"] })
     .notNull()
     .default("not_applicable"),

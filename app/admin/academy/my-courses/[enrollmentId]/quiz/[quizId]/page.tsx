@@ -17,7 +17,7 @@ import { stepLabel } from "@/lib/academy/step-label";
 
 // Border/background for a submitted question's review card: green/red for
 // instantly-graded types, a neutral amber for a free_text answer still
-// awaiting AI grading or teacher review (its correctness isn't known yet).
+// waiting for a teacher to grade it (its correctness isn't known yet).
 function cardClass(question: QuizQuestion, answer: QuizAnswer | undefined): string {
   if (question.type === "free_text") {
     if (!answer || answer.reviewStatus === "pending") {
