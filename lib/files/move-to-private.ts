@@ -1,5 +1,5 @@
 import { list } from "@vercel/blob";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   academyCourses,
@@ -11,6 +11,10 @@ import {
 } from "@/lib/db/schema";
 import { PRIVATE_FOLDERS, folderOf } from "./folders";
 import { privatePathname, publicOriginalPathname, putPrivateFile } from "./private-store";
+
+// Also as a page would encode it (next/image), with %2F for /.
+const LINK_TO_ORIGINAL =
+  /\.public\.blob\.vercel-storage\.com(?:\/|%2F)(?:cvs|receipts|invoices|certificates|lesson-materials)(?:\/|%2F)/gi;
 
 /**
  * Copies files that were uploaded before the private store existed, and
@@ -126,4 +130,34 @@ export async function moveFilesToPrivateStore(): Promise<{ moved: number; unused
     } while (cursor);
   }
   return { moved, unused };
+}
+
+/**
+ * Read only. Searches every text column of every table for a link to a
+ * private kind of file in the public store: before the originals are
+ * deleted, nothing should still point at one. Returns counts per column.
+ */
+export async function findLinksToOriginals(): Promise<Record<string, number>> {
+  const columns = (
+    await db.execute(sql`
+      select c.table_name as t, c.column_name as c
+      from information_schema.columns c
+      join information_schema.tables t using (table_schema, table_name)
+      where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
+        and c.data_type in ('text', 'character varying', 'jsonb', 'json', 'ARRAY')`)
+  ).rows as { t: string; c: string }[];
+
+  const found: Record<string, number> = { columnsSearched: columns.length };
+  for (const { t, c } of columns) {
+    const column = sql.raw(`"${t.replaceAll('"', '""')}"."${c.replaceAll('"', '""')}"`);
+    const rows = (
+      await db.execute(
+        sql`select ${column}::text as v from ${sql.raw(`"${t.replaceAll('"', '""')}"`)}
+            where ${column}::text ilike '%.public.blob.vercel-storage.com%'`
+      )
+    ).rows as { v: string }[];
+    const n = rows.reduce((sum, { v }) => sum + (v.match(LINK_TO_ORIGINAL) ?? []).length, 0);
+    if (n) found[`${t}.${c}`] = n;
+  }
+  return found;
 }

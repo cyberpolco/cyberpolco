@@ -32,6 +32,7 @@ describe("academy application cleanup", () => {
     vi.spyOn(activity, "deleteOldActivity").mockResolvedValue(4);
     vi.spyOn(passwords, "encryptStoredPasswords").mockResolvedValue(5);
     vi.spyOn(files, "moveFilesToPrivateStore").mockResolvedValue({ moved: 6, unused: {} });
+    vi.spyOn(files, "findLinksToOriginals").mockResolvedValue({ columnsSearched: 1 });
     vi.stubEnv("CRON_SECRET", "s3cret");
     expect(await (await call("Bearer s3cret")).json()).toEqual({
       ok: true,
