@@ -6,6 +6,7 @@ import { renderTemplate } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { BASE_URL } from "@/lib/seo";
+import { reportProblem } from "@/lib/problems/report";
 
 // Students created before self-registration signed in with their Student ID
 // or personal email. The login page now only accepts a cpcac…@cyberpolco.com
@@ -42,6 +43,13 @@ export async function assignStudentLoginId(user: User): Promise<{ loginId: strin
     return { loginId, emailed: true };
   } catch (err) {
     console.error(`Failed to email new login ID to user ${user.id}:`, err);
+    await reportProblem({
+      key: `login.email:${loginId}`,
+      severity: "urgent",
+      title: "A student's new login ID couldn't be emailed",
+      details: `Login ID ${loginId}. It already works: tell the student by hand.`,
+      link: "/admin/users",
+    });
     return { loginId, emailed: false };
   }
 }

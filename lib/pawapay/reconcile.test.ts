@@ -36,6 +36,8 @@ function makeTransaction(overrides: Partial<DepositTransaction> = {}): DepositTr
   };
 }
 
+const { reportProblem } = await import("@/lib/problems/report");
+
 describe("applyDepositOutcome", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -95,6 +97,15 @@ describe("applyDepositOutcome", () => {
     vi.mocked(generateReceiptForDeposit).mockRejectedValueOnce(new Error("blob upload failed"));
     await expect(applyDepositOutcome(makeTransaction(), "COMPLETED")).resolves.toBeUndefined();
     expect(applyStarlinkDepositPayment).toHaveBeenCalledWith(expect.objectContaining({ referenceId: "site-1" }));
+  });
+
+  it("alerts the team when a completed payment can't be applied, and still fails so pawaPay retries", async () => {
+    vi.mocked(markEnrollmentFeePaid).mockRejectedValueOnce(new Error("db down"));
+    const tx = { id: "t1", pawapayId: "d-9", referenceType: "academy_fee" as const, referenceId: "e1", amount: "20.00", currency: "USD" };
+    await expect(applyDepositOutcome(tx, "COMPLETED")).rejects.toThrow("db down");
+    expect(reportProblem).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "payment.not_applied:d-9", severity: "urgent", link: "/admin/academy/students" })
+    );
   });
 
   it("activates the application and generates a receipt on a COMPLETED academy_registration deposit", async () => {

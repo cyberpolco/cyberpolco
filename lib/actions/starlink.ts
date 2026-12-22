@@ -34,6 +34,7 @@ import { getOpenSubscriptionInvoice } from "@/lib/db/starlink-invoices";
 import { amountDueForKitCents } from "@/lib/invoices/service";
 import { isIsoDate } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { reportPawaPayRejection, reportPawaPayUnreachable } from "@/lib/pawapay/alerts";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -230,6 +231,7 @@ export async function initiateStarlinkDepositAction(
     prediction = await predictProvider(phoneNumber);
   } catch (err) {
     console.error("PawaPay predict-provider failed:", err);
+    await reportPawaPayUnreachable(err);
     return { ok: false, message: t.payment.errors.verifyFailed };
   }
   if (prediction.country !== "COD") {
@@ -266,11 +268,13 @@ export async function initiateStarlinkDepositAction(
   } catch (err) {
     await markPawaPayTransactionStatus(depositId, "FAILED", {});
     console.error("PawaPay initiate deposit failed:", err);
+    await reportPawaPayUnreachable(err);
     return { ok: false, message: t.payment.errors.unreachable };
   }
 
   if (result.status === "REJECTED") {
     await markPawaPayTransactionStatus(depositId, "REJECTED", result.failureReason ?? {});
+    await reportPawaPayRejection(result.failureReason?.failureCode);
     return {
       ok: false,
       message: result.failureReason?.failureMessage || t.payment.errors.rejected,

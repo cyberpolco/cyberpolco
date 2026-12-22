@@ -7,6 +7,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { contactEmails } from "@/lib/content/company";
+import { reportProblem } from "@/lib/problems/report";
 
 // Every "Get in touch" message is copied to both team inboxes.
 const INQUIRY_RECIPIENTS = [contactEmails.info, contactEmails.alt];
@@ -84,6 +85,13 @@ export async function POST(req: NextRequest) {
     inquiry = await addInquiry({ name, company, position, email, subject, message });
   } catch (err) {
     console.error("Failed to save contact inquiry:", err);
+    await reportProblem({
+      key: "contact.save",
+      severity: "daily",
+      title: "A contact form message was lost",
+      details: "It couldn't be saved. The visitor was asked to try again.",
+      link: "/admin/inquiries",
+    });
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 
@@ -98,6 +106,13 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Failed to send inquiry notification to the team:", err);
+    await reportProblem({
+      key: "contact.team",
+      severity: "daily",
+      title: "You weren't told about a new inquiry",
+      details: "The message is saved, but the email to the team failed.",
+      link: "/admin/inquiries",
+    });
   }
 
   try {
@@ -108,6 +123,13 @@ export async function POST(req: NextRequest) {
     await sendEmail({ to: email, subject: emailSubject, html });
   } catch (err) {
     console.error("Failed to send contact acknowledgement email:", err);
+    await reportProblem({
+      key: "contact.ack",
+      severity: "daily",
+      title: "A visitor didn't get the contact form confirmation",
+      details: "Their message is saved. Only the automatic reply failed.",
+      link: "/admin/inquiries",
+    });
   }
 
   return NextResponse.json({ ok: true, id: inquiry.id });

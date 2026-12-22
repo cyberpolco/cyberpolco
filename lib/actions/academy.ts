@@ -59,6 +59,7 @@ import {
   IN_PROGRESS_STATUSES,
 } from "@/lib/db/payments";
 import { applyDepositOutcome } from "@/lib/pawapay/reconcile";
+import { reportPawaPayRejection, reportPawaPayUnreachable } from "@/lib/pawapay/alerts";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -521,6 +522,7 @@ export async function initiateAcademyDepositAction(
     prediction = await predictProvider(phoneNumber);
   } catch (err) {
     console.error("PawaPay predict-provider failed:", err);
+    await reportPawaPayUnreachable(err);
     return { ok: false, message: t.payment.errors.verifyFailed };
   }
   if (prediction.country !== "COD") {
@@ -568,11 +570,13 @@ export async function initiateAcademyDepositAction(
   } catch (err) {
     await markPawaPayTransactionStatus(depositId, "FAILED", {});
     console.error("PawaPay initiate deposit failed:", err);
+    await reportPawaPayUnreachable(err);
     return { ok: false, message: t.payment.errors.unreachable };
   }
 
   if (result.status === "REJECTED") {
     await markPawaPayTransactionStatus(depositId, "REJECTED", result.failureReason ?? {});
+    await reportPawaPayRejection(result.failureReason?.failureCode);
     return {
       ok: false,
       message: result.failureReason?.failureMessage || t.payment.errors.rejected,

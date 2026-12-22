@@ -1,6 +1,7 @@
 import { getTechnicianEmails, getSuperAdminEmails } from "@/lib/db/users";
 import { sendTemplatedEmail } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
+import { reportProblem } from "@/lib/problems/report";
 
 export async function notifyTechniciansOfHelpRequest(vars: {
   clientName: string;
@@ -27,6 +28,13 @@ export async function notifyTechniciansOfHelpRequest(vars: {
       });
     } catch (err) {
       console.error(`Failed to email technician ${email} about help request:`, err);
+      await reportProblem({
+        key: `help.email:${vars.clientId}`,
+        severity: "daily",
+        title: "A Starlink help request email couldn't be sent",
+        details: `Client ID ${vars.clientId} asked for a technician, but at least one staff member wasn't emailed.`,
+        link: "/admin/starlink",
+      });
     }
 
     // SMS channel — LATER PHASE. Add here, inside the same per-recipient

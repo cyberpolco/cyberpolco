@@ -32,6 +32,7 @@ export const ACTIVITY_LABELS = {
   "team_member.deleted": "Deleted a team member",
   "achievement.deleted": "Deleted an achievement",
   "client_logo.deleted": "Deleted a client logo",
+  "problem.resolved": "Marked a problem as resolved",
 } as const;
 
 export type ActivityAction = keyof typeof ACTIVITY_LABELS;

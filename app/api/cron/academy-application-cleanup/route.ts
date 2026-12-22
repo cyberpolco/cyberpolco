@@ -4,6 +4,7 @@ import { deleteAbandonedApplications } from "@/lib/db/academy-applications";
 import { deleteOldActivity } from "@/lib/db/activity-log";
 import { deleteAbandonedDonations } from "@/lib/db/donations";
 import { encryptStoredPasswords } from "@/lib/db/starlink-passwords";
+import { reportIfJobFails } from "@/lib/problems/cron";
 
 /**
  * Triggered daily by Vercel Cron (see vercel.json), authorized with the
@@ -16,7 +17,10 @@ export async function GET(req: NextRequest) {
   if (!isAuthorizedCronRequest(req.headers)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  return reportIfJobFails("data cleanup", runJob);
+}
 
+async function runJob() {
   const now = new Date();
   const deleted = await deleteAbandonedApplications(now);
   const deletedDonations = await deleteAbandonedDonations(now);

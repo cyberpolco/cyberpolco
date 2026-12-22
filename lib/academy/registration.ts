@@ -27,6 +27,7 @@ import { getReceiptsForReference } from "@/lib/db/receipts";
 import { mergePdfs } from "@/lib/receipts/pdf-kit";
 import { buildRegistrationProofPdf } from "./registration-proof";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
+import { reportProblem } from "@/lib/problems/report";
 
 // No 0/O/1/l/I — the password is typed by hand from an email, often on a phone.
 const TEMP_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -114,6 +115,13 @@ async function activate(
       await saveLearnerProfile(studentId, application.answers);
     } catch (err) {
       console.error(`Failed to save learner profile for application ${application.id}:`, err);
+      await reportProblem({
+        key: `profile.save:${application.id}`,
+        severity: "daily",
+        title: "A student's registration answers weren't copied to their profile",
+        details: `Student ID ${studentId}. The answers are still on the application.`,
+        link: "/admin/academy/applications",
+      });
     }
   }
 
@@ -152,6 +160,16 @@ async function activate(
       receipt = await issueRegistrationReceipt(application, transaction);
     } catch (err) {
       console.error(`Failed to issue registration receipt for application ${application.id}:`, err);
+      // For a mobile money payment, applyDepositOutcome tries once more.
+      if (!transaction) {
+        await reportProblem({
+          key: `receipt.failed:${application.id}`,
+          severity: "urgent",
+          title: "A registration receipt couldn't be created",
+          details: `Student ID ${studentId}, paid in cash. The account was created; the receipt is missing.`,
+          link: "/admin/academy/applications",
+        });
+      }
     }
 
     // The account exists either way; a failed email is recoverable with
@@ -160,6 +178,13 @@ async function activate(
       await sendLearnerAccountEmail(learnerFromApplication(application, studentId), loginId, tempPassword, receipt);
     } catch (err) {
       console.error(`Failed to email login details for application ${application.id}:`, err);
+      await reportProblem({
+        key: `login.email:${studentId}`,
+        severity: "urgent",
+        title: "Login details couldn't be emailed to a new student",
+        details: `Student ID ${studentId}. The account exists: use "Resend login details" on their application.`,
+        link: "/admin/academy/applications",
+      });
     }
   }
 
@@ -175,6 +200,13 @@ async function activate(
       });
     } catch (err) {
       console.error(`Failed to credit referral for application ${application.id}:`, err);
+      await reportProblem({
+        key: `referral.credit:${application.id}`,
+        severity: "daily",
+        title: "A refer-a-friend discount wasn't credited",
+        details: `The friend's Student ID is ${studentId}. Whoever referred them may be missing their discount.`,
+        link: "/admin/academy/applications",
+      });
     }
   }
 

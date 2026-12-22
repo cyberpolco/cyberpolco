@@ -8,6 +8,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { privatePathname } from "@/lib/files/private-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { reportProblem } from "@/lib/problems/report";
 
 // The CV is uploaded straight from the browser to Blob storage (see
 // lib/blob-client-upload.ts) before this route ever sees the request, so
@@ -75,6 +76,13 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Failed to save job application:", err);
+    await reportProblem({
+      key: "apply.save",
+      severity: "daily",
+      title: "A job application was lost",
+      details: "It couldn't be saved. The candidate was asked to try again.",
+      link: "/admin/applications",
+    });
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 
@@ -86,6 +94,13 @@ export async function POST(req: NextRequest) {
     await sendEmail({ to: email, subject, html });
   } catch (err) {
     console.error("Failed to send application acknowledgement email:", err);
+    await reportProblem({
+      key: "apply.ack",
+      severity: "daily",
+      title: "A candidate didn't get the application confirmation",
+      details: "The application is saved. Only the automatic reply failed.",
+      link: "/admin/applications",
+    });
   }
 
   return NextResponse.json({ ok: true, id: application.id });

@@ -21,6 +21,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { sendEmail } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { BASE_URL } from "@/lib/seo";
+import { reportProblem } from "@/lib/problems/report";
 
 function textAlign(formData: FormData, name: string): TextAlign {
   const value = formData.get(name);
@@ -116,6 +117,13 @@ export async function upsertArticleAction(formData: FormData) {
         await sendDueArticleNotifications();
       } catch (err) {
         console.error("Failed to send article notifications:", err);
+        await reportProblem({
+          key: `article.send:${slug}`,
+          severity: "daily",
+          title: "An article wasn't emailed to subscribers",
+          details: `Article "${slug}": sending stopped before finishing.`,
+          link: "/admin/articles",
+        });
       }
     });
   } else {

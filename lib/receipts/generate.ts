@@ -18,6 +18,7 @@ import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "./pdf-kit";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
+import { reportProblem } from "@/lib/problems/report";
 
 type Payer = { name: string; email: string; phone: string };
 type ReceiptContext = { payer: Payer; productLabel: string };
@@ -320,5 +321,12 @@ export async function generateReceiptForDeposit(transaction: DepositTransaction)
     });
   } catch (err) {
     console.error(`Failed to email receipt ${receiptNumber}:`, err);
+    await reportProblem({
+      key: `receipt.email:${receiptNumber}`,
+      severity: "urgent",
+      title: "A receipt email couldn't be sent",
+      details: `Receipt ${receiptNumber}. The receipt exists: send it to the customer by hand.`,
+      link: "/admin/financial-transactions",
+    });
   }
 }

@@ -7,6 +7,7 @@ import { getStarlinkClientById, type StarlinkClient } from "@/lib/db/starlink";
 import { getInvoiceById, updateInvoice } from "@/lib/db/starlink-invoices";
 import { parseInvoiceDraft, type InvoiceDraft } from "@/lib/invoices/input";
 import { emailInvoice, invoicePdf, issueInvoice, markInvoicePaid, renderInvoiceEmail } from "@/lib/invoices/service";
+import { reportProblem } from "@/lib/problems/report";
 
 type Fail = { ok: false; message: string };
 const STAFF = ["super_admin", "technician"] as const;
@@ -58,6 +59,16 @@ export async function previewStarlinkInvoiceAction(
   return { ok: true, pdfBase64: Buffer.from(pdf).toString("base64"), subject, html };
 }
 
+async function reportInvoiceEmailFailed(invoiceNumber: string): Promise<void> {
+  await reportProblem({
+    key: `invoice.email:${invoiceNumber}`,
+    severity: "urgent",
+    title: "An invoice email couldn't be sent",
+    details: `Invoice ${invoiceNumber} is saved but the client didn't get it. Use "Email again" in the client's invoice list.`,
+    link: "/admin/starlink",
+  });
+}
+
 /**
  * Creates the invoice (next INV-CPC-SL number) and, unless `email` is null,
  * emails it from sales@ with the PDF attached. If the email fails the
@@ -92,6 +103,7 @@ export async function sendStarlinkInvoiceAction(
     });
   } catch (err) {
     console.error(`Invoice ${invoice.invoiceNumber} email failed:`, err);
+    await reportInvoiceEmailFailed(invoice.invoiceNumber);
     return {
       ok: true,
       invoiceNumber: invoice.invoiceNumber,
@@ -121,6 +133,7 @@ export async function markStarlinkInvoicePaidAction(
     await emailInvoice(result.invoice, result.client, result.pdfBytes, await renderInvoiceEmail(result.invoice, result.client));
   } catch (err) {
     console.error(`Paid invoice ${result.invoice.invoiceNumber} email failed:`, err);
+    await reportInvoiceEmailFailed(result.invoice.invoiceNumber);
     return { ok: false, message: "Marked paid, but the email failed. Use \"Email again\"." };
   }
   return { ok: true, emailed: true };
@@ -138,6 +151,7 @@ export async function resendStarlinkInvoiceAction(invoiceId: string): Promise<Fa
     await emailInvoice(invoice, client, pdfBytes, await renderInvoiceEmail(invoice, client));
   } catch (err) {
     console.error(`Invoice ${invoice.invoiceNumber} resend failed:`, err);
+    await reportInvoiceEmailFailed(invoice.invoiceNumber);
     return { ok: false, message: "The email couldn't be sent. Try again." };
   }
   refresh(client.id);

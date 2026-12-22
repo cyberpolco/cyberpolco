@@ -7,6 +7,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { sendTextMessage, textMessagingEnabled, toPlainText } from "@/lib/messaging/text-message";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 import { formatDonationAmount } from "./limits";
+import { reportProblem } from "@/lib/problems/report";
 
 const TEAM_INBOXES = [contactEmails.info, contactEmails.alt];
 
@@ -43,6 +44,13 @@ async function sendDonorEmail(donation: Donation, amount: string) {
     await sendEmail({ from: DONATION_THANKS_FROM, to: donation.email, subject, html });
   } catch (err) {
     console.error(`Failed to email donation thank-you for ${donation.id}:`, err);
+    await reportProblem({
+      key: `donation.thanks:${donation.id}`,
+      severity: "daily",
+      title: "A donor didn't get their thank-you email",
+      details: `A ${amount} donation. The gift is recorded: thank the donor by hand.`,
+      link: "/admin/donations",
+    });
   }
 }
 
@@ -61,6 +69,13 @@ async function sendTeamAlert(donation: Donation, amount: string) {
     await sendEmail({ to: TEAM_INBOXES, replyTo: donation.email, subject, html });
   } catch (err) {
     console.error(`Failed to send team alert for donation ${donation.id}:`, err);
+    await reportProblem({
+      key: `donation.team:${donation.id}`,
+      severity: "daily",
+      title: "You weren't told about a new donation",
+      details: `A ${amount} donation came in, but the email to the team failed.`,
+      link: "/admin/donations",
+    });
   }
 }
 

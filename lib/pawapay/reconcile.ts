@@ -1,12 +1,13 @@
 import { applyStarlinkDepositPayment } from "@/lib/invoices/service";
 import { markEnrollmentFeePaid } from "@/lib/db/academy";
 import { redeemReferralRewardForDeposit } from "@/lib/db/referrals";
-import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type PawaPayTransaction } from "@/lib/db/payments";
+import { getPawaPayTransactionByPawaPayId, markPawaPayTransactionStatus, type PawaPayTransaction, type PaymentReferenceType } from "@/lib/db/payments";
 import { generateReceiptForDeposit } from "@/lib/receipts/generate";
 import { activateAcademyApplicationFromPayment } from "@/lib/academy/registration";
 import { setAcademyApplicationStatus, getAcademyApplicationById } from "@/lib/db/academy-applications";
 import { getDonationById, setDonationStatus } from "@/lib/db/donations";
 import { completeDonationFromPayment } from "@/lib/donations/complete";
+import { reportProblem } from "@/lib/problems/report";
 
 // The fields applyDepositOutcome/generateReceiptForDeposit actually need —
 // narrower than the full PawaPayTransaction row so callers building a
@@ -24,6 +25,42 @@ export type DepositTransaction = Pick<
 // referenceType/referenceId) so it can also generate a receipt from the
 // same amount/currency/pawapayId, all in this one choke point.
 export async function applyDepositOutcome(transaction: DepositTransaction, status: string): Promise<void> {
+  try {
+    await applyOutcome(transaction, status);
+  } catch (err) {
+    // The transaction already says COMPLETED, so a later status poll won't
+    // try again: someone has to look.
+    if (status === "COMPLETED") await reportPaidButNotApplied(transaction);
+    throw err;
+  }
+}
+
+const NOT_APPLIED: Record<PaymentReferenceType, { details: string; link: string }> = {
+  starlink_subscription: {
+    details: "Starlink subscription: check the kit's invoice is marked paid and its next period moved on.",
+    link: "/admin/starlink",
+  },
+  academy_fee: { details: "Course fee: check the student's course is marked paid.", link: "/admin/academy/students" },
+  academy_registration: {
+    details: "Academy registration: check the application, and approve it if the account wasn't created.",
+    link: "/admin/academy/applications",
+  },
+  donation: { details: "Donation: check it shows as completed and the donor was thanked.", link: "/admin/donations" },
+};
+
+async function reportPaidButNotApplied(transaction: DepositTransaction): Promise<void> {
+  if (!transaction.referenceType) return;
+  const { details, link } = NOT_APPLIED[transaction.referenceType];
+  await reportProblem({
+    key: `payment.not_applied:${transaction.pawapayId}`,
+    severity: "urgent",
+    title: "A customer paid, but the payment wasn't fully recorded",
+    details: `${transaction.amount} ${transaction.currency}, pawaPay ID ${transaction.pawapayId}. ${details}`,
+    link,
+  });
+}
+
+async function applyOutcome(transaction: DepositTransaction, status: string): Promise<void> {
   if (!transaction.referenceType || !transaction.referenceId) return;
 
   // Only registrations react to a failure: the applicant has no account
@@ -69,6 +106,13 @@ export async function applyDepositOutcome(transaction: DepositTransaction, statu
     await generateReceiptForDeposit(transaction);
   } catch (err) {
     console.error("Failed to auto-generate receipt for deposit:", err);
+    await reportProblem({
+      key: `receipt.failed:${transaction.pawapayId}`,
+      severity: "urgent",
+      title: "A receipt couldn't be created",
+      details: `The payment itself is recorded: ${transaction.amount} ${transaction.currency}, pawaPay ID ${transaction.pawapayId}. The customer has no receipt yet.`,
+      link: "/admin/financial-transactions",
+    });
   }
 }
 

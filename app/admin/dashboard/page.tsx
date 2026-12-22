@@ -13,7 +13,9 @@ import { getStarlinkClientById, getStarlinkStats } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId, getAcademyCourses, getAcademyStats } from "@/lib/db/academy";
 import { getUsersStats } from "@/lib/db/users";
 import { getPaymentsStats } from "@/lib/db/payments";
+import { getOpenProblems } from "@/lib/db/problems";
 import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
+import OpenProblems from "./_components/OpenProblems";
 import RankedBarList from "./_components/RankedBarList";
 import StarlinkViewerDashboard from "./_components/StarlinkViewerDashboard";
 import AcademyViewerDashboard from "./_components/AcademyViewerDashboard";
@@ -91,7 +93,7 @@ export default async function DashboardPage() {
   const paymentsScope =
     role === "technician" ? "starlink_subscription" : role === "teacher" ? "academy_fee" : undefined;
 
-  const [articles, subscribers, jobs, applications, academyStats, starlinkStats, usersStats, paymentsStats] = await Promise.all([
+  const [articles, subscribers, jobs, applications, academyStats, starlinkStats, usersStats, paymentsStats, problems] = await Promise.all([
     canSeeArticles ? getArticles() : undefined,
     canSeeArticles ? getConfirmedSubscribers() : undefined,
     canSeeHiring ? getJobs() : undefined,
@@ -100,6 +102,7 @@ export default async function DashboardPage() {
     canSeeStarlink ? getStarlinkStats() : undefined,
     canSeeUsers ? getUsersStats() : undefined,
     canSeePayments ? getPaymentsStats(paymentsScope, role === "teacher" ? session?.userId : undefined) : undefined,
+    role === "super_admin" ? getOpenProblems() : undefined,
   ]);
 
   const statusCount = (label: string) => paymentsStats?.byStatus.find((s) => s.label === label)?.value ?? 0;
@@ -110,6 +113,8 @@ export default async function DashboardPage() {
     <div>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">The key numbers across Cyber PolCo, at a glance.</p>
+
+      {problems && <OpenProblems problems={problems} />}
 
       {!hasAnything && (
         <div className="mt-8 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">

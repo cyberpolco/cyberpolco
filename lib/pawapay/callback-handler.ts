@@ -7,6 +7,7 @@ import {
   type PawaPayTransactionType,
 } from "@/lib/db/payments";
 import { applyDepositOutcome } from "./reconcile";
+import { reportProblem } from "@/lib/problems/report";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 // Extracts the type-specific id field (checkoutId/depositId/payoutId/
@@ -68,6 +69,7 @@ export async function handlePawaPayCallback(
   const data = parsed.data as Record<string, unknown>;
   const pawapayId = data[ID_FIELD[type]] as string;
 
+  let saved = false;
   try {
     const status = data.status as string;
     await upsertPawaPayTransaction({
@@ -79,6 +81,7 @@ export async function handlePawaPayCallback(
       payerMsisdn: extractPayerMsisdn(type, data),
       rawPayload: body,
     });
+    saved = true;
 
     // Only "deposit" has a confirmed domain effect so far (Starlink
     // subscription renewals) — referenceType/referenceId were set at
@@ -90,6 +93,16 @@ export async function handlePawaPayCallback(
     }
   } catch (err) {
     console.error(`Failed to persist PawaPay ${type} callback:`, err);
+    // Anything failing after this point reports itself (applyDepositOutcome).
+    if (!saved) {
+      await reportProblem({
+        key: `payment.callback:${pawapayId}`,
+        severity: "urgent",
+        title: "A payment result from pawaPay couldn't be saved",
+        details: `${type} ${pawapayId}, pawaPay says ${String(data.status)}. pawaPay tries again for about 15 minutes; after that, check it is up to date.`,
+        link: "/admin/financial-transactions",
+      });
+    }
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 

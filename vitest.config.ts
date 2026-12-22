@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
+    setupFiles: ["./vitest.setup.ts"],
     exclude: ["node_modules/**"],
     env: {
       // Dummy value so importing lib/db/client.ts doesn't throw when a test

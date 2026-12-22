@@ -1,4 +1,5 @@
-import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer, uniqueIndex } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
 
@@ -764,4 +765,29 @@ export const activityLog = pgTable(
     ip: text("ip"),
   },
   (table) => [index("activity_log_at_idx").on(table.at)]
+);
+
+// Things that went wrong in the background and need someone at Cyber PolCo
+// to look (lib/problems/report.ts). One open row per `key`: the same problem
+// happening again raises its count instead of adding a row. Holds no error
+// text and no names: IDs, receipt numbers and plain-language wording only.
+export const problems = pgTable(
+  "problems",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    severity: text("severity", { enum: ["urgent", "daily"] }).notNull(),
+    title: text("title").notNull(),
+    details: text("details").notNull(),
+    // Admin page to open, e.g. "/admin/starlink".
+    link: text("link").notNull(),
+    count: integer("count").notNull().default(1),
+    firstAt: text("first_at").notNull(),
+    lastAt: text("last_at").notNull(),
+    // Last time an email about it went out; null means still to be emailed.
+    emailedAt: text("emailed_at"),
+    resolvedAt: text("resolved_at"),
+    resolvedBy: text("resolved_by"),
+  },
+  (table) => [uniqueIndex("problems_open_key_idx").on(table.key).where(sql`${table.resolvedAt} is null`)]
 );

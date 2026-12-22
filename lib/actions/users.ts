@@ -23,6 +23,7 @@ import { nextLoginId } from "@/lib/db/login-ids";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
 import { sendLearnerAccountEmail } from "@/lib/academy/registration";
 import { assignStudentLoginId } from "@/lib/academy/login-migration";
+import { reportProblem } from "@/lib/problems/report";
 
 const MIN_PASSWORD_LENGTH = 10;
 const VIEWER_TYPES: ViewerType[] = ["starlink_client", "academy_student"];
@@ -100,6 +101,13 @@ export async function createUserAction(formData: FormData) {
       await sendStaffCreatedStudentEmail(viewerLink.linkedId, loginEmail, tempPassword);
     } catch (err) {
       console.error(`Failed to email login details for student user ${userId}:`, err);
+      await reportProblem({
+        key: `login.email:${loginEmail}`,
+        severity: "urgent",
+        title: "Login details couldn't be emailed to a new student",
+        details: `Login ID ${loginEmail}. The account exists: reset the password and pass it on by hand.`,
+        link: "/admin/users",
+      });
     }
   }
 

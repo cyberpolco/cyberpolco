@@ -8,6 +8,7 @@ import { sendEmailBatch } from "@/lib/email";
 import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { BASE_URL } from "@/lib/seo";
+import { reportProblem } from "@/lib/problems/report";
 
 export function unsubscribeUrl(locale: "fr" | "en", token: string): string {
   return `${BASE_URL}/${locale}/articles/unsubscribe?token=${token}`;
@@ -60,6 +61,15 @@ export async function sendDueArticleNotifications(): Promise<{ articles: number;
     await setArticleNotifiedCount(slug, result.sent);
     sent += result.sent;
     failed += result.failed;
+    if (result.failed > 0) {
+      await reportProblem({
+        key: `article.email:${slug}`,
+        severity: "daily",
+        title: "Some subscribers didn't get an article email",
+        details: `Article "${slug}": ${result.failed} of ${subscribers.length} emails failed. They aren't sent again automatically.`,
+        link: "/admin/articles",
+      });
+    }
   }
 
   return { articles: claimed.length, sent, failed };

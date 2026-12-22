@@ -10,6 +10,7 @@ import { consumeResetToken, findValidResetToken } from "@/lib/db/password-resets
 import { logActivity } from "@/lib/activity/log";
 import { getUserById, updateUserPassword } from "@/lib/db/users";
 import { TURNSTILE_FIELD, verifyTurnstileToken } from "@/lib/turnstile";
+import { reportProblem } from "@/lib/problems/report";
 
 // Same minimum as changePasswordAction (lib/actions/auth.ts).
 const MIN_PASSWORD_LENGTH = 10;
@@ -30,6 +31,13 @@ export async function requestPasswordResetAction(formData: FormData) {
     // Logged, not shown — the response must look the same whether or not
     // an account matched (see requestPasswordReset).
     console.error("Password reset request failed:", err);
+    await reportProblem({
+      key: "password.reset_email",
+      severity: "urgent",
+      title: "A password reset link couldn't be sent",
+      details: "Someone asked for a reset link and didn't get it. If a customer writes about it, reset their password from the Users page.",
+      link: "/admin/users",
+    });
   }
   redirect("/admin/forgot-password?sent=1");
 }
