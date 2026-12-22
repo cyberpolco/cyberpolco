@@ -7,7 +7,7 @@ export default function ClientLogos({ logos }: { logos: ClientLogo[] }) {
   const track = [...logos, ...logos];
 
   return (
-    <div className="logo-marquee mx-auto max-w-2xl">
+    <div className="logo-marquee mx-auto max-w-5xl">
       <div className="logo-marquee-track">
         {track.map((client, i) => {
           const duplicate = i >= logos.length;
