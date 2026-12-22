@@ -51,7 +51,6 @@ export default async function HomeContentPage({
       <form action={updateHomeContentAction} className="mt-8 space-y-6">
         <ContentSection title="Hero">
           <LocaleColumn label="Français">
-            <TextInput name="hero_eyebrow_fr" label="Eyebrow" defaultValue={hero.fr.eyebrow} />
             <TextInput name="hero_heroTitle_fr" label="Titre" defaultValue={hero.fr.heroTitle} />
             <TextArea
               name="hero_heroSubtitle_fr"
@@ -70,7 +69,6 @@ export default async function HomeContentPage({
             />
           </LocaleColumn>
           <LocaleColumn label="English">
-            <TextInput name="hero_eyebrow_en" label="Eyebrow" defaultValue={hero.en.eyebrow} />
             <TextInput name="hero_heroTitle_en" label="Title" defaultValue={hero.en.heroTitle} />
             <TextArea
               name="hero_heroSubtitle_en"

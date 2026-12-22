@@ -51,14 +51,12 @@ export async function updateHomeContentAction(formData: FormData) {
     blocks: {
       "home.hero": {
         fr: {
-          eyebrow: field(formData, "hero_eyebrow_fr"),
           heroTitle: field(formData, "hero_heroTitle_fr"),
           heroSubtitle: field(formData, "hero_heroSubtitle_fr"),
           ctaPrimary: field(formData, "hero_ctaPrimary_fr"),
           ctaSecondary: field(formData, "hero_ctaSecondary_fr"),
         },
         en: {
-          eyebrow: field(formData, "hero_eyebrow_en"),
           heroTitle: field(formData, "hero_heroTitle_en"),
           heroSubtitle: field(formData, "hero_heroSubtitle_en"),
           ctaPrimary: field(formData, "hero_ctaPrimary_en"),

@@ -209,9 +209,6 @@ export default async function HomePage({
 
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-20 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-28">
           <div>
-            <p className="mb-4 inline-block rounded-full border border-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand-yellow">
-              {hero.eyebrow}
-            </p>
             <h1 className="text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
               {hero.heroTitle}
             </h1>

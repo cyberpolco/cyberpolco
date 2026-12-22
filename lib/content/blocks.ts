@@ -1,7 +1,6 @@
 import { getContentBlock, type Localized } from "@/lib/db/content";
 
 type Hero = {
-  eyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
   ctaPrimary: string;
@@ -31,7 +30,6 @@ type DonateImpact = {
 export const blockDefaults = {
   "home.hero": {
     fr: {
-      eyebrow: "Cybersécurité · RD Congo · Namibie",
       heroTitle: "Limitez le risque, maintenant.",
       heroSubtitle:
         "Cyber PolCo protège les infrastructures numériques des entreprises, institutions et particuliers en République Démocratique du Congo, en Namibie et au-delà.",
@@ -39,7 +37,6 @@ export const blockDefaults = {
       ctaSecondary: "Parler à un expert",
     },
     en: {
-      eyebrow: "Cybersecurity · DR Congo · Namibia",
       heroTitle: "Limit the risk, now.",
       heroSubtitle:
         "Cyber PolCo protects the digital infrastructure of businesses, institutions, and individuals across the Democratic Republic of Congo, Namibia, and beyond.",
