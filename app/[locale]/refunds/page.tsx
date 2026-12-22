@@ -12,7 +12,7 @@ export async function generateMetadata({
   const { locale } = await params;
   return {
     title: legalContent.refunds[locale].title,
-    alternates: localeAlternates("refunds"),
+    alternates: localeAlternates("refunds", locale),
   };
 }
 

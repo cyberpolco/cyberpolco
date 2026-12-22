@@ -21,7 +21,7 @@ export async function generateMetadata({
   return {
     title: t("title"),
     description: t("subtitle"),
-    alternates: localeAlternates("services"),
+    alternates: localeAlternates("services", locale),
   };
 }
 

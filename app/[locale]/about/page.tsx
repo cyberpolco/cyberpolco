@@ -18,7 +18,7 @@ export async function generateMetadata({
       locale === "fr"
         ? "Découvrez l'équipe et l'histoire de Cyber PolCo, votre partenaire en cybersécurité."
         : "Meet the team and story behind Cyber PolCo, your cybersecurity partner.",
-    alternates: localeAlternates("about"),
+    alternates: localeAlternates("about", locale),
   };
 }
 

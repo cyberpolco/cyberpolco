@@ -57,11 +57,11 @@ describe("sendDueArticleNotifications", () => {
     expect(result).toEqual({ articles: 1, sent: 2, failed: 0 });
     const emails = vi.mocked(sendEmailBatch).mock.calls[0][0];
     expect(emails[0]).toMatchObject({ to: "a@example.com", subject: "fr:Les VPN &lt;expliqués&gt;" });
-    expect(emails[0].html).toContain("https://cyberpolco.com/fr/articles/vpns-explained");
-    expect(emails[0].html).toContain("https://cyberpolco.com/fr/articles/unsubscribe?token=tok-a");
-    expect(emails[1].html).toContain("https://cyberpolco.com/en/articles/unsubscribe?token=tok-b");
+    expect(emails[0].html).toContain("https://www.cyberpolco.com/fr/articles/vpns-explained");
+    expect(emails[0].html).toContain("https://www.cyberpolco.com/fr/articles/unsubscribe?token=tok-a");
+    expect(emails[1].html).toContain("https://www.cyberpolco.com/en/articles/unsubscribe?token=tok-b");
     expect(emails[1].headers?.["List-Unsubscribe"]).toBe(
-      "<https://cyberpolco.com/api/articles/unsubscribe?token=tok-b>"
+      "<https://www.cyberpolco.com/api/articles/unsubscribe?token=tok-b>"
     );
     expect(setArticleNotifiedCount).toHaveBeenCalledWith("vpns-explained", 2);
   });

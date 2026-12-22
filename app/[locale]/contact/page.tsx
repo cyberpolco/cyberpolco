@@ -20,7 +20,7 @@ export async function generateMetadata({
       locale === "fr"
         ? "Contactez l'équipe Cyber PolCo pour discuter de vos besoins en cybersécurité."
         : "Get in touch with the Cyber PolCo team to discuss your cybersecurity needs.",
-    alternates: localeAlternates("contact"),
+    alternates: localeAlternates("contact", locale),
   };
 }
 

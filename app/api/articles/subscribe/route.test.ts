@@ -49,7 +49,7 @@ describe("POST /api/articles/subscribe", () => {
       key: "article_subscribe_confirm",
       to: "ada@example.com",
       locale: "en",
-      vars: { confirmUrl: "https://cyberpolco.com/en/articles/subscribe/confirm?token=tok" },
+      vars: { confirmUrl: "https://www.cyberpolco.com/en/articles/subscribe/confirm?token=tok" },
     });
   });
 

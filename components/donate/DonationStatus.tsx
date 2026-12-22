@@ -6,6 +6,7 @@ import { Copy, HandHeart, Loader2, MessageCircle, PartyPopper, Smartphone, XCirc
 import { Link } from "@/i18n/navigation";
 import { useToast } from "@/components/ui/toast";
 import { getDonationStatusAction, retryDonationPaymentAction } from "@/lib/actions/donations";
+import { BASE_URL } from "@/lib/seo";
 import type { DonationStatus as Status } from "@/lib/db/donations";
 
 const POLL_INTERVAL_MS = 4000;
@@ -77,7 +78,7 @@ export default function DonationStatus({
   }
 
   if (status === "completed") {
-    const donateUrl = `https://cyberpolco.com/${locale}/donate`;
+    const donateUrl = `${BASE_URL}/${locale}/donate`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${t("shareText")} ${donateUrl}`)}`;
     return (
       <div className="text-center">

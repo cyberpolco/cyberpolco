@@ -3,12 +3,12 @@ import { routing } from "@/i18n/routing";
 import { getPublishedArticles } from "@/lib/db/articles";
 import { getOpenJobs } from "@/lib/db/jobs";
 import { getServices } from "@/lib/db/services";
-
-const BASE_URL = "https://cyberpolco.com";
+import { BASE_URL } from "@/lib/seo";
 
 const STATIC_PATHS = [
   "",
   "about",
+  "academy/register",
   "achievements",
   "articles",
   "careers",

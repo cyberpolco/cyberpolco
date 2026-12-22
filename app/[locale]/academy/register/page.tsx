@@ -17,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "academyRegister" });
-  return { title: t("title"), alternates: localeAlternates("academy/register") };
+  return { title: t("title"), alternates: localeAlternates("academy/register", locale) };
 }
 
 export default async function AcademyRegisterPage({

@@ -21,7 +21,7 @@ export async function generateMetadata({
   return {
     title: content.title,
     description: `${content.location} · ${content.type}`,
-    alternates: localeAlternates(`careers/${slug}`),
+    alternates: localeAlternates(`careers/${slug}`, locale),
   };
 }
 

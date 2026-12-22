@@ -59,7 +59,7 @@ describe("completeDonationFromPayment", () => {
     expect(renderTemplate).toHaveBeenCalledWith(
       "donation_thanks",
       "fr",
-      { firstName: "Ada", amount: "$25.00", donateUrl: "https://cyberpolco.com/fr/donate" }
+      { firstName: "Ada", amount: "$25.00", donateUrl: "https://www.cyberpolco.com/fr/donate" }
     );
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({

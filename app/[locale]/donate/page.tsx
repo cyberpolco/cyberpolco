@@ -29,7 +29,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "donate" });
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: localeAlternates("donate") };
+  return { title: t("metaTitle"), description: t("metaDescription"), alternates: localeAlternates("donate", locale) };
 }
 
 const FAQ_KEYS = [1, 2, 3, 4, 5, 6] as const;

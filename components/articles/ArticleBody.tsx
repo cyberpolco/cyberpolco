@@ -14,7 +14,7 @@ const COMPONENTS: Components = {
   p: ({ children }) => <p className="mb-5 leading-relaxed">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-brand-dark">{children}</strong>,
   a: ({ href, children }) => {
-    const external = Boolean(href && /^https?:\/\//.test(href) && !href.startsWith("https://cyberpolco.com"));
+    const external = Boolean(href && /^https?:\/\//.test(href) && !/^https:\/\/(www\.)?cyberpolco\.com(\/|$)/.test(href));
     return (
       <a
         href={href}

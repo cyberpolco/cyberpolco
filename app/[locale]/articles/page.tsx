@@ -1,12 +1,28 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { getPublishedArticles } from "@/lib/db/articles";
+import { localeAlternates } from "@/lib/seo";
 import SubscribeForm from "@/components/articles/SubscribeForm";
 
 // Content edits already trigger an immediate revalidatePath; this is a
 // ceiling so scheduled-publish articles still surface without an edit.
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: "fr" | "en" }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "articles" });
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    alternates: localeAlternates("articles", locale),
+  };
+}
 
 export default async function ArticlesPage({
   params,

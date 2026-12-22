@@ -9,14 +9,15 @@ import Footer from "@/components/layout/Footer";
 import RouteChangeProgressBar from "@/components/layout/RouteChangeProgressBar";
 import { ToastProvider } from "@/components/ui/toast";
 import { socialLinks, contactEmails } from "@/lib/content/company";
+import { BASE_URL } from "@/lib/seo";
 import "../globals.css";
 
 const ORGANIZATION_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Cyber PolCo",
-  url: "https://cyberpolco.com",
-  logo: "https://cyberpolco.com/images/logo.png",
+  url: BASE_URL,
+  logo: `${BASE_URL}/images/logo.png`,
   email: contactEmails.info,
   sameAs: [socialLinks.linkedin, socialLinks.x, socialLinks.tiktok, socialLinks.youtube, socialLinks.github],
 };
@@ -26,7 +27,7 @@ export function generateStaticParams() {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://cyberpolco.com"),
+  metadataBase: new URL(BASE_URL),
   title: {
     default: "Cyber PolCo — Limit the Risk Now",
     template: "%s | Cyber PolCo",

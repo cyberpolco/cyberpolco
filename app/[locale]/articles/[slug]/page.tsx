@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { articles as seedArticles } from "@/lib/content/articles";
 import { getArticleBySlug } from "@/lib/db/articles";
 import { isArticlePublished } from "@/lib/articles/visibility";
+import { localeAlternates } from "@/lib/seo";
 import ShareButton from "@/components/articles/ShareButton";
 import ArticleViewTracker from "@/components/articles/ArticleViewTracker";
 import SubscribeForm from "@/components/articles/SubscribeForm";
@@ -37,6 +38,7 @@ export async function generateMetadata({
   return {
     title: content.title,
     description: content.excerpt,
+    alternates: localeAlternates(`articles/${slug}`, locale),
     openGraph: {
       title: content.title,
       description: content.excerpt,
