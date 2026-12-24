@@ -20,7 +20,8 @@
     "terms": "Terms of Use",
     "refunds": "Refund Policy",
     "rights": "© Cyber PolCo 2026. All rights reserved.",
-    "donate": "Donate"
+    "donate": "Donate",
+    "verify": "Verify a certificate"
   },
   "home": {
     "heroTitle": "Limit the risk, now.",
@@ -341,5 +342,25 @@
     },
     "trustSecure": "Secure payment",
     "trustReceipt": "Personal thank-you from our co-founder"
+  },
+  "verify": {
+    "title": "Verify a certificate",
+    "intro": "Enter the number printed on a Cyber PolCo Academy certificate to check that it's genuine.",
+    "numberLabel": "Certificate number",
+    "check": "Check",
+    "validTitle": "Genuine certificate",
+    "validText": "Cyber PolCo Academy issued this certificate. Check that these details match the document you have.",
+    "revokedTitle": "Revoked certificate",
+    "revokedText": "Cyber PolCo Academy cancelled this certificate. It is no longer valid.",
+    "notFoundTitle": "No certificate found",
+    "notFoundText": "We didn't issue a certificate with this number. Check the number and try again.",
+    "busyTitle": "Too many checks",
+    "busyText": "Please wait a minute, then try again.",
+    "number": "Certificate no.",
+    "name": "Awarded to",
+    "course": "Course",
+    "issued": "Issued on",
+    "score": "Overall score",
+    "revokedOn": "Revoked on"
   }
 }

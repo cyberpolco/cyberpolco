@@ -17,6 +17,8 @@ function baseCourse(overrides: Partial<AcademyCourse> = {}): AcademyCourse {
     classroomFeeCents: null,
     collectsLearnerProfile: false,
     finalExam: null,
+    passMark: null,
+    durationHours: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     createdBy: null,
     modules: [],
@@ -74,6 +76,8 @@ describe("nextStepAfterLesson", () => {
     const course = baseCourse({
       modules: [{ id: "m1", title: "Module 1", test: null, lessons: [lesson("l1")] }],
       finalExam: { id: "exam-1", title: "Final Exam", availableAt: null, questions: [] },
+      passMark: null,
+      durationHours: null,
     });
     expect(nextStepAfterLesson(course, "m1", "l1")).toEqual({ type: "exam", quizId: "exam-1", label: "Final Exam" });
   });
@@ -102,6 +106,8 @@ describe("nextStepAfterModule", () => {
         { id: "m2", title: "Module 2", lessons: [], test: null },
       ],
       finalExam: { id: "exam-1", title: "Final Exam", availableAt: null, questions: [] },
+      passMark: null,
+      durationHours: null,
     });
     expect(nextStepAfterModule(course, 0)).toEqual({ type: "exam", quizId: "exam-1", label: "Final Exam" });
   });

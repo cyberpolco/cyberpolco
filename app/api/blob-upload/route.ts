@@ -8,8 +8,6 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_SIZE_BYTES,
-  ALLOWED_CERTIFICATE_TYPES,
-  MAX_CERTIFICATE_SIZE_BYTES,
   ALLOWED_LESSON_MATERIAL_TYPES,
   MAX_LESSON_MATERIAL_SIZE_BYTES,
   ALLOWED_CV_TYPES,
@@ -50,12 +48,6 @@ const UPLOAD_KINDS = {
     allowedContentTypes: ALLOWED_IMAGE_TYPES,
     maximumSizeInBytes: MAX_IMAGE_SIZE_BYTES,
     allowedRoles: ["super_admin", "content_editor"] as Role[],
-  },
-  certificate: {
-    prefix: "certificates/",
-    allowedContentTypes: ALLOWED_CERTIFICATE_TYPES,
-    maximumSizeInBytes: MAX_CERTIFICATE_SIZE_BYTES,
-    allowedRoles: ["super_admin"] as Role[],
   },
   "lesson-material": {
     prefix: "lesson-materials/",

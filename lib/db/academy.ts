@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
@@ -67,6 +67,9 @@ export type AcademyCourse = {
   classroomFeeCents: number | null;
   collectsLearnerProfile: boolean;
   finalExam: Quiz | null;
+  // Null = DEFAULT_PASS_MARK (lib/academy/standing.ts).
+  passMark: number | null;
+  durationHours: number | null;
   createdAt: string;
   createdBy: string | null;
 };
@@ -109,6 +112,8 @@ export type QuizSubmission = {
   // multiple_choice/multiple_select-only submissions' initial state too,
   // briefly, until the insert sets it — see createQuizSubmission.
   finalizedAt: string | null;
+  // 2 for the one retake allowed below the pass mark.
+  attempt: number;
   answers: QuizAnswer[];
 };
 
@@ -127,6 +132,8 @@ export type AcademyEnrollment = {
   feePaidBy: string | null;
   learningMode: LearningMode | null;
   lessonAvailability: Record<string, string | null>;
+  // Who teaches this student; null = the course creator, if a teacher.
+  teacherId: string | null;
   createdAt: string;
   createdBy: string | null;
 };
@@ -367,6 +374,23 @@ export async function setEnrollmentLearningMode(id: string, learningMode: Learni
   await db.update(academyEnrollmentsTable).set({ learningMode }).where(eq(academyEnrollmentsTable.id, id));
 }
 
+// Targeted, so a lesson ticked off can't undo a certificate issued meanwhile.
+export async function setEnrollmentCompletedLessons(id: string, completedLessonIds: string[]): Promise<void> {
+  await db.update(academyEnrollmentsTable).set({ completedLessonIds }).where(eq(academyEnrollmentsTable.id, id));
+}
+
+export async function setEnrollmentTeacher(id: string, teacherId: string): Promise<void> {
+  await db.update(academyEnrollmentsTable).set({ teacherId }).where(eq(academyEnrollmentsTable.id, id));
+}
+
+/** What the student's pages show; null takes the certificate away. */
+export async function setEnrollmentCertificate(id: string, fileUrl: string | null): Promise<void> {
+  await db
+    .update(academyEnrollmentsTable)
+    .set({ certificateIssued: fileUrl !== null, certificateFileUrl: fileUrl })
+    .where(eq(academyEnrollmentsTable.id, id));
+}
+
 export async function deleteAcademyEnrollment(id: string): Promise<void> {
   await db.delete(academyEnrollmentsTable).where(eq(academyEnrollmentsTable.id, id));
 }
@@ -396,6 +420,7 @@ export async function getQuizSubmissionById(id: string): Promise<QuizSubmission 
   return hydrated;
 }
 
+/** The latest attempt: a retake replaces the first one everywhere. */
 export async function getQuizSubmission(
   enrollmentId: string,
   quizId: string
@@ -403,18 +428,28 @@ export async function getQuizSubmission(
   const [row] = await db
     .select()
     .from(academyQuizSubmissionsTable)
-    .where(and(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId), eq(academyQuizSubmissionsTable.quizId, quizId)));
+    .where(and(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId), eq(academyQuizSubmissionsTable.quizId, quizId)))
+    .orderBy(desc(academyQuizSubmissionsTable.attempt))
+    .limit(1);
   if (!row) return undefined;
   const [hydrated] = await attachAnswers([row]);
   return hydrated;
 }
 
+/** One per test: the latest attempt, like getQuizSubmission. */
 export async function getQuizSubmissionsForEnrollment(enrollmentId: string): Promise<QuizSubmission[]> {
   const rows = await db
     .select()
     .from(academyQuizSubmissionsTable)
-    .where(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId));
-  return attachAnswers(rows);
+    .where(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId))
+    .orderBy(asc(academyQuizSubmissionsTable.attempt));
+  return attachAnswers(Array.from(new Map(rows.map((r) => [r.quizId, r])).values()));
+}
+
+/** The latest attempt of every test, all students, without the answers. */
+export async function getLatestSubmissionResults(): Promise<Omit<QuizSubmission, "answers">[]> {
+  const rows = await db.select().from(academyQuizSubmissionsTable).orderBy(asc(academyQuizSubmissionsTable.attempt));
+  return Array.from(new Map(rows.map((r) => [`${r.enrollmentId}:${r.quizId}`, r])).values());
 }
 
 export async function getQuizAnswersForSubmission(submissionId: string): Promise<QuizAnswer[]> {
@@ -439,8 +474,9 @@ export async function getPendingReviewAnswersCount(): Promise<number> {
   return rows.length;
 }
 
-// One attempt per quiz, ever — the identity fields here (id, enrollmentId,
-// quizId, submittedAt) are immutable, matching the original "insert only"
+// One attempt per quiz, plus one retake below the pass mark (see
+// lib/academy/standing.ts) — the identity fields here (id, enrollmentId,
+// quizId, attempt, submittedAt) are immutable, matching the original "insert only"
 // rule on academyQuizSubmissions. Grading fields (scorePercent,
 // gradingStatus, finalizedAt) ARE updated later, but only ever by
 // recomputeSubmissionScore reading back from academyQuizAnswers — never a
@@ -449,8 +485,13 @@ export async function createQuizSubmission(
   submission: Omit<QuizSubmission, "answers">,
   answers: QuizAnswer[]
 ): Promise<void> {
-  await db.insert(academyQuizSubmissionsTable).values(submission);
-  if (answers.length > 0) {
+  const inserted = await db
+    .insert(academyQuizSubmissionsTable)
+    .values(submission)
+    .onConflictDoNothing()
+    .returning({ id: academyQuizSubmissionsTable.id });
+  // Nothing inserted: a second click on the same retake.
+  if (inserted.length > 0 && answers.length > 0) {
     await db.insert(academyQuizAnswersTable).values(answers);
   }
 }

@@ -8,7 +8,6 @@ export type UploadKind =
   | "achievement-photo"
   | "client-logo"
   | "article-thumbnail"
-  | "certificate"
   | "lesson-material"
   | "cv"
   | "receipt";
@@ -18,7 +17,6 @@ const PATH_PREFIXES: Record<UploadKind, string> = {
   "achievement-photo": "achievement-photos",
   "client-logo": "client-logos",
   "article-thumbnail": "article-thumbnails",
-  certificate: "certificates",
   "lesson-material": "lesson-materials",
   cv: "cvs",
   receipt: "receipts",

@@ -15,6 +15,8 @@ function course(modules: { lessons: { id: string; availableAt?: string | null }[
     classroomFeeCents: null,
     collectsLearnerProfile: false,
     finalExam: null,
+    passMark: null,
+    durationHours: null,
     createdAt: "",
     createdBy: null,
     modules: modules.map((m, i) => ({

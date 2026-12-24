@@ -151,3 +151,13 @@ export function deleteAbandonedApplicationsQuery(now: Date) {
 export async function deleteAbandonedApplications(now: Date): Promise<number> {
   return (await deleteAbandonedApplicationsQuery(now)).length;
 }
+
+/** The language a learner registered in; undefined if staff enrolled them. */
+export async function getRegistrationLocale(studentId: string): Promise<"fr" | "en" | undefined> {
+  const [row] = await db
+    .select({ locale: academyApplicationsTable.locale })
+    .from(academyApplicationsTable)
+    .where(eq(academyApplicationsTable.studentId, studentId))
+    .limit(1);
+  return row?.locale;
+}

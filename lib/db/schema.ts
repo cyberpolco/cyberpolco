@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer, uniqueIndex } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
+import type { CertificateSettings } from "@/lib/certificates/settings";
 
 type LocalizedArticle = {
   title: string;
@@ -124,6 +125,8 @@ export const settings = pgTable("settings", {
   // public registration form before their account exists. Same
   // nullable/fallback reasoning as offices above.
   academyRegistrationFeeCents: integer("academy_registration_fee_cents"),
+  // Footer and signatory of Academy certificates, super_admin-only.
+  certificateSettings: jsonb("certificate_settings").$type<CertificateSettings>(),
 });
 
 export const users = pgTable("users", {
@@ -332,6 +335,11 @@ export const academyCourses = pgTable("academy_courses", {
   // The course-wide exam, taken after every module — same shape/rules as a
   // per-module test above. Nullable: most existing courses won't have one.
   finalExam: jsonb("final_exam").$type<AcademyQuiz | null>(),
+  // Lowest overall score (0-100) that earns the certificate. Null = the
+  // default, see DEFAULT_PASS_MARK in lib/academy/standing.ts.
+  passMark: integer("pass_mark"),
+  // Total hours, printed on the certificate. Null = not printed.
+  durationHours: integer("duration_hours"),
   createdAt: text("created_at").notNull(),
   // Nullable — see starlinkClients.createdBy above; same reasoning.
   createdBy: text("created_by"),
@@ -374,7 +382,12 @@ export const academyQuizSubmissions = pgTable("academy_quiz_submissions", {
   // Set once every free_text answer has been teacher-reviewed. Null while
   // pending_review.
   finalizedAt: text("finalized_at"),
-});
+  // 2 for the one retake a student below the pass mark gets.
+  attempt: integer("attempt").notNull().default(1),
+}, (t) => [
+  // Two quick clicks can't hand in two retakes.
+  uniqueIndex("academy_quiz_retake_once").on(t.enrollmentId, t.quizId).where(sql`${t.attempt} = 2`),
+]);
 
 // One row per question per submission — replaces the old jsonb `answers`
 // column on academyQuizSubmissions. questionType is a denormalized snapshot
@@ -438,10 +451,37 @@ export const academyEnrollments = pgTable("academy_enrollments", {
   // the default for the student's learning mode — see
   // lib/academy/availability.ts.
   lessonAvailability: jsonb("lesson_availability").$type<Record<string, string | null>>().notNull().default({}),
+  // users.id of who teaches this student, named on the certificate. Null =
+  // the course's creator, if they are a teacher.
+  teacherId: text("teacher_id"),
   createdAt: text("created_at").notNull(),
   // Nullable — see starlinkClients.createdBy above; same reasoning.
   createdBy: text("created_by"),
 });
+
+// Certificates the site issued. Names, titles and score are copies from the
+// day it was issued: later edits elsewhere must not change what was certified.
+export const academyCertificates = pgTable("academy_certificates", {
+  id: text("id").primaryKey(),
+  number: text("number").notNull().unique(),
+  enrollmentId: text("enrollment_id").notNull(),
+  studentId: text("student_id").notNull(),
+  studentName: text("student_name").notNull(),
+  courseTitleFr: text("course_title_fr").notNull(),
+  courseTitleEn: text("course_title_en").notNull(),
+  language: text("language", { enum: ["fr", "en", "both"] }).notNull(),
+  // Null for courses without tests.
+  scorePercent: integer("score_percent"),
+  fileUrl: text("file_url").notNull(),
+  issuedAt: text("issued_at").notNull(),
+  issuedBy: text("issued_by").notNull(),
+  revokedAt: text("revoked_at"),
+  revokedBy: text("revoked_by"),
+  revokeReason: text("revoke_reason"),
+}, (t) => [
+  // One valid certificate per student and course.
+  uniqueIndex("academy_certificates_one_valid").on(t.enrollmentId).where(sql`${t.revokedAt} is null`),
+]);
 
 type LocalizedTemplateContent = { subject: string; body: string };
 

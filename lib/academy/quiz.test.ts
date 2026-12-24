@@ -163,6 +163,8 @@ describe("findQuizById", () => {
     classroomFeeCents: null,
     collectsLearnerProfile: false,
     finalExam: makeQuiz({ id: "exam-1", title: "Final Exam" }),
+    passMark: null,
+    durationHours: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     createdBy: null,
     modules: [

@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { markEnrollmentPaidAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
-import { getAcademyEnrollmentById, getAcademyCourseById } from "@/lib/db/academy";
+import { getAcademyEnrollmentById, getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getRegistrationLocale } from "@/lib/db/academy-applications";
+import { getCertificatesForEnrollment } from "@/lib/db/certificates";
+import { getSettings } from "@/lib/db/settings";
+import { courseStanding } from "@/lib/academy/standing";
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { progressPercent } from "@/lib/academy/progress";
 import { getLearnerProfile } from "@/lib/db/learner-profiles";
@@ -14,7 +18,8 @@ import BackLink from "@/app/admin/_components/BackLink";
 import ResetLinkedPasswordButton from "@/app/admin/_components/ResetLinkedPasswordButton";
 import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import ReceiptUploadForm from "@/app/admin/_components/ReceiptUploadForm";
-import StudentProgressForm from "./StudentProgressForm";
+import CertificatePanel from "./CertificatePanel";
+import StudentLessonList from "./StudentLessonList";
 import LessonAvailabilityForm, { type AvailabilityRow } from "./LessonAvailabilityForm";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -69,7 +74,13 @@ export default async function StudentDetailPage({
     }),
   }));
 
-  const users = await getUsers();
+  const [users, submissions, certificates, registrationLocale, settings] = await Promise.all([
+    getUsers(),
+    getQuizSubmissionsForEnrollment(enrollment.id),
+    getCertificatesForEnrollment(enrollment.id),
+    getRegistrationLocale(enrollment.studentId),
+    getSettings(),
+  ]);
   const hasLinkedAccount = users.some((u) => u.linkedId === enrollment.id);
   const paidByUser = enrollment.feePaidBy ? users.find((u) => u.id === enrollment.feePaidBy) : undefined;
   // The account may have been deleted since — still say it was done by hand.
@@ -169,15 +180,21 @@ export default async function StudentDetailPage({
           <div className="h-full rounded-full bg-brand-blue" style={{ width: `${percent}%` }} />
         </div>
 
-        <StudentProgressForm
-          enrollmentId={enrollment.id}
-          modules={course?.modules ?? []}
-          completedLessonIds={enrollment.completedLessonIds}
-          isComplete={percent === 100}
-          certificateIssued={enrollment.certificateIssued}
-          certificateFileUrl={enrollment.certificateFileUrl}
-        />
+        <StudentLessonList modules={course?.modules ?? []} completedLessonIds={enrollment.completedLessonIds} />
       </div>
+
+      {course && (
+        <CertificatePanel
+          enrollment={enrollment}
+          course={course}
+          standing={courseStanding(enrollment, course, submissions, now)}
+          certificates={certificates}
+          users={users}
+          language={registrationLocale ?? "fr"}
+          hasSignatory={!!settings.certificateSettings.signatoryName}
+          isSuperAdmin={isSuperAdmin}
+        />
+      )}
 
       <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
         <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">

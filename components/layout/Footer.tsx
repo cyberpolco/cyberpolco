@@ -137,6 +137,7 @@ export default async function Footer() {
             <Link href="/privacy" className="hover:text-white">{t("privacy")}</Link>
             <Link href="/terms" className="hover:text-white">{t("terms")}</Link>
             <Link href="/refunds" className="hover:text-white">{t("refunds")}</Link>
+            <Link href="/verify" className="hover:text-white">{t("verify")}</Link>
             <Link href="/donate" className="inline-flex items-center gap-1 font-semibold text-brand-red hover:text-white">
               <HandHeart size={13} /> {t("donate")}
             </Link>

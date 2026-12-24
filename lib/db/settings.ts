@@ -5,6 +5,7 @@ import {
   socialLinks as defaultSocial,
   offices as defaultOffices,
 } from "@/lib/content/company";
+import { CERTIFICATE_SETTINGS_DEFAULTS, type CertificateSettings } from "@/lib/certificates/settings";
 import { SUBSCRIPTION_PRICING_DEFAULTS_CENTS, type SubscriptionPricingCents } from "@/lib/content/starlink-options";
 
 export type SiteSettings = {
@@ -13,6 +14,7 @@ export type SiteSettings = {
   offices: typeof defaultOffices;
   starlinkPricing: SubscriptionPricingCents;
   academyRegistrationFeeCents: number;
+  certificateSettings: CertificateSettings;
 };
 
 // $5 — the one-time public registration fee until a super_admin changes it.
@@ -26,6 +28,7 @@ const defaults: SiteSettings = {
   offices: defaultOffices,
   starlinkPricing: SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
   academyRegistrationFeeCents: ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
+  certificateSettings: CERTIFICATE_SETTINGS_DEFAULTS,
 };
 
 export async function getSettings(): Promise<SiteSettings> {
@@ -37,6 +40,7 @@ export async function getSettings(): Promise<SiteSettings> {
     offices: row.offices ?? defaultOffices,
     starlinkPricing: row.starlinkPricing ?? SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
     academyRegistrationFeeCents: row.academyRegistrationFeeCents ?? ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
+    certificateSettings: row.certificateSettings ?? CERTIFICATE_SETTINGS_DEFAULTS,
   };
 }
 

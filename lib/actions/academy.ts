@@ -17,10 +17,11 @@ import {
   getEnrollmentByStudentId,
   getEnrollmentsByStudentId,
   getNextStudentId,
-  getQuizSubmission,
+  getQuizSubmissionsForEnrollment,
   createQuizSubmission,
   updateQuizAnswerReview,
   recomputeSubmissionScore,
+  setEnrollmentCompletedLessons,
   setEnrollmentLearningMode,
   markEnrollmentFeePaid,
   type AcademyCourse,
@@ -34,7 +35,7 @@ import {
 } from "@/lib/db/academy";
 import { isValidCourseIdPrefix } from "@/lib/content/academy-options";
 import { parseUsdToCents } from "@/lib/content/money";
-import { progressPercent } from "@/lib/academy/progress";
+import { courseStanding } from "@/lib/academy/standing";
 import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
 import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
@@ -73,6 +74,17 @@ function parseFeeField(formData: FormData, name: string, label: string): number 
   const cents = parseUsdToCents(raw);
   if (cents === null) throw new Error(`Invalid ${label} "${raw}" — expected a USD amount like 49.99.`);
   return cents > 0 ? cents : null;
+}
+
+/** Blank = null. */
+function parseWholeNumber(formData: FormData, name: string, label: string, min: number, max: number): number | null {
+  const raw = field(formData, name).trim();
+  if (!raw) return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`Invalid ${label} "${raw}" — expected a whole number from ${min} to ${max}.`);
+  }
+  return value;
 }
 
 function slugify(input: string) {
@@ -222,6 +234,8 @@ export async function upsertAcademyCourseAction(formData: FormData) {
     classroomFeeCents,
     collectsLearnerProfile,
     finalExam: parseQuiz(formData, "finalExam"),
+    passMark: parseWholeNumber(formData, "passMark", "pass mark", 1, 100),
+    durationHours: parseWholeNumber(formData, "durationHours", "course length", 1, 2000),
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
     createdBy: existing ? existing.createdBy : session.userId,
   };
@@ -309,6 +323,7 @@ export async function createEnrollmentAction(formData: FormData) {
     feePaidBy: markPaid ? session.userId : null,
     learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
+    teacherId: null,
     createdAt: now,
     createdBy: session.userId,
   };
@@ -365,56 +380,12 @@ export async function deleteEnrollmentAction(formData: FormData) {
   revalidatePath("/admin/academy/students");
 }
 
-export async function updateEnrollmentProgressAction(formData: FormData) {
-  const session = await requireRole(["super_admin", "teacher"]);
-
-  const id = field(formData, "id");
-  const enrollment = await getAcademyEnrollmentById(id);
-  if (!enrollment) redirect("/admin/academy/students");
-
-  // Lesson completion is self-reported by the student (see
-  // updateOwnProgressAction) — this action can no longer touch it, only
-  // award a certificate, and only once that self-reported progress hits
-  // 100%. Enforced here, not just hidden in the UI.
-  const course = await getAcademyCourseById(enrollment.courseId);
-  const isComplete = progressPercent(enrollment, course) === 100;
-
-  const certificateIssued = isComplete && formData.get("certificateIssued") === "on";
-  const certificateFileUrl = isComplete
-    ? field(formData, "certificateFileUrl") || enrollment.certificateFileUrl
-    : enrollment.certificateFileUrl;
-
-  const updated: AcademyEnrollment = {
-    ...enrollment,
-    certificateIssued,
-    certificateFileUrl,
-  };
-
-  if (
-    needsApproval({ existingRecord: enrollment, sessionUserId: session.userId, sessionRole: session.role })
-  ) {
-    await addPendingChange({
-      targetTable: "academy_enrollment",
-      targetId: enrollment.id,
-      proposedData: updated,
-      proposedBy: session.userId,
-    });
-    redirect(`/admin/academy/students/${id}?pending=1`);
-  }
-
-  await saveAcademyEnrollment(updated);
-
-  revalidatePath(`/admin/academy/students/${id}`);
-  revalidatePath("/admin/academy/students");
-  redirect(`/admin/academy/students/${id}`);
-}
-
 // Per-student lesson availability overrides — see lib/academy/availability.ts.
 // Each lesson's `lesson_<id>_mode` is "default" (no override), "open"
 // (available now), "scheduled" (available from `lesson_<id>_at`) or
 // "locked". Lesson ids come from the course, never the form, so a stale or
-// forged field can't add keys for lessons that don't exist. Same approval
-// rule as updateEnrollmentProgressAction above.
+// forged field can't add keys for lessons that don't exist. A teacher editing
+// a student they didn't enroll needs approval, like course edits.
 export async function updateLessonAvailabilityAction(formData: FormData) {
   const session = await requireRole(["super_admin", "teacher"]);
 
@@ -646,7 +617,7 @@ export async function updateOwnProgressAction(formData: FormData) {
     ? Array.from(new Set([...enrollment.completedLessonIds, lessonId]))
     : enrollment.completedLessonIds.filter((existingId) => existingId !== lessonId);
 
-  await saveAcademyEnrollment({ ...enrollment, completedLessonIds });
+  await setEnrollmentCompletedLessons(enrollment.id, completedLessonIds);
   revalidatePath("/admin/academy/my-courses");
   revalidatePath("/admin/academy/progress");
   revalidatePath("/admin/dashboard");
@@ -699,6 +670,7 @@ export async function selfEnrollAction(formData: FormData) {
     feePaidBy: null,
     learningMode: null,
     lessonAvailability: {},
+    teacherId: null,
     createdAt: new Date().toISOString(),
     createdBy: session.userId,
   };
@@ -709,7 +681,8 @@ export async function selfEnrollAction(formData: FormData) {
   redirect("/admin/academy/my-courses");
 }
 
-// One attempt per quiz, ever — identity fields on the submission (id,
+// One attempt per quiz, plus one retake of a single test 72 hours after a
+// result below the pass mark (lib/academy/standing.ts) — identity fields on the submission (id,
 // enrollmentId, quizId, submittedAt) are never overwritten (see the
 // schema.ts comment on academyQuizSubmissions). Re-checks availability
 // server-side since the "Take test" link being hidden is just UX.
@@ -724,10 +697,15 @@ export async function submitQuizAction(formData: FormData) {
   const quizId = field(formData, "quizId");
   const quiz = findQuizById(course, quizId);
   const resultPath = `/admin/academy/my-courses/${enrollment.id}/quiz/${quizId}`;
-  if (!quiz || !isQuizAvailable(quiz, new Date())) redirect(resultPath);
+  const now = new Date();
+  if (!course || !quiz || !isQuizAvailable(quiz, now)) redirect(resultPath);
 
-  const alreadySubmitted = await getQuizSubmission(enrollment.id, quizId);
-  if (alreadySubmitted) redirect(resultPath);
+  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id);
+  const isRetake = submissions.some((s) => s.quizId === quizId);
+  if (isRetake) {
+    const standing = courseStanding(enrollment, course, submissions, now);
+    if (standing.result !== "retake_open" || standing.retake?.quizId !== quizId) redirect(resultPath);
+  }
 
   const submissionId = crypto.randomUUID();
   const answers: QuizAnswer[] = quiz.questions.map((q) => {
@@ -794,6 +772,7 @@ export async function submitQuizAction(formData: FormData) {
       gradingStatus,
       submittedAt,
       finalizedAt: gradingStatus === "graded" ? submittedAt : null,
+      attempt: isRetake ? 2 : 1,
     },
     answers
   );

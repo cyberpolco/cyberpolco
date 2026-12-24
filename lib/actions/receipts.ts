@@ -13,8 +13,8 @@ function field(formData: FormData, name: string): string {
 // Staff/superadmin attaching a receipt PDF to a Starlink site or Academy
 // enrollment — no approval-queue step (unlike editing a starlink_client or
 // academy_enrollment record itself): this only adds a new receipts row, it
-// never mutates an owned business record, so it's closer to the
-// certificate-upload precedent (StudentProgressForm) than to a client edit.
+// never mutates an owned business record, so it isn't like
+// a client edit.
 export async function uploadReceiptAction(formData: FormData): Promise<void> {
   const session = await requireRole(["super_admin", "technician", "teacher"]);
 
@@ -47,8 +47,7 @@ export async function uploadReceiptAction(formData: FormData): Promise<void> {
   });
 
   // Redirects back to the same page (rather than just revalidating) so the
-  // upload widget's client-side file-picker state resets — same pattern as
-  // updateEnrollmentProgressAction (lib/actions/academy.ts).
+  // upload widget's client-side file-picker state resets.
   if (referenceType === "starlink_subscription") {
     const path = `/admin/starlink/${field(formData, "clientId")}/edit`;
     revalidatePath(path);

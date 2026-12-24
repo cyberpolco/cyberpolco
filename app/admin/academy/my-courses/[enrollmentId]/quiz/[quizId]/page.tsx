@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
-import { getAcademyCourseById, getQuizSubmission } from "@/lib/db/academy";
+import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
 import { findQuizById, isQuizAvailable } from "@/lib/academy/quiz";
+import { canShowAnswers, courseStanding } from "@/lib/academy/standing";
 import { nextStepAfterQuiz } from "@/lib/academy/sequence";
 import { submitQuizAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -18,7 +20,9 @@ import { stepLabel } from "@/lib/academy/step-label";
 // Border/background for a submitted question's review card: green/red for
 // instantly-graded types, a neutral amber for a free_text answer still
 // waiting for a teacher to grade it (its correctness isn't known yet).
-function cardClass(question: QuizQuestion, answer: QuizAnswer | undefined): string {
+// Neutral when the right answers can't be shown yet (canShowAnswers).
+function cardClass(question: QuizQuestion, answer: QuizAnswer | undefined, showAnswers: boolean): string {
+  if (!showAnswers) return "border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2";
   if (question.type === "free_text") {
     if (!answer || answer.reviewStatus === "pending") {
       return "border-status-warning/30 bg-status-warning/5";
@@ -40,8 +44,10 @@ function cardClass(question: QuizQuestion, answer: QuizAnswer | undefined): stri
 
 export default async function QuizPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ enrollmentId: string; quizId: string }>;
+  searchParams: Promise<{ retake?: string | string[] }>;
 }) {
   const session = await getSession();
   const { enrollmentId, quizId } = await params;
@@ -52,10 +58,15 @@ export default async function QuizPage({
   if (!course || !quiz) notFound();
 
   const { locale, t } = await getPortalI18n();
-  const submission = await getQuizSubmission(enrollment.id, quizId);
+  const now = new Date();
+  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id);
+  const submission = submissions.find((s) => s.quizId === quizId);
+  const standing = courseStanding(enrollment, course, submissions, now);
+  const retakeOpen = standing.result === "retake_open" && standing.retake?.quizId === quizId;
+  const retaking = retakeOpen && (await searchParams).retake === "1";
   const backHref = `/admin/academy/my-courses/${enrollment.id}`;
 
-  if (!submission && !isQuizAvailable(quiz, new Date())) {
+  if (!submission && !isQuizAvailable(quiz, now)) {
     return (
       <div className="mx-auto max-w-3xl">
         <BackLink href={backHref} label={course[locale].title} />
@@ -67,7 +78,8 @@ export default async function QuizPage({
     );
   }
 
-  if (submission) {
+  if (submission && !retaking) {
+    const showAnswers = canShowAnswers(standing, course, quizId);
     const answersByQuestion = new Map(submission.answers.map((a) => [a.questionId, a]));
     const isGraded = submission.gradingStatus === "graded";
 
@@ -102,11 +114,25 @@ export default async function QuizPage({
           </div>
         </div>
 
+        {!showAnswers && (
+          <p className="mt-4 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
+            {t.quiz.answersHidden}
+          </p>
+        )}
+        {retakeOpen && (
+          <Link
+            href={`${backHref}/quiz/${quizId}?retake=1`}
+            className="mt-4 inline-block rounded-full bg-brand-red px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            {t.course.retake}
+          </Link>
+        )}
+
         <div className="mt-6 space-y-4">
           {quiz.questions.map((q, i) => {
             const answer = answersByQuestion.get(q.id);
             return (
-              <div key={q.id} className={`rounded-2xl border p-4 sm:p-5 ${cardClass(q, answer)}`}>
+              <div key={q.id} className={`rounded-2xl border p-4 sm:p-5 ${cardClass(q, answer, showAnswers)}`}>
                 <p className="text-sm font-medium text-brand-dark dark:text-white">
                   {i + 1}. {q.text}
                 </p>
@@ -117,16 +143,16 @@ export default async function QuizPage({
                       <p
                         key={oi}
                         className={
-                          oi === q.correctOptionIndex
+                          showAnswers && oi === q.correctOptionIndex
                             ? "font-semibold text-status-good"
                             : oi === answer?.selectedOptionIndex
-                              ? "font-semibold text-status-critical"
+                              ? `font-semibold ${showAnswers ? "text-status-critical" : "text-brand-dark dark:text-white"}`
                               : "text-brand-gray dark:text-white/60"
                         }
                       >
                         {opt}
-                        {oi === q.correctOptionIndex && t.quiz.correct}
-                        {oi === answer?.selectedOptionIndex && oi !== q.correctOptionIndex && t.quiz.yourAnswer}
+                        {showAnswers && oi === q.correctOptionIndex && t.quiz.correct}
+                        {oi === answer?.selectedOptionIndex && !(showAnswers && oi === q.correctOptionIndex) && t.quiz.yourAnswer}
                       </p>
                     ))}
                   </div>
@@ -135,7 +161,7 @@ export default async function QuizPage({
                 {q.type === "multiple_select" && (
                   <div className="mt-2 space-y-1 text-sm">
                     {q.options.map((opt, oi) => {
-                      const isCorrectOption = q.correctOptionIndexes.includes(oi);
+                      const isCorrectOption = showAnswers && q.correctOptionIndexes.includes(oi);
                       const wasSelected = answer?.selectedOptionIndexes?.includes(oi) ?? false;
                       return (
                         <p
@@ -144,7 +170,7 @@ export default async function QuizPage({
                             isCorrectOption
                               ? "font-semibold text-status-good"
                               : wasSelected
-                                ? "font-semibold text-status-critical"
+                                ? `font-semibold ${showAnswers ? "text-status-critical" : "text-brand-dark dark:text-white"}`
                                 : "text-brand-gray dark:text-white/60"
                           }
                         >
@@ -201,7 +227,7 @@ export default async function QuizPage({
       <BackLink href={backHref} label={course[locale].title} />
       <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
       <p className="mt-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
-        {t.quiz.intro(quiz.questions.length)}
+        {retaking ? t.quiz.retakeIntro(quiz.questions.length) : t.quiz.intro(quiz.questions.length)}
       </p>
 
       <form action={submitQuizAction} className="mt-6 space-y-4">

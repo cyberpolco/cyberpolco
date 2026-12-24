@@ -104,6 +104,7 @@ async function activate(
       feePaidBy: null,
       learningMode: null,
       lessonAvailability: {},
+      teacherId: null,
       createdAt: new Date().toISOString(),
       createdBy: actorId,
     });

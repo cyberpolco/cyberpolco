@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Users, ClipboardList, UserPlus } from "lucide-react";
+import { Award, BookOpen, Users, ClipboardList, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingReviewAnswersCount } from "@/lib/db/academy";
 import { getAcademyApplications } from "@/lib/db/academy-applications";
@@ -29,6 +29,13 @@ const sections = [
     label: "Quiz Grading",
     description: "Read and score written quiz answers.",
     icon: ClipboardList,
+  },
+  {
+    href: "/admin/academy/certificates",
+    label: "Certificates",
+    description: "Certificates issued, plus the company details and signatory printed on them.",
+    icon: Award,
+    superAdminOnly: true,
   },
 ];
 

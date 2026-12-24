@@ -10,6 +10,7 @@ import { formatUsdCents } from "@/lib/content/money";
 import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pricing";
 import { toDatetimeLocalValue } from "@/lib/academy/quiz";
 import QuizEditor from "./QuizEditor";
+import { DEFAULT_PASS_MARK } from "@/lib/academy/standing";
 import type { AcademyCourse, LearningMode, Lesson, Module } from "@/lib/db/academy";
 import { fileHref } from "@/lib/files/href";
 
@@ -392,6 +393,44 @@ export default function CourseForm({
       <div>
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-blue">Final Exam</h2>
         <QuizEditor namePrefix="finalExam" label="Final Exam" quiz={course?.finalExam} />
+      </div>
+
+      <div>
+        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-blue">Certificate</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-sm font-medium text-brand-dark dark:text-white">Pass mark (%)</span>
+            <input
+              name="passMark"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              defaultValue={course?.passMark ?? ""}
+              placeholder={String(DEFAULT_PASS_MARK)}
+              className="mt-1 block w-32 rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+            />
+            <span className="mt-1 block text-xs text-brand-gray dark:text-white/60">
+              Blank = {DEFAULT_PASS_MARK}%. Module tests count 40% and the final exam 60%. Without tests, completing
+              every lesson is enough.
+            </span>
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium text-brand-dark dark:text-white">Course length (hours)</span>
+            <input
+              name="durationHours"
+              type="number"
+              min={1}
+              max={2000}
+              step={1}
+              defaultValue={course?.durationHours ?? ""}
+              className="mt-1 block w-32 rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+            />
+            <span className="mt-1 block text-xs text-brand-gray dark:text-white/60">
+              Printed on the certificate. Blank = not printed.
+            </span>
+          </label>
+        </div>
       </div>
 
       <SubmitButton pendingLabel={course ? "Saving..." : "Creating..."}>

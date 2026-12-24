@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { getAcademyEnrollments, getAcademyCourses } from "@/lib/db/academy";
+import { getAcademyEnrollments, getAcademyCourses, getLatestSubmissionResults } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { courseStanding } from "@/lib/academy/standing";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
 import StudentsTable from "@/app/admin/academy/students/_components/StudentsTable";
@@ -14,11 +15,23 @@ export default async function AcademyStudentsPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [enrollments, courses, pendingChanges] = await Promise.all([
+  const [enrollments, courses, pendingChanges, submissions] = await Promise.all([
     getAcademyEnrollments(),
     getAcademyCourses(),
     getPendingChanges("pending"),
+    getLatestSubmissionResults(),
   ]);
+  const courseById = new Map(courses.map((c) => [c.id, c]));
+  const now = new Date();
+  const readyIds = new Set(
+    enrollments
+      .filter((e) => {
+        const course = courseById.get(e.courseId);
+        const own = submissions.filter((s) => s.enrollmentId === e.id);
+        return !e.certificateIssued && course && courseStanding(e, course, own, now).eligible;
+      })
+      .map((e) => e.id)
+  );
   const pendingTargetIds = new Set(
     pendingChanges.filter((c) => c.targetTable === "academy_enrollment").map((c) => c.targetId)
   );
@@ -50,6 +63,7 @@ export default async function AcademyStudentsPage({
           enrollments={enrollments}
           courses={courses}
           pendingTargetIds={pendingTargetIds}
+          readyIds={readyIds}
           canDelete={session.role === "super_admin"}
         />
       </div>

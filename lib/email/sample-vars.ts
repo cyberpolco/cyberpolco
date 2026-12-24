@@ -44,6 +44,9 @@ export const SAMPLE_VARS: Record<string, string> = {
   invoiceNumber: "INV-CPC-SL-26000",
   invoiceSummary: "Starlink subscription — Head office (18 December 2026 – 17 January 2027)",
   dueDate: "21 December 2026",
+  courseTitle: "Introduction to Cybersecurity",
+  certificateNumber: "CPC-CERT-26-7K4QX9",
+  certificateUrl: "https://www.cyberpolco.com/admin/academy/my-courses",
   payUrl: "https://www.cyberpolco.com/admin/login",
 };
 

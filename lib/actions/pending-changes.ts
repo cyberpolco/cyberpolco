@@ -46,17 +46,15 @@ export async function approvePendingChangeAction(formData: FormData) {
       revalidatePath("/admin/academy/courses");
       break;
     case "academy_enrollment": {
-      // Only the staff-editable fields are taken from the proposal — the
+      // Only the staff-editable field is taken from the proposal — the
       // rest of proposedData is a snapshot from proposal time, and copying
       // it wholesale would revert anything the student did since (lesson
-      // progress, paying the fee).
+      // progress, paying the fee) or a certificate issued meanwhile.
       const current = await getAcademyEnrollmentById(change.targetId);
       if (!current) break;
       const proposed = change.proposedData as AcademyEnrollment;
       await saveAcademyEnrollment({
         ...current,
-        certificateIssued: proposed.certificateIssued,
-        certificateFileUrl: proposed.certificateFileUrl,
         lessonAvailability: proposed.lessonAvailability ?? current.lessonAvailability,
       });
       revalidatePath("/admin/academy/students");

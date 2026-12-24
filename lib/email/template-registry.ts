@@ -20,7 +20,8 @@ export type TemplateKey =
   | "application_rejected"
   | "starlink_invoice"
   | "starlink_invoice_paid"
-  | "starlink_proforma";
+  | "starlink_proforma"
+  | "certificate_ready";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -56,6 +57,7 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_invoice",
   "starlink_invoice_paid",
   "starlink_proforma",
+  "certificate_ready",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -554,6 +556,28 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p>Total: <strong>{{amount}}</strong>. This quotation is valid until <strong>{{dueDate}}</strong>.</p>
         <p>Just reply to this email to confirm or with any questions.</p>
         <p>— The Cyber PolCo sales team</p>`,
+    },
+  },
+  certificate_ready: {
+    label: "Academy — certificate ready",
+    description:
+      "Sent to a student when staff issue their certificate, in the certificate's language (French if it has both).",
+    variables: ["name", "courseTitle", "certificateNumber", "certificateUrl"],
+    defaultFr: {
+      subject: "Félicitations, votre certificat est prêt",
+      body: `<h2>Félicitations {{name}} !</h2>
+        <p>Vous avez réussi le cours <strong>{{courseTitle}}</strong>. Votre certificat n° <strong>{{certificateNumber}}</strong> est prêt.</p>
+        <p><a href="{{certificateUrl}}">Voir et télécharger mon certificat</a></p>
+        <p>Connectez-vous avec votre identifiant habituel. Le code QR du certificat permet à un employeur ou à une école de vérifier qu'il est authentique.</p>
+        <p>— L'équipe Cyber PolCo Academy</p>`,
+    },
+    defaultEn: {
+      subject: "Congratulations, your certificate is ready",
+      body: `<h2>Congratulations {{name}}!</h2>
+        <p>You passed the course <strong>{{courseTitle}}</strong>. Your certificate no. <strong>{{certificateNumber}}</strong> is ready.</p>
+        <p><a href="{{certificateUrl}}">View and download my certificate</a></p>
+        <p>Log in with your usual login ID. The QR code on the certificate lets an employer or school check that it's genuine.</p>
+        <p>— The Cyber PolCo Academy team</p>`,
     },
   },
 };

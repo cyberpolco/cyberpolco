@@ -90,6 +90,13 @@ const en = {
     continueLearning: "Continue learning",
     startCourse: "Start course",
     certificateEarned: "You earned your certificate",
+    overallScore: (score: number, passMark: number) => `Overall score: ${score}% (pass mark ${passMark}%)`,
+    certificateSoon: "You passed! Your certificate will be issued once your teacher has checked it.",
+    finishLessons: "You passed the tests. Complete every lesson to get your certificate.",
+    retakeFrom: (date: string) => `You're below the pass mark. You can retake one test, once, from ${date}.`,
+    retakeOpen: "You're below the pass mark. You can retake this test once: the new score replaces the old one, even if it's lower.",
+    retake: "Start the retake",
+    notPassed: "You didn't reach the pass mark, so no certificate can be issued for this course.",
     unlockTitle: "Unlock this course",
     unlockBody: "Choose how you'd like to learn, then pay the one-time fee with mobile money.",
     content: "Course content",
@@ -137,6 +144,9 @@ const en = {
       "Your instructor grades some answers by hand. Your score and the next step appear once they're done.",
     intro: (n: number) =>
       `${n} ${plural(n, "question", "questions")} · You have one attempt, so check your answers before you submit.`,
+    retakeIntro: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · This is your only retake. Its score replaces the first one, even if it's lower.`,
+    answersHidden: "The right answers stay hidden while this test could still be retaken.",
     questionOf: (i: number, n: number) => `Question ${i} of ${n}`,
     selectAll: "Select all that apply.",
     typeAnswer: "Type your answer...",
@@ -428,6 +438,15 @@ const fr: PortalMessages = {
     continueLearning: "Reprendre la formation",
     startCourse: "Commencer le cours",
     certificateEarned: "Félicitations, vous avez obtenu votre certificat",
+    overallScore: (score: number, passMark: number) => `Note globale : ${score} % (minimum requis : ${passMark} %)`,
+    certificateSoon: "Vous avez réussi ! Votre certificat sera délivré après vérification par votre formateur.",
+    finishLessons: "Vous avez réussi les tests. Terminez toutes les leçons pour obtenir votre certificat.",
+    retakeFrom: (date: string) =>
+      `Vous n'avez pas atteint la note minimale. Vous pourrez repasser un test, une seule fois, à partir du ${date}.`,
+    retakeOpen:
+      "Vous n'avez pas atteint la note minimale. Vous pouvez repasser ce test une seule fois : la nouvelle note remplace l'ancienne, même si elle est plus basse.",
+    retake: "Commencer le rattrapage",
+    notPassed: "Vous n'avez pas atteint la note minimale : aucun certificat ne peut être délivré pour ce cours.",
     unlockTitle: "Débloquer ce cours",
     unlockBody: "Choisissez votre formule, puis réglez les frais uniques par mobile money.",
     content: "Contenu du cours",
@@ -475,6 +494,9 @@ const fr: PortalMessages = {
       "Certaines réponses sont corrigées à la main par votre formateur. Votre note et l'étape suivante s'afficheront dès la fin de la correction.",
     intro: (n: number) =>
       `${n} ${plural(n, "question", "questions")} · Vous n'avez droit qu'à une seule tentative : relisez vos réponses avant de les envoyer.`,
+    retakeIntro: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · C'est votre seul rattrapage. Sa note remplace la première, même si elle est plus basse.`,
+    answersHidden: "Les bonnes réponses restent masquées tant que ce test peut encore être repassé.",
     questionOf: (i: number, n: number) => `Question ${i} sur ${n}`,
     selectAll: "Plusieurs réponses possibles.",
     typeAnswer: "Rédigez votre réponse...",

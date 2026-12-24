@@ -18,11 +18,14 @@ export default function StudentsTable({
   enrollments,
   courses,
   pendingTargetIds,
+  readyIds,
   canDelete,
 }: {
   enrollments: AcademyEnrollment[];
   courses: AcademyCourse[];
   pendingTargetIds: Set<string>;
+  // Everything done, certificate not issued yet.
+  readyIds: Set<string>;
   canDelete: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -79,6 +82,11 @@ export default function StudentsTable({
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{progressPercent(e, course)}%</td>
                     <td className="px-5 py-3">
                       {e.certificateIssued && <BadgeCheck size={16} className="text-brand-blue" />}
+                      {readyIds.has(e.id) && (
+                        <span className="whitespace-nowrap rounded-full bg-status-good/15 px-2 py-0.5 text-xs font-semibold text-status-good">
+                          Ready to issue
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-3">

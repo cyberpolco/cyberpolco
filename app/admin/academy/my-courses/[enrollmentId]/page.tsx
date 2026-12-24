@@ -9,6 +9,8 @@ import { getReceiptsForReference } from "@/lib/db/receipts";
 import { getAvailableReferralReward } from "@/lib/db/referrals";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
 import { courseHasFee, offeredLearningModes } from "@/lib/academy/pricing";
+import { courseStanding } from "@/lib/academy/standing";
+import { formatDateTime } from "@/lib/utils/date-format";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import { initiateAcademyDepositAction, refreshAcademyDepositStatusAction } from "@/lib/actions/academy";
@@ -43,6 +45,7 @@ export default async function CourseDetailPage({
   const locked = hasFee && !enrollment.feePaid;
   const resume = locked ? null : resumeTarget(enrollment, course, new Date());
   const completed = new Set(enrollment.completedLessonIds);
+  const standing = courseStanding(enrollment, course, submissions, new Date());
 
   // Fetched whenever this course has a fee at all (not just while locked),
   // so a student can still see past payments after unlocking.
@@ -99,6 +102,37 @@ export default async function CourseDetailPage({
                 <Award size={16} /> {t.course.certificateEarned}
               </p>
               <LessonMaterialViewer materialUrl={enrollment.certificateFileUrl} materialFileName="Certificate.pdf" />
+            </div>
+          )}
+
+          {!locked && !enrollment.certificateIssued && standing.score !== null && (
+            <div
+              className={`mt-5 rounded-2xl p-4 text-sm ${
+                standing.result === "passed" ? "bg-status-good/10" : "bg-status-warning/10"
+              }`}
+            >
+              <p className="font-semibold text-brand-dark dark:text-white">
+                {t.course.overallScore(standing.score, standing.passMark)}
+              </p>
+              <p className="mt-1 text-brand-gray dark:text-white/70">
+                {standing.result === "passed"
+                  ? standing.lessonsDone
+                    ? t.course.certificateSoon
+                    : t.course.finishLessons
+                  : standing.result === "retake_waiting"
+                    ? t.course.retakeFrom(formatDateTime(standing.retake!.opensAt))
+                    : standing.result === "retake_open"
+                      ? t.course.retakeOpen
+                      : t.course.notPassed}
+              </p>
+              {standing.result === "retake_open" && (
+                <Link
+                  href={`/admin/academy/my-courses/${enrollment.id}/quiz/${standing.retake!.quizId}?retake=1`}
+                  className="mt-3 inline-block rounded-full bg-brand-red px-4 py-2 text-xs font-semibold text-white"
+                >
+                  {t.course.retake}
+                </Link>
+              )}
             </div>
           )}
         </div>
