@@ -1,35 +1,12 @@
 import { z } from "zod";
 import { INQUIRY_TOPICS } from "@/lib/inquiries-topic";
 
-// Free/personal webmail providers — the contact form requires a work email.
-export const FREE_EMAIL_DOMAINS = [
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "yahoo.co.uk",
-  "ymail.com",
-];
-
-export function isFreeEmailDomain(email: string): boolean {
-  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
-  return FREE_EMAIL_DOMAINS.includes(domain);
-}
-
 export const contactSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(80),
   lastName: z.string().trim().min(1, "Last name is required").max(80),
   company: z.string().trim().min(1, "Company is required").max(160),
   position: z.string().trim().min(1, "Position is required").max(160),
-  email: z
-    .string()
-    .trim()
-    .email("Invalid email address")
-    .max(200)
-    .refine((v) => !isFreeEmailDomain(v), "Please use your work email address"),
+  email: z.string().trim().email("Invalid email address").max(200),
   subject: z.string().trim().min(2, "Subject is too short").max(200),
   message: z.string().trim().min(10, "Message is too short").max(5000),
   // The form always sends a choice ("" is rejected); a request without the
@@ -43,8 +20,7 @@ export const contactSchema = z.object({
 
 export type ContactInput = z.infer<typeof contactSchema>;
 
-// Sign-up for "email me when a new article is published". Any address is
-// fine here (unlike the contact form's work-email rule).
+// Sign-up for "email me when a new article is published".
 export const articleSubscribeSchema = z.object({
   email: z.string().trim().email().max(200),
   // Honeypot — a filled value is answered as a success and dropped.

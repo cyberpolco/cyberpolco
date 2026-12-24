@@ -96,7 +96,7 @@ describe("POST /api/contact", () => {
 
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ["info@cyberpolco.com", "cyberpolco@gmail.com"],
+        to: ["info@cyberpolco.com", "not-an-email"],
         replyTo: "ada@example.com",
         subject: "New inquiry: A question about your services — Ada Lovelace",
         html: expect.stringContaining("This message is definitely long enough."),
@@ -153,7 +153,7 @@ describe("POST /api/contact", () => {
   });
 
   it("returns 400 with validation details for an invalid payload", async () => {
-    const res = await POST(makeRequest({ ...validPayload, email: "ada@gmail.com" }));
+    const res = await POST(makeRequest({ ...validPayload, email: "not-an-email" }));
     const json = await res.json();
 
     expect(res.status).toBe(400);

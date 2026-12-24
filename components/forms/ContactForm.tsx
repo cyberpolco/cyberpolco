@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { contactSchema, isFreeEmailDomain } from "@/lib/validation/schemas";
+import { contactSchema } from "@/lib/validation/schemas";
 import { INQUIRY_TOPICS, type InquiryTopic } from "@/lib/inquiries-topic";
 import { useToast } from "@/components/ui/toast";
 import SubmitButton from "@/components/ui/SubmitButton";
@@ -27,9 +27,9 @@ export default function ContactForm({
   const captchaRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const { push } = useToast();
 
-  function messageFor(field: FieldName, rawEmail: string): string {
+  function messageFor(field: FieldName): string {
     if (field === "email") {
-      return isFreeEmailDomain(rawEmail) ? t("errorEmailWorkOnly") : t("errorEmailInvalid");
+      return t("errorEmailInvalid");
     }
     if (field === "message") {
       return t("errorMessageTooShort");
@@ -59,7 +59,7 @@ export default function ContactForm({
       const nextErrors: Partial<Record<FieldName, string>> = {};
       for (const field of FIELDS) {
         if (fieldErrors[field]?.length) {
-          nextErrors[field] = messageFor(field, String(data.email ?? ""));
+          nextErrors[field] = messageFor(field);
         }
       }
       setErrors(nextErrors);

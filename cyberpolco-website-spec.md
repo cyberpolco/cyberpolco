@@ -83,7 +83,7 @@ Repo: `cyberpolco/cyberpolco` · Deploy: Vercel (`cyberpolco.vercel.app`, custom
 | 10 | Article detail (dynamic `[slug]`) | One template, N articles |
 | 11 | Careers (listing) | Admin-managed openings; empty state = "No open positions right now" (no interest form) |
 | 12 | Career detail (dynamic `[slug]`) | Job description + on-site application form (CV upload) |
-| 13 | Contact | Form (name, company, position, work email address, subject, message) + CAPTCHA, office info, social links, embedded map pin |
+| 13 | Contact | Form (name, company, position, email address, subject, message) + CAPTCHA, office info, social links, embedded map pin |
 | 14 | Privacy Policy | Required for GDPR-style compliance given form data collection |
 | 15 | Terms of Use | |
 
@@ -265,7 +265,7 @@ cyberpolco/
 Cyber PolCo ("we," "us," "our") respects your privacy. This policy explains what personal data we collect through cyberpolco.com, why, and your rights over it.
 
 **1. Data we collect**
-- Contact form: name, company, position, work email address, subject, message
+- Contact form: name, company, position, email address, subject, message
 - Career applications: name, contact details, CV/resume file, cover message
 - Automatically: standard server logs (IP address, browser type) for security purposes only
 

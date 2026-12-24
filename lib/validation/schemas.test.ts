@@ -1,18 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationSchema, contactSchema, isFreeEmailDomain } from "./schemas";
-
-describe("isFreeEmailDomain", () => {
-  it("flags common free/personal webmail providers", () => {
-    expect(isFreeEmailDomain("someone@gmail.com")).toBe(true);
-    expect(isFreeEmailDomain("Someone@GMAIL.com")).toBe(true);
-    expect(isFreeEmailDomain("someone@yahoo.co.uk")).toBe(true);
-  });
-
-  it("does not flag work email domains", () => {
-    expect(isFreeEmailDomain("someone@cyberpolco.com")).toBe(false);
-    expect(isFreeEmailDomain("someone@acme-corp.io")).toBe(false);
-  });
-});
+import { applicationSchema, contactSchema } from "./schemas";
 
 const validContact = {
   firstName: "Jane",
@@ -29,9 +16,11 @@ describe("contactSchema", () => {
     expect(contactSchema.safeParse(validContact).success).toBe(true);
   });
 
-  it("rejects free-webmail addresses (work email required)", () => {
-    const result = contactSchema.safeParse({ ...validContact, email: "jane@gmail.com" });
-    expect(result.success).toBe(false);
+  it("accepts personal addresses, but not an invalid one", () => {
+    for (const email of ["jane@gmail.com", "jane@outlook.com", "jane@yahoo.com"]) {
+      expect(contactSchema.safeParse({ ...validContact, email }).success).toBe(true);
+    }
+    expect(contactSchema.safeParse({ ...validContact, email: "jane@" }).success).toBe(false);
   });
 
   it("rejects a too-short message", () => {

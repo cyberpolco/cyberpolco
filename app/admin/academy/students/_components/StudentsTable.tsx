@@ -48,30 +48,30 @@ export default function StudentsTable({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
-      <div className="relative w-full max-w-xs">
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by Student ID..."
-          className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
-        />
-      </div>
-      <select
-        aria-label="Filter by teacher"
-        value={teacherFilter}
-        onChange={(e) => setTeacherFilter(e.target.value)}
-        className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
-      >
-        <option value="">All teachers</option>
-        <option value="none">No teacher yet</option>
-        {teachers.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </select>
+        <div className="relative w-full max-w-xs">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by Student ID..."
+            className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
+          />
+        </div>
+        <select
+          aria-label="Filter by teacher"
+          value={teacherFilter}
+          onChange={(e) => setTeacherFilter(e.target.value)}
+          className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+        >
+          <option value="">All teachers</option>
+          <option value="none">No teacher yet</option>
+          {teachers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
       </div>
       {showFormatHint && (
         <p className="mt-1 text-xs text-brand-red">Doesn&apos;t match the Student ID format: CPCYYFDDLNNN (e.g. CPC26J18M003)</p>
