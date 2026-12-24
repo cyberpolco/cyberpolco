@@ -14,7 +14,7 @@ import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoney
 import PaymentHistoryList from "@/app/admin/_components/PaymentHistoryList";
 import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
-import { kitMonthlyPriceCents, kitRenewal, formatLongDate } from "@/lib/starlink/billing";
+import { kitMonthlyPriceCents, kitPaymentStatus, kitRenewal, formatLongDate } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { fileHref } from "@/lib/files/href";
 
@@ -93,6 +93,7 @@ export default async function MyInfoPage() {
               const priceCents = openInvoice?.totalCents ?? monthlyCents;
               const payable = Boolean(openInvoice) || isSubscriptionPayable(site, now);
               const renewal = kitRenewal(site, now);
+              const paymentStatus = kitPaymentStatus(site, now);
 
               return (
                 <article
@@ -118,8 +119,8 @@ export default async function MyInfoPage() {
                       <Pill tone={DEPLOY_TONE[site.deploymentStatus]} title={m.deployment}>
                         {opt.deploymentStatus[site.deploymentStatus]}
                       </Pill>
-                      <Pill tone={PAY_TONE[site.paymentStatus]} title={m.payment}>
-                        {opt.paymentStatus[site.paymentStatus]}
+                      <Pill tone={PAY_TONE[paymentStatus]} title={m.payment}>
+                        {opt.paymentStatus[paymentStatus]}
                       </Pill>
                     </div>
                   </header>

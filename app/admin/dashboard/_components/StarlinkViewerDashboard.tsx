@@ -23,8 +23,8 @@ export default async function StarlinkViewerDashboard({ client }: { client: Star
     );
   }
 
-  const stats = computeStarlinkStats([client]);
   const now = new Date();
+  const stats = computeStarlinkStats([client], now);
   const actions = [
     { href: "/admin/starlink/my-info", icon: Wallet, title: s.dashboard.payTitle, desc: s.dashboard.payDesc, tint: "bg-brand-red/10 text-brand-red" },
     { href: "/admin/starlink/speed-test", icon: Gauge, title: s.nav.speedTest, desc: s.dashboard.speedDesc, tint: "bg-brand-blue/10 text-brand-blue" },

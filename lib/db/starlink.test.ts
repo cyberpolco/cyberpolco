@@ -76,6 +76,12 @@ describe("computeStarlinkStats", () => {
     expect(computeStarlinkStats(clients).paymentBreakdown).toEqual({ paid: 2, pending: 1, overdue: 1 });
   });
 
+  it("counts a kit past its billing date as overdue, even if saved as paid", () => {
+    const clients = [makeClient([makeSite({ paymentStatus: "paid", billingPeriodStart: "2027-01-18" })])];
+    const stats = computeStarlinkStats(clients, new Date("2027-01-19T10:00:00Z"));
+    expect(stats.paymentBreakdown).toEqual({ paid: 0, pending: 0, overdue: 1 });
+  });
+
   it("breaks down installation status in pipeline order, including zero-count stages", () => {
     const clients = [
       makeClient([

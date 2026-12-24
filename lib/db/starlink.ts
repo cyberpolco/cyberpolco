@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { starlinkClients as starlinkClientsTable, starlinkHelpHistory as starlinkHelpHistoryTable } from "./schema";
+import { kitPaymentStatus } from "@/lib/starlink/billing";
 import { withEncryptedPasswords } from "@/lib/starlink/site-passwords";
 import {
   INSTALLATION_STATUS_OPTIONS,
@@ -192,16 +193,17 @@ function breakdown<K extends string>(
   }));
 }
 
-export function computeStarlinkStats(clients: StarlinkClient[]): StarlinkStats {
+export function computeStarlinkStats(clients: StarlinkClient[], now = new Date()): StarlinkStats {
   const sites = clients.flatMap((c) => c.sites);
+  const paymentStatuses = sites.map((s) => kitPaymentStatus(s, now));
 
   return {
     totalClients: clients.length,
     totalSites: sites.length,
     paymentBreakdown: {
-      paid: sites.filter((s) => s.paymentStatus === "paid").length,
-      pending: sites.filter((s) => s.paymentStatus === "pending").length,
-      overdue: sites.filter((s) => s.paymentStatus === "overdue").length,
+      paid: paymentStatuses.filter((s) => s === "paid").length,
+      pending: paymentStatuses.filter((s) => s === "pending").length,
+      overdue: paymentStatuses.filter((s) => s === "overdue").length,
     },
     installationByStatus: breakdown(sites, INSTALLATION_STATUS_OPTIONS, (s) => s.installationStatus),
     deploymentByStatus: breakdown(sites, DEPLOYMENT_STATUS_OPTIONS, (s) => s.deploymentStatus),

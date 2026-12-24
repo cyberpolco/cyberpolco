@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, kitRenewal, legacyDaysUntilRenewal, isIsoDate, kitMonthlyPriceCents, nextBillingPeriod, periodFrom, subscriptionLineDescription } from "./billing";
+import { addMonths, kitPaymentStatus, kitRenewal, legacyDaysUntilRenewal, isIsoDate, kitMonthlyPriceCents, nextBillingPeriod, periodFrom, subscriptionLineDescription } from "./billing";
 
 describe("billing periods", () => {
   it("runs from a day to the day before the same date next month", () => {
@@ -68,5 +68,25 @@ describe("legacyDaysUntilRenewal", () => {
     expect(legacyDaysUntilRenewal(start, dayOffset(23))).toBe(7);
     expect(legacyDaysUntilRenewal(start, dayOffset(30))).toBe(30);
     expect(legacyDaysUntilRenewal(start, dayOffset(-1))).toBeNull();
+  });
+});
+
+describe("kitPaymentStatus", () => {
+  const kit = { billingPeriodStart: "2027-01-18", paymentStatus: "paid" as const };
+  const day = (d: string) => new Date(`${d}T10:00:00Z`);
+
+  it("turns overdue the day after the unpaid period starts", () => {
+    expect(kitPaymentStatus(kit, day("2027-01-11"))).toBe("paid");
+    expect(kitPaymentStatus(kit, day("2027-01-18"))).toBe("paid");
+    expect(kitPaymentStatus(kit, day("2027-01-19"))).toBe("overdue");
+    expect(kitPaymentStatus({ ...kit, paymentStatus: "pending" }, day("2027-01-19"))).toBe("overdue");
+  });
+
+  it("is paid again once the period moves on", () => {
+    expect(kitPaymentStatus({ ...kit, billingPeriodStart: "2027-02-18" }, day("2027-01-26"))).toBe("paid");
+  });
+
+  it("keeps the saved status for kits without a billing period", () => {
+    expect(kitPaymentStatus({ billingPeriodStart: null, paymentStatus: "pending" }, day("2027-01-19"))).toBe("pending");
   });
 });

@@ -189,12 +189,18 @@ export default function StarlinkClientForm({ client }: { client?: StarlinkClient
                   defaultValue={row.site?.deploymentStatus}
                   options={DEPLOYMENT_STATUS_OPTIONS}
                 />
-                <Select
-                  label="Payment status"
-                  name={`site_${i}_paymentStatus`}
-                  defaultValue={row.site?.paymentStatus}
-                  options={PAYMENT_STATUS_OPTIONS}
-                />
+                <div>
+                  <Select
+                    label="Payment status"
+                    name={`site_${i}_paymentStatus`}
+                    defaultValue={row.site?.paymentStatus}
+                    options={PAYMENT_STATUS_OPTIONS}
+                  />
+                  <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                    Shown as overdue automatically once &quot;Next billing period starts&quot; has passed. To clear it,
+                    mark the invoice paid or correct that date.
+                  </p>
+                </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
                     Delivery date

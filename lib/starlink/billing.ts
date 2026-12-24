@@ -141,3 +141,17 @@ export function kitRenewal(
   }
   return { renewsOn: addDays(today, legacy), daysLeft: legacy };
 }
+
+/**
+ * The payment status to show: overdue from the day after a billing period
+ * started unpaid, whatever was last saved. Kits without a billing period
+ * keep the status staff chose, as their 30-day cycle restarts whether or
+ * not they paid.
+ */
+export function kitPaymentStatus(
+  site: Pick<StarlinkSite, "billingPeriodStart" | "paymentStatus">,
+  now = new Date()
+): StarlinkSite["paymentStatus"] {
+  const late = isIsoDate(site.billingPeriodStart) && site.billingPeriodStart < todayIso(now);
+  return late ? "overdue" : site.paymentStatus;
+}
