@@ -1,4 +1,17 @@
-import { PDFDocument, degrees, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import {
+  PDFDocument,
+  clip,
+  degrees,
+  endPath,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+  rgb,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  type RGB,
+} from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import qrcode from "qrcode-generator";
 import { POPPINS_REGULAR_TTF_BASE64, POPPINS_SEMIBOLD_TTF_BASE64 } from "@/lib/receipts/fonts";
@@ -111,16 +124,21 @@ function drawSecurityWaves(page: PDFPage) {
   }
 }
 
-/** The DR Congo, engraved: its border filled with fine horizontal lines. */
+/**
+ * The DR Congo, engraved: its border filled with fine horizontal lines. Larger
+ * than the page and cut off by the frame on the right, clear of the main text.
+ */
 function drawMap(page: PDFPage) {
-  const width = 345;
+  const width = 640;
   const scale = width / 1000;
   const height = Math.max(...DRC_OUTLINE.map(([, y]) => y)) * scale;
-  const left = (W - width) / 2;
-  const bottom = (H - height) / 2 + 22;
+  const left = 455;
+  const bottom = (H - height) / 2;
   const outline = DRC_OUTLINE.map(([x, y]): Point => [left + x * scale, bottom + y * scale]);
 
-  for (let y = bottom + 2; y < bottom + height; y += 3.4) {
+  const inset = 41; // the frame's inner line
+  page.pushOperators(pushGraphicsState(), rectangle(inset, inset, W - 2 * inset, H - 2 * inset), clip(), endPath());
+  for (let y = bottom + 2; y < bottom + height; y += 4.2) {
     const crossings: number[] = [];
     outline.forEach(([x1, y1], i) => {
       const [x2, y2] = outline[(i + 1) % outline.length];
@@ -137,7 +155,8 @@ function drawMap(page: PDFPage) {
       });
     }
   }
-  drawPath(page, outline, { borderColor: INDIGO, borderWidth: 0.9, borderOpacity: 0.32 });
+  drawPath(page, outline, { borderColor: INDIGO, borderWidth: 1.2, borderOpacity: 0.35 });
+  page.pushOperators(popGraphicsState());
 }
 
 function drawFrame(page: PDFPage) {
