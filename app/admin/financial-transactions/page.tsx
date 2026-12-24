@@ -118,7 +118,7 @@ export default async function FinancialTransactionsPage() {
         {scope === "starlink_subscription"
           ? "All Starlink subscription payments."
           : scope === "academy_fee"
-            ? `Mobile money course payments from the students assigned to you, shown as your ${TEACHER_SHARE_PERCENT}% share.`
+            ? `Mobile money course payments from the students assigned to you, shown as your ${TEACHER_SHARE_PERCENT}% share of the full course price.`
             : "Every PawaPay transaction across Starlink, Academy and donations."}
       </p>
 

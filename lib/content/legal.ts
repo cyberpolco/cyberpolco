@@ -362,7 +362,7 @@ export const legalContent = {
         {
           heading: "5. Programme de parrainage",
           items: [
-            "Chaque apprenant dispose d'un lien de parrainage. Lorsqu'un ami s'inscrit avec ce lien et que son compte est créé (frais d'inscription payés ou inscription approuvée), le parrain obtient 40 % de réduction sur son prochain paiement de cours.",
+            "Chaque apprenant dispose d'un lien de parrainage. Lorsqu'un ami s'inscrit avec ce lien et que son compte est créé (frais d'inscription payés ou inscription approuvée), le parrain obtient 30 % de réduction sur son prochain paiement de cours.",
             "Un apprenant ne peut détenir qu'une seule réduction non utilisée à la fois ; les parrainages effectués entre-temps n'en génèrent pas de nouvelle.",
             "La réduction s'applique uniquement aux paiements de cours par mobile money. Elle n'a aucune valeur monétaire, n'est ni échangeable ni cessible, et ne peut être convertie en argent.",
             "Les parrainages frauduleux (faux comptes, auto-parrainage) entraînent l'annulation de la réduction. Nous pouvons modifier ou arrêter le programme à tout moment ; les réductions déjà acquises restent valables.",
@@ -471,7 +471,7 @@ export const legalContent = {
         {
           heading: "5. Referral programme",
           items: [
-            "Every learner has a referral link. When a friend signs up with it and their account is created (registration fee paid or registration approved), the referrer gets 40% off their next course payment.",
+            "Every learner has a referral link. When a friend signs up with it and their account is created (registration fee paid or registration approved), the referrer gets 30% off their next course payment.",
             "A learner can hold only one unused discount at a time; referrals made in the meantime do not earn another.",
             "The discount applies only to course payments made by mobile money. It has no cash value, cannot be exchanged or transferred, and cannot be converted into money.",
             "Fraudulent referrals (fake accounts, self-referral) void the discount. We may change or end the programme at any time; discounts already earned remain valid.",

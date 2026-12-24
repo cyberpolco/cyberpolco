@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./client";
+import { REFERRAL_PAY_PERCENT } from "@/lib/academy/pricing";
 import { academyReferralCodes, academyReferrals, pawapayTransactions } from "./schema";
 
 // Refer-a-friend storage. The rules (agreed 2026-12-05):
@@ -126,12 +127,19 @@ export async function creditReferral(params: {
       referredApplicationId: params.referredApplicationId,
       referredStudentId: params.referredStudentId,
       rewardGranted,
+      payPercent: REFERRAL_PAY_PERCENT,
       createdAt: new Date().toISOString(),
     })
     .onConflictDoNothing();
 }
 
-export type ReferralSummary = { code: string; friendsJoined: number; rewardReady: boolean; rewardInUse: boolean };
+export type ReferralSummary = {
+  code: string;
+  friendsJoined: number;
+  // What the ready discount makes them pay, in % of the price; null = none ready.
+  readyPayPercent: number | null;
+  rewardInUse: boolean;
+};
 
 export async function getReferralSummary(studentId: string): Promise<ReferralSummary> {
   const [code, [{ count }], unused] = await Promise.all([
@@ -142,8 +150,8 @@ export async function getReferralSummary(studentId: string): Promise<ReferralSum
       .where(eq(academyReferrals.referrerStudentId, studentId)),
     unusedRewards(studentId),
   ]);
-  const available = unused.some(isRewardAvailable);
-  return { code, friendsJoined: count, rewardReady: available, rewardInUse: unused.length > 0 && !available };
+  const available = unused.find(isRewardAvailable);
+  return { code, friendsJoined: count, readyPayPercent: available?.payPercent ?? null, rewardInUse: unused.length > 0 && !available };
 }
 
 export type ReferralStatus = "available" | "in_use" | "redeemed" | "not_granted";

@@ -343,7 +343,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <ReferFriendCard
                       link={`${BASE_URL}/${locale}/academy/register?ref=${referral.code}`}
                       friendsJoined={referral.friendsJoined}
-                      rewardReady={referral.rewardReady}
+                      readyPayPercent={referral.readyPayPercent}
                       rewardInUse={referral.rewardInUse}
                     />
                   )}

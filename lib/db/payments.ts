@@ -14,6 +14,7 @@ export type PawaPayTransaction = {
   type: PawaPayTransactionType;
   status: string;
   amount: string;
+  priceBeforeDiscount: string | null;
   currency: string;
   payerMsisdn: string | null;
   referenceType: PaymentReferenceType | null;
@@ -30,6 +31,7 @@ export async function createPendingPawaPayTransaction(input: {
   pawapayId: string;
   type: PawaPayTransactionType;
   amount: string;
+  priceBeforeDiscount?: string | null;
   currency: string;
   payerMsisdn?: string | null;
   referenceType?: PaymentReferenceType | null;
@@ -44,6 +46,7 @@ export async function createPendingPawaPayTransaction(input: {
       type: input.type,
       status: "PENDING",
       amount: input.amount,
+      priceBeforeDiscount: input.priceBeforeDiscount ?? null,
       currency: input.currency,
       payerMsisdn: input.payerMsisdn ?? null,
       referenceType: input.referenceType ?? null,
@@ -244,8 +247,9 @@ export function computePaymentsStats(transactions: PawaPayTransaction[]): Paymen
 
 /**
  * What a teacher may see: course fees paid by the students assigned to them,
- * with each amount already cut down to the teacher's share. Call it on the
- * server, so the full amount never reaches their browser.
+ * with each amount already replaced by the teacher's share of the full price
+ * (a refer-a-friend discount never lowers it). Call it on the server, so the
+ * full amount never reaches their browser.
  */
 export function teacherShareTransactions(
   transactions: PawaPayTransaction[],
@@ -255,11 +259,11 @@ export function teacherShareTransactions(
   const ownIds = new Set(enrollments.filter((e) => e.teacherId === teacherId).map((e) => e.id));
   return transactions
     .filter((t) => t.referenceType === "academy_fee" && t.referenceId && ownIds.has(t.referenceId))
-    .map((t) => ({ ...t, amount: teacherShareOf(t.amount) }));
+    .map((t) => ({ ...t, amount: teacherShareOf(t.priceBeforeDiscount ?? t.amount), priceBeforeDiscount: null }));
 }
 
-function teacherShareOf(amount: string): string {
-  const cents = Math.round((parseFloat(amount) || 0) * 100);
+function teacherShareOf(price: string): string {
+  const cents = Math.round((parseFloat(price) || 0) * 100);
   return (Math.round((cents * TEACHER_SHARE_PERCENT) / 100) / 100).toFixed(2);
 }
 

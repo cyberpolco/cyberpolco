@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { courseHasFee, formatCoursePricing, learningModeFeeCents, offeredLearningModes, referralDiscountedCents } from "./pricing";
+import {
+  courseHasFee,
+  formatCoursePricing,
+  learningModeFeeCents,
+  offeredLearningModes,
+  REFERRAL_PAY_PERCENT,
+  referralDiscountedCents,
+  TEACHER_SHARE_PERCENT,
+} from "./pricing";
 
 describe("learning-mode pricing", () => {
   it("treats a course with neither price as free", () => {
@@ -28,12 +36,17 @@ describe("learning-mode pricing", () => {
   });
 });
 describe("referralDiscountedCents", () => {
-  it("charges 60% of the fee", () => {
-    expect(referralDiscountedCents(10000)).toBe(6000);
+  it("gives 30% off, and still honours the 40% off earned before", () => {
+    expect(referralDiscountedCents(10000, REFERRAL_PAY_PERCENT)).toBe(7000);
+    expect(referralDiscountedCents(10000, 60)).toBe(6000);
+  });
+
+  it("never brings in less than the teacher is owed", () => {
+    expect(REFERRAL_PAY_PERCENT).toBeGreaterThanOrEqual(TEACHER_SHARE_PERCENT);
   });
 
   it("rounds to whole cents", () => {
-    expect(referralDiscountedCents(4999)).toBe(2999); // 2999.4
-    expect(referralDiscountedCents(25)).toBe(15);
+    expect(referralDiscountedCents(4999, 70)).toBe(3499); // 3499.3
+    expect(referralDiscountedCents(25, 70)).toBe(18);
   });
 });

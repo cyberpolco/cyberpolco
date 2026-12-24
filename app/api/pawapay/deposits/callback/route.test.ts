@@ -79,6 +79,7 @@ describe("POST /api/pawapay/deposits/callback", () => {
       type: "deposit",
       status: "COMPLETED",
       amount: "10.00",
+      priceBeforeDiscount: null,
       currency: "ZMW",
       payerMsisdn: "260763456789",
       referenceType: "starlink_subscription",

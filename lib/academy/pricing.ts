@@ -40,14 +40,18 @@ export function formatCoursePricing(course: CoursePrices): string {
   return offered.map(({ mode, feeCents }) => `${SHORT_LABELS[mode]} ${formatUsdCents(feeCents)}`).join(" · ");
 }
 
-// Refer-a-friend: a referrer with an unused reward pays this share of their
-// next mobile money course payment (see lib/db/referrals.ts).
-export const REFERRAL_PAY_PERCENT = 60;
+// Refer-a-friend, for discounts earned from now on (earned ones keep their own
+// academyReferrals.payPercent). Not below TEACHER_SHARE_PERCENT: teachers get
+// their share of the full price, so the company would pay the difference.
+// A referrer with an unused reward pays this share of their next mobile money
+// course payment (see lib/db/referrals.ts).
+export const REFERRAL_PAY_PERCENT = 70;
 
-export function referralDiscountedCents(feeCents: number): number {
-  return Math.round((feeCents * REFERRAL_PAY_PERCENT) / 100);
+export function referralDiscountedCents(feeCents: number, payPercent: number): number {
+  return Math.round((feeCents * payPercent) / 100);
 }
 
-// A teacher's part of what their students pay. Teachers are only ever shown
-// this part, never the full payment or the company's (lib/db/payments.ts).
+// A teacher's part of the course price, before any refer-a-friend discount.
+// Teachers are only ever shown this part, never the full payment or the
+// company's (lib/db/payments.ts).
 export const TEACHER_SHARE_PERCENT = 70;

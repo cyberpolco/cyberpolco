@@ -12,12 +12,12 @@ import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 export default function ReferFriendCard({
   link,
   friendsJoined,
-  rewardReady,
+  readyPayPercent,
   rewardInUse,
 }: {
   link: string;
   friendsJoined: number;
-  rewardReady: boolean;
+  readyPayPercent: number | null;
   rewardInUse: boolean;
 }) {
   const [copied, setCopied] = useState(false);
@@ -60,8 +60,8 @@ export default function ReferFriendCard({
             {t.referral.title(REFERRAL_PAY_PERCENT)}
           </h2>
           <p className="mt-1 text-sm text-brand-gray dark:text-white/70">
-            {rewardReady
-              ? t.referral.ready(REFERRAL_PAY_PERCENT)
+            {readyPayPercent !== null
+              ? t.referral.ready(readyPayPercent)
               : rewardInUse
                 ? t.referral.inUse
                 : t.referral.invite(REFERRAL_PAY_PERCENT)}

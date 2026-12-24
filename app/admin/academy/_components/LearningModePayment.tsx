@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoneyButton";
-import { REFERRAL_PAY_PERCENT, referralDiscountedCents } from "@/lib/academy/pricing";
+import { referralDiscountedCents } from "@/lib/academy/pricing";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import { formatUsdCents } from "@/lib/content/money";
 import type { LearningMode } from "@/lib/db/academy";
@@ -20,7 +20,7 @@ export default function LearningModePayment({
   paymentInFlight,
   action,
   refreshAction,
-  referralDiscount = false,
+  referralPayPercent = null,
 }: {
   enrollmentId: string;
   options: { mode: LearningMode; feeCents: number }[];
@@ -33,11 +33,11 @@ export default function LearningModePayment({
   action: (formData: FormData) => Promise<{ ok: true } | { ok: false; message: string }>;
   refreshAction: (pawapayId: string) => Promise<{ status: string }>;
   // The learner has an unused refer-a-friend reward: they pay
-  // REFERRAL_PAY_PERCENT of the price (applied again server-side).
-  referralDiscount?: boolean;
+  // this percentage of the price (applied again server-side).
+  referralPayPercent?: number | null;
 }) {
   const { t } = usePortalI18n();
-  const charge = (cents: number) => (referralDiscount ? referralDiscountedCents(cents) : cents);
+  const charge = (cents: number) => (referralPayPercent ? referralDiscountedCents(cents, referralPayPercent) : cents);
   const [mode, setMode] = useState<LearningMode>(
     options.find((o) => o.mode === initialMode)?.mode ?? options[0].mode
   );
@@ -45,9 +45,9 @@ export default function LearningModePayment({
 
   return (
     <div className="w-full">
-      {referralDiscount && (
+      {referralPayPercent && (
         <p className="mb-3 rounded-xl bg-status-good/10 px-4 py-3 text-sm font-medium text-status-good">
-          {t.payment.referralReward(REFERRAL_PAY_PERCENT)}
+          {t.payment.referralReward(referralPayPercent)}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -74,7 +74,7 @@ export default function LearningModePayment({
             </span>
             <span className="mt-1 flex items-baseline gap-2">
               <span className="text-lg font-bold text-brand-dark dark:text-white">{formatUsdCents(charge(o.feeCents))}</span>
-              {referralDiscount && (
+              {referralPayPercent && (
                 <span className="text-sm text-brand-gray line-through dark:text-white/50">{formatUsdCents(o.feeCents)}</span>
               )}
             </span>

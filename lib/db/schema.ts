@@ -520,6 +520,9 @@ export const pawapayTransactions = pgTable("pawapay_transactions", {
   // String, not integer/float — avoids precision drift; PawaPay's own
   // amount format should be confirmed once real payloads are seen.
   amount: text("amount").notNull(),
+  // The full price, when a refer-a-friend discount lowered the amount. The
+  // teacher's share is worked out on this. Null = no discount.
+  priceBeforeDiscount: text("price_before_discount"),
   currency: text("currency").notNull(),
   payerMsisdn: text("payer_msisdn"),
   // Nullable link to whichever domain object this payment is for. Set by
@@ -738,6 +741,10 @@ export const academyReferrals = pgTable("academy_referrals", {
   referredApplicationId: text("referred_application_id").notNull().unique(),
   referredStudentId: text("referred_student_id").notNull(),
   rewardGranted: boolean("reward_granted").notNull(),
+  // What the referrer pays, in % of the price, fixed when it's earned: later
+  // changes to REFERRAL_PAY_PERCENT leave earned discounts as promised. The
+  // default is what applied before this column existed.
+  payPercent: integer("pay_percent").notNull().default(60),
   reservedPawapayId: text("reserved_pawapay_id"),
   redeemedAt: text("redeemed_at"),
   redeemedEnrollmentId: text("redeemed_enrollment_id"),

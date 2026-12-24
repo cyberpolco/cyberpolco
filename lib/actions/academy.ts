@@ -520,10 +520,10 @@ export async function initiateAcademyDepositAction(
   }
   await setEnrollmentLearningMode(enrollment.id, learningMode);
 
-  // Refer-a-friend: an unused reward makes this payment 60% of the fee. It's
+  // Refer-a-friend: an unused reward lowers this payment. It's
   // reserved for this deposit below and only used up when it completes.
   const reward = await getAvailableReferralReward(studentId);
-  const chargeCents = reward ? referralDiscountedCents(feeCents) : feeCents;
+  const chargeCents = reward ? referralDiscountedCents(feeCents, reward.payPercent) : feeCents;
 
   const amount = (chargeCents / 100).toFixed(2);
   const depositId = crypto.randomUUID();
@@ -532,6 +532,7 @@ export async function initiateAcademyDepositAction(
     pawapayId: depositId,
     type: "deposit",
     amount,
+    priceBeforeDiscount: reward ? (feeCents / 100).toFixed(2) : null,
     currency: "USD",
     payerMsisdn: prediction.phoneNumber,
     referenceType: "academy_fee",

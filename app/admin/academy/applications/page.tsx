@@ -209,8 +209,8 @@ export default async function AcademyApplicationsPage({
         <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
           <p className="border-b border-black/5 px-5 py-3 text-xs text-brand-gray dark:border-white/10 dark:text-white/60">
             A referral counts once the friend&apos;s account is created. The referrer then pays {REFERRAL_PAY_PERCENT}% of
-            their next mobile money course payment. A learner holds at most one unused discount, and a failed payment
-            keeps it.
+            their next mobile money course payment; discounts earned earlier keep the percentage shown. A
+            learner holds at most one unused discount, and a failed payment keeps it.
           </p>
           {referrals.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">No referrals yet.</p>
@@ -242,6 +242,9 @@ export default async function AcademyApplicationsPage({
                           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>
                             {meta.label}
                           </span>
+                          {r.rewardGranted && (
+                            <span className="ml-2 text-xs text-brand-gray dark:text-white/60">pays {r.payPercent}%</span>
+                          )}
                           {r.status === "redeemed" && (
                             <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
                               {redeemedCourse ?? "Course"} · {r.redeemedAt ? formatDateTime(r.redeemedAt) : ""}

@@ -8,6 +8,7 @@ function makeTransaction(overrides: Partial<PawaPayTransaction> = {}): PawaPayTr
     type: "deposit",
     status: "COMPLETED",
     amount: "15.00",
+    priceBeforeDiscount: null,
     currency: "USD",
     payerMsisdn: "243973456789",
     referenceType: "starlink_subscription",
@@ -104,5 +105,11 @@ describe("teacherShareTransactions", () => {
     );
     expect(shown.map((t) => t.amount)).toEqual(["70.00", "34.99"]);
     expect(computePaymentsStats(shown).totalCollectedLabel).toBe("$104.99");
+  });
+
+  it("gives 70% of the full price whatever discount the student had, without revealing that price", () => {
+    const discounted = (amount: string) => ({ ...fee("mine", amount), priceBeforeDiscount: "100.00" });
+    const shown = teacherShareTransactions([discounted("70.00"), discounted("60.00")], "t1", enrollments);
+    expect(shown.map((t) => [t.amount, t.priceBeforeDiscount])).toEqual([["70.00", null], ["70.00", null]]);
   });
 });

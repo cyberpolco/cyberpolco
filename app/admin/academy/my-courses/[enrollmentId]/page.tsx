@@ -53,7 +53,7 @@ export default async function CourseDetailPage({
     ? await getPawaPayTransactionsForReference("academy_fee", enrollment.id)
     : [];
   const receipts = await getReceiptsForReference("academy_fee", enrollment.id);
-  const referralDiscount = locked && !!(await getAvailableReferralReward(enrollment.studentId));
+  const referralReward = locked ? await getAvailableReferralReward(enrollment.studentId) : undefined;
   // paymentHistory is ordered newest-first, so the latest transaction is paymentHistory[0].
   const pendingDeposit = paymentHistory[0]
     ? { pawapayId: paymentHistory[0].pawapayId, status: paymentHistory[0].status }
@@ -155,7 +155,7 @@ export default async function CourseDetailPage({
             paymentInFlight={paymentHistory.some((t) => IN_PROGRESS_STATUSES.has(t.status))}
             action={initiateAcademyDepositAction}
             refreshAction={refreshAcademyDepositStatusAction}
-            referralDiscount={referralDiscount}
+            referralPayPercent={referralReward?.payPercent}
           />
         </section>
       )}
