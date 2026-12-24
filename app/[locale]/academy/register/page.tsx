@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getAcademyCourses, getEnrollmentByStudentId } from "@/lib/db/academy";
 import { getReferrerByCode } from "@/lib/db/referrals";
+import { getTeacherByCode } from "@/lib/db/teacher-links";
 import { getSettings } from "@/lib/db/settings";
 import { formatUsdCents } from "@/lib/content/money";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
@@ -25,10 +26,10 @@ export default async function AcademyRegisterPage({
   searchParams,
 }: {
   params: Promise<{ locale: "fr" | "en" }>;
-  searchParams: Promise<{ ref?: string }>;
+  searchParams: Promise<{ ref?: string; teacher?: string }>;
 }) {
   const { locale } = await params;
-  const { ref } = await searchParams;
+  const { ref, teacher: teacherParam } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("academyRegister");
   const [courses, { academyRegistrationFeeCents }] = await Promise.all([getAcademyCourses(), getSettings()]);
@@ -39,6 +40,10 @@ export default async function AcademyRegisterPage({
   const referralCode = typeof ref === "string" ? ref.trim().toUpperCase().slice(0, 32) : "";
   const referrerStudentId = referralCode ? await getReferrerByCode(referralCode) : undefined;
   const referrer = referrerStudentId ? await getEnrollmentByStudentId(referrerStudentId) : undefined;
+
+  // A teacher's registration link: the learner will be assigned to them.
+  const teacherCode = typeof teacherParam === "string" ? teacherParam.trim().toUpperCase().slice(0, 32) : "";
+  const teacher = await getTeacherByCode(teacherCode);
 
   const options: RegistrationCourseOption[] = courses
     .map((c) => ({
@@ -57,6 +62,11 @@ export default async function AcademyRegisterPage({
           {t("referredBy", { name: referrer.studentName.split(/\s+/)[0] })}
         </p>
       )}
+      {teacher && (
+        <p className="mb-6 rounded-2xl bg-brand-blue/10 px-5 py-4 font-medium text-brand-dark">
+          {t("teacherLink", { name: teacher.name })}
+        </p>
+      )}
       <h1 className="text-4xl font-bold text-brand-dark">{t("title")}</h1>
       <p className="mt-3 text-lg text-brand-gray">{t("subtitle", { fee: feeLabel })}</p>
       <p className="mt-2 text-sm text-brand-gray">
@@ -71,6 +81,7 @@ export default async function AcademyRegisterPage({
           courses={options}
           feeLabel={feeLabel}
           referralCode={referrer ? referralCode : undefined}
+          teacherCode={teacher ? teacherCode : undefined}
         />
       </div>
 

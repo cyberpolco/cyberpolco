@@ -1,4 +1,6 @@
 import { getAcademyCourses, getDistinctStudents } from "@/lib/db/academy";
+import { possibleTeachers } from "@/lib/certificates/teacher";
+import { getUsers } from "@/lib/db/users";
 import { requireRole } from "@/lib/auth/rbac";
 import EnrollmentForm from "@/app/admin/academy/students/_components/EnrollmentForm";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -11,7 +13,11 @@ export default async function NewEnrollmentPage({
   await requireRole(["super_admin"]);
   const { student } = await searchParams;
 
-  const [courses, existingStudents] = await Promise.all([getAcademyCourses(), getDistinctStudents()]);
+  const [courses, existingStudents, users] = await Promise.all([
+    getAcademyCourses(),
+    getDistinctStudents(),
+    getUsers(),
+  ]);
 
   return (
     <div>
@@ -26,6 +32,7 @@ export default async function NewEnrollmentPage({
         <div className="mt-6 max-w-lg">
           <EnrollmentForm
             courses={courses}
+            teachers={possibleTeachers(users).map((u) => ({ id: u.id, name: u.name! }))}
             existingStudents={existingStudents}
             defaultStudentId={existingStudents.some((s) => s.studentId === student) ? student : undefined}
           />

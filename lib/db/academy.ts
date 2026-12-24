@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
@@ -379,8 +379,20 @@ export async function setEnrollmentCompletedLessons(id: string, completedLessonI
   await db.update(academyEnrollmentsTable).set({ completedLessonIds }).where(eq(academyEnrollmentsTable.id, id));
 }
 
-export async function setEnrollmentTeacher(id: string, teacherId: string): Promise<void> {
-  await db.update(academyEnrollmentsTable).set({ teacherId }).where(eq(academyEnrollmentsTable.id, id));
+/** Also covers the learner's other courses that have no teacher yet. */
+export async function setEnrollmentTeacher(
+  enrollment: Pick<AcademyEnrollment, "id" | "studentId">,
+  teacherId: string
+): Promise<void> {
+  await db
+    .update(academyEnrollmentsTable)
+    .set({ teacherId })
+    .where(
+      or(
+        eq(academyEnrollmentsTable.id, enrollment.id),
+        and(eq(academyEnrollmentsTable.studentId, enrollment.studentId), isNull(academyEnrollmentsTable.teacherId))
+      )
+    );
 }
 
 /** What the student's pages show; null takes the certificate away. */

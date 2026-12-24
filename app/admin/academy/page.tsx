@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Award, BookOpen, Users, ClipboardList, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingReviewAnswersCount } from "@/lib/db/academy";
+import { getOrCreateTeacherCode, getTeacherByCode } from "@/lib/db/teacher-links";
+import { BASE_URL } from "@/lib/seo";
+import TeacherLinkCard from "./_components/TeacherLinkCard";
 import { getAcademyApplications } from "@/lib/db/academy-applications";
 
 const sections = [
@@ -47,6 +50,9 @@ export default async function AcademyHubPage() {
     getPendingReviewAnswersCount(),
     isSuperAdmin ? getAcademyApplications() : Promise.resolve([]),
   ]);
+  const teacherCode = session.role === "teacher" ? await getOrCreateTeacherCode(session.userId) : undefined;
+  // Learners see the teacher's name, so the link needs one to work.
+  const linkWorks = teacherCode ? !!(await getTeacherByCode(teacherCode)) : false;
   const badgeCountByHref: Record<string, number> = {
     "/admin/academy/grading": pendingQuizReviewCount,
     "/admin/academy/applications": applications.filter((a) => a.status === "payment_failed" || a.status === "paid")
@@ -84,6 +90,20 @@ export default async function AcademyHubPage() {
           );
         })}
       </div>
+
+      {teacherCode && linkWorks && (
+        <TeacherLinkCard
+          links={[
+            { label: "French", url: `${BASE_URL}/fr/academy/register?teacher=${teacherCode}` },
+            { label: "English", url: `${BASE_URL}/en/academy/register?teacher=${teacherCode}` },
+          ]}
+        />
+      )}
+      {teacherCode && !linkWorks && (
+        <p className="mt-8 text-sm text-brand-gray dark:text-white/60">
+          To get your registration link, ask a super admin to add your name to your account (Users).
+        </p>
+      )}
     </div>
   );
 }

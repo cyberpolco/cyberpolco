@@ -7,6 +7,12 @@ export function possibleTeachers<T extends Account>(users: T[]): T[] {
   return users.filter((u) => (u.role === "teacher" || u.role === "super_admin") && u.name?.trim());
 }
 
+/** For a new course: the teacher of all the learner's other courses, if they share one. */
+export function sharedTeacherId(enrollments: { teacherId: string | null }[]): string | null {
+  const ids = new Set(enrollments.flatMap((e) => e.teacherId ?? []));
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
 /** The student's own teacher, else the course's creator if they are a teacher. */
 export function teacherFor<T extends Account>(
   enrollment: { teacherId: string | null },

@@ -21,6 +21,7 @@ import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/
 import { startMobileMoneyDeposit, refreshDepositStatus, type DepositFailure } from "@/lib/pawapay/deposit";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { isKnownReferralCode } from "@/lib/db/referrals";
+import { getTeacherByCode } from "@/lib/db/teacher-links";
 
 // Everything a public registration action can fail with, as codes the
 // bilingual form translates (messages.academyRegister.errors.*).
@@ -45,6 +46,8 @@ const submissionSchema = z.object({
   website: z.string().default(""),
   // Refer-a-friend code from the ?ref= link, if any.
   ref: z.string().trim().max(32).default(""),
+  // Code from a teacher's registration link (?teacher=), if any.
+  teacher: z.string().trim().max(32).default(""),
 });
 
 // Fits PawaPay's customerMessage limit (4-22 chars), same as the existing
@@ -87,6 +90,8 @@ export async function submitAcademyRegistrationAction(
   // never pay the registration fee twice.
   if (await hasEnrollmentWithEmail(input.email)) return { ok: false, error: "existing_student" };
 
+  const teacher = await getTeacherByCode(input.teacher);
+
   const open = await getOpenAcademyApplicationByEmail(input.email);
   if (open) {
     // Already paid (activation in progress) or a payment request is still
@@ -104,6 +109,8 @@ export async function submitAcademyRegistrationAction(
       answers: answers.answers,
       // Keep the first referral; only fill it in if they had none.
       ...(!open.referralCode && (await isKnownReferralCode(input.ref)) ? { referralCode: input.ref.toUpperCase() } : {}),
+      // The latest teacher's link they used wins.
+      ...(teacher ? { teacherId: teacher.id } : {}),
     });
     const deposit = await startDeposit({ ...open, phone: input.phone }, input.phone);
     return deposit.ok ? { ok: true, token: open.token } : { ok: true, token: open.token, paymentError: deposit.reason };
@@ -131,6 +138,7 @@ export async function submitAcademyRegistrationAction(
     reviewedAt: null,
     reviewNote: null,
     referralCode: (await isKnownReferralCode(input.ref)) ? input.ref.toUpperCase() : null,
+    teacherId: teacher?.id ?? null,
   };
   await createAcademyApplication(application);
 

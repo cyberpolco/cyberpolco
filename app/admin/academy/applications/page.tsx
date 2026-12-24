@@ -302,6 +302,12 @@ export default async function AcademyApplicationsPage({
                   )}
                 </p>
               )}
+              {a.teacherId && (
+                <p className="mt-2 text-sm text-brand-dark dark:text-white">
+                  <span className="text-brand-gray dark:text-white/60">Teacher&apos;s link: </span>
+                  {users.find((u) => u.id === a.teacherId)?.name ?? "(account removed)"}
+                </p>
+              )}
               <p className="mt-3 text-sm text-brand-dark dark:text-white">
                 <span className="text-brand-gray dark:text-white/60">Courses: </span>
                 {a.courseIds.map((id) => courseTitle.get(id) ?? "(deleted course)").join(", ")}

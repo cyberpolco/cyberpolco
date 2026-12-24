@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { needsApproval } from "@/lib/auth/approval";
+import { possibleTeachers, sharedTeacherId } from "@/lib/certificates/teacher";
+import { getUsers } from "@/lib/db/users";
 import { addPendingChange } from "@/lib/db/pending-changes";
 import {
   saveAcademyCourse,
@@ -298,9 +300,13 @@ export async function createEnrollmentAction(formData: FormData) {
   const course = await getAcademyCourseById(courseId);
   if (!course) throw new Error("Unknown course.");
 
-  if (existingStudentId) {
-    const already = (await getEnrollmentsByStudentId(existingStudentId)).find((e) => e.courseId === courseId);
-    if (already) redirect(`/admin/academy/students/${already.id}`);
+  const otherEnrollments = existingStudentId ? await getEnrollmentsByStudentId(existingStudentId) : [];
+  const already = otherEnrollments.find((e) => e.courseId === courseId);
+  if (already) redirect(`/admin/academy/students/${already.id}`);
+
+  const chosenTeacherId = field(formData, "teacherId");
+  if (chosenTeacherId && !possibleTeachers(await getUsers()).some((u) => u.id === chosenTeacherId)) {
+    throw new Error("Choose a teacher from the list.");
   }
 
   // Optional "already paid" (cash, bank transfer, …): the mode they paid
@@ -323,7 +329,7 @@ export async function createEnrollmentAction(formData: FormData) {
     feePaidBy: markPaid ? session.userId : null,
     learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
-    teacherId: null,
+    teacherId: chosenTeacherId || sharedTeacherId(otherEnrollments),
     createdAt: now,
     createdBy: session.userId,
   };
@@ -670,7 +676,7 @@ export async function selfEnrollAction(formData: FormData) {
     feePaidBy: null,
     learningMode: null,
     lessonAvailability: {},
-    teacherId: null,
+    teacherId: sharedTeacherId(existing),
     createdAt: new Date().toISOString(),
     createdBy: session.userId,
   };

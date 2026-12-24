@@ -25,11 +25,16 @@ function refresh(enrollmentId: string) {
 }
 
 export async function setStudentTeacherAction(_: CertificateFormState, formData: FormData): Promise<CertificateFormState> {
-  await requireRole(["super_admin", "teacher"]);
+  const session = await requireRole(["super_admin"]);
   const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
   const teacher = possibleTeachers(await getUsers()).find((u) => u.id === field(formData, "teacherId"));
   if (!enrollment || !teacher) return { ok: false, message: "Choose a teacher from the list." };
-  await setEnrollmentTeacher(enrollment.id, teacher.id);
+  await setEnrollmentTeacher(enrollment, teacher.id);
+  await logActivity(session, "student.teacher_set", {
+    target: enrollment.studentId,
+    targetId: enrollment.id,
+    details: teacher.name!,
+  });
   refresh(enrollment.id);
   return { ok: true, message: "Teacher saved." };
 }

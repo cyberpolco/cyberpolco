@@ -18,6 +18,8 @@ import BackLink from "@/app/admin/_components/BackLink";
 import ResetLinkedPasswordButton from "@/app/admin/_components/ResetLinkedPasswordButton";
 import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import ReceiptUploadForm from "@/app/admin/_components/ReceiptUploadForm";
+import { TeacherForm } from "@/app/admin/academy/_components/CertificateForms";
+import { possibleTeachers, teacherFor } from "@/lib/certificates/teacher";
 import CertificatePanel from "./CertificatePanel";
 import StudentLessonList from "./StudentLessonList";
 import LessonAvailabilityForm, { type AvailabilityRow } from "./LessonAvailabilityForm";
@@ -82,6 +84,10 @@ export default async function StudentDetailPage({
     getSettings(),
   ]);
   const hasLinkedAccount = users.some((u) => u.linkedId === enrollment.id);
+  const teachers = possibleTeachers(users);
+  const assignedTeacher = teachers.find((u) => u.id === enrollment.teacherId);
+  // Without an assigned teacher, certificates name the course's creator.
+  const defaultTeacher = course && !enrollment.teacherId ? teacherFor(enrollment, course, users) : undefined;
   const paidByUser = enrollment.feePaidBy ? users.find((u) => u.id === enrollment.feePaidBy) : undefined;
   // The account may have been deleted since — still say it was done by hand.
   const paidByLabel = paidByUser ? paidByUser.name || paidByUser.email : "an admin (account since removed)";
@@ -110,6 +116,22 @@ export default async function StudentDetailPage({
           <ResetLinkedPasswordButton linkedId={enrollment.id} />
         </div>
       )}
+
+      <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Teacher</h2>
+        <p className="mb-3 mt-2 text-sm text-brand-gray dark:text-white/60">
+          {assignedTeacher
+            ? assignedTeacher.name
+            : `Not assigned yet.${defaultTeacher ? ` Certificates would name ${defaultTeacher.name}, who created the course.` : ""}`}
+        </p>
+        {isSuperAdmin && (
+          <TeacherForm
+            enrollmentId={enrollment.id}
+            teachers={teachers.map((u) => ({ id: u.id, name: u.name! }))}
+            teacherId={assignedTeacher?.id ?? null}
+          />
+        )}
+      </div>
 
       {profileAnswers.length > 0 && (
         <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">

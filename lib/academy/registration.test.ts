@@ -24,7 +24,7 @@ vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 const apps = await import("@/lib/db/academy-applications");
 const academy = await import("@/lib/db/academy");
 const { nextLoginId } = await import("@/lib/db/login-ids");
-const { saveUser } = await import("@/lib/db/users");
+const { getUserById, saveUser } = await import("@/lib/db/users");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
 const { issueRegistrationReceipt } = await import("@/lib/receipts/generate");
@@ -52,6 +52,7 @@ function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyAp
     email: "ada@example.com",
     phone: "+243991234567",
     referralCode: null,
+    teacherId: null,
     locale: "fr",
     courseIds: ["course-a", "course-b"],
     answers: {},
@@ -103,6 +104,22 @@ describe("activateAcademyApplicationFromPayment", () => {
     vi.mocked(creditReferral).mockRejectedValueOnce(new Error("db down"));
     await activateAcademyApplicationFromPayment("app-1", TX);
     expect(apps.setAcademyApplicationStatus).toHaveBeenLastCalledWith("app-1", "completed");
+  });
+
+  it("assigns every course to the teacher whose registration link was used", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication({ teacherId: "t1" }));
+    vi.mocked(getUserById).mockResolvedValueOnce({ id: "t1", name: "T. Eacher", role: "teacher" } as never);
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(vi.mocked(academy.saveAcademyEnrollment).mock.calls.map(([e]) => e.teacherId)).toEqual(["t1", "t1"]);
+  });
+
+  it("leaves the learner unassigned without a link, or if that person no longer teaches", async () => {
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValueOnce(makeApplication());
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValueOnce(makeApplication({ teacherId: "t1" }));
+    vi.mocked(getUserById).mockResolvedValueOnce({ id: "t1", name: "T. Eacher", role: "technician" } as never);
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(new Set(vi.mocked(academy.saveAcademyEnrollment).mock.calls.map(([e]) => e.teacherId))).toEqual(new Set([null]));
   });
 
   it("only activates from pending_payment/payment_failed when triggered by a payment", async () => {

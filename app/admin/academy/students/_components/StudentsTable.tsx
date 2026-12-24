@@ -19,6 +19,7 @@ export default function StudentsTable({
   courses,
   pendingTargetIds,
   readyIds,
+  teachers,
   canDelete,
 }: {
   enrollments: AcademyEnrollment[];
@@ -26,17 +27,27 @@ export default function StudentsTable({
   pendingTargetIds: Set<string>;
   // Everything done, certificate not issued yet.
   readyIds: Set<string>;
+  teachers: { id: string; name: string }[];
   canDelete: boolean;
 }) {
   const [query, setQuery] = useState("");
+  // "" = everyone, "none" = no teacher, otherwise a teacher's id.
+  const [teacherFilter, setTeacherFilter] = useState("");
+  const teacherName = new Map(teachers.map((t) => [t.id, t.name]));
+  const nameOfTeacher = (e: AcademyEnrollment) => (e.teacherId ? teacherName.get(e.teacherId) : undefined);
   const courseById = new Map(courses.map((c) => [c.id, c]));
 
   const q = query.trim().toUpperCase();
-  const filtered = q ? enrollments.filter((e) => e.studentId.toUpperCase().includes(q)) : enrollments;
+  const filtered = enrollments.filter(
+    (e) =>
+      e.studentId.toUpperCase().includes(q) &&
+      (!teacherFilter || (teacherFilter === "none" ? !nameOfTeacher(e) : e.teacherId === teacherFilter))
+  );
   const showFormatHint = q.length >= STUDENT_ID_LENGTH && !isValidStudentId(q);
 
   return (
     <div>
+      <div className="flex flex-wrap items-center gap-3">
       <div className="relative w-full max-w-xs">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
         <input
@@ -46,6 +57,21 @@ export default function StudentsTable({
           placeholder="Search by Student ID..."
           className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
         />
+      </div>
+      <select
+        aria-label="Filter by teacher"
+        value={teacherFilter}
+        onChange={(e) => setTeacherFilter(e.target.value)}
+        className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+      >
+        <option value="">All teachers</option>
+        <option value="none">No teacher yet</option>
+        {teachers.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
       </div>
       {showFormatHint && (
         <p className="mt-1 text-xs text-brand-red">Doesn&apos;t match the Student ID format: CPCYYFDDLNNN (e.g. CPC26J18M003)</p>
@@ -59,6 +85,7 @@ export default function StudentsTable({
                 <th className="px-5 py-3">Student ID</th>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Course</th>
+                <th className="px-5 py-3">Teacher</th>
                 <th className="px-5 py-3">Progress</th>
                 <th className="px-5 py-3">Certificate</th>
                 <th className="px-5 py-3 text-right">Actions</th>
@@ -79,6 +106,9 @@ export default function StudentsTable({
                     </td>
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{e.studentName}</td>
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{course?.en.title ?? "—"}</td>
+                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">
+                      {nameOfTeacher(e) ?? <span className="text-status-warning">Not assigned</span>}
+                    </td>
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{progressPercent(e, course)}%</td>
                     <td className="px-5 py-3">
                       {e.certificateIssued && <BadgeCheck size={16} className="text-brand-blue" />}
@@ -108,8 +138,8 @@ export default function StudentsTable({
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
-                    {enrollments.length === 0 ? "No students enrolled yet." : "No students match that Student ID."}
+                  <td colSpan={7} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
+                    {enrollments.length === 0 ? "No students enrolled yet." : "No students match."}
                   </td>
                 </tr>
               )}

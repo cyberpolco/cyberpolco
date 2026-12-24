@@ -14,7 +14,7 @@ import { academyReferralCodes, academyReferrals, pawapayTransactions } from "./s
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 8;
 
-function newCode(): string {
+export function newShareCode(): string {
   return Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join("");
 }
 
@@ -27,7 +27,7 @@ export async function getOrCreateReferralCode(studentId: string): Promise<string
   for (let attempt = 0; attempt < 5; attempt++) {
     const [row] = await db
       .insert(academyReferralCodes)
-      .values({ studentId, code: newCode(), createdAt: new Date().toISOString() })
+      .values({ studentId, code: newShareCode(), createdAt: new Date().toISOString() })
       .onConflictDoNothing()
       .returning();
     if (row) return row.code;

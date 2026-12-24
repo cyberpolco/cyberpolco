@@ -684,6 +684,9 @@ export const academyApplications = pgTable("academy_applications", {
   // The referral code from the friend's "refer a friend" link, if they came
   // through one (see academyReferralCodes). Credited on activation.
   referralCode: text("referral_code"),
+  // users.id of the teacher whose registration link they came through (see
+  // academyTeacherLinks). Copied to their enrollments on activation.
+  teacherId: text("teacher_id"),
 });
 
 // Answers to the learner-profile questions, one row per student (not on
@@ -702,6 +705,13 @@ export const academyLearnerProfiles = pgTable("academy_learner_profiles", {
 // live there). Created the first time the learner sees their link.
 export const academyReferralCodes = pgTable("academy_referral_codes", {
   studentId: text("student_id").primaryKey(),
+  code: text("code").notNull().unique(),
+  createdAt: text("created_at").notNull(),
+});
+
+// Each teacher's personal registration link code (lib/db/teacher-links.ts).
+export const academyTeacherLinks = pgTable("academy_teacher_links", {
+  teacherId: text("teacher_id").primaryKey(),
   code: text("code").notNull().unique(),
   createdAt: text("created_at").notNull(),
 });

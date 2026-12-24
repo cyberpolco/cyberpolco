@@ -1,7 +1,7 @@
 import { CircleCheckBig, Circle } from "lucide-react";
-import { IssueCertificateForm, RevokeCertificateForm, TeacherForm } from "@/app/admin/academy/_components/CertificateForms";
+import { IssueCertificateForm, RevokeCertificateForm } from "@/app/admin/academy/_components/CertificateForms";
 import { HONOURS_LABELS, honoursFor } from "@/lib/certificates/honours";
-import { possibleTeachers, teacherFor } from "@/lib/certificates/teacher";
+import { teacherFor } from "@/lib/certificates/teacher";
 import type { Standing } from "@/lib/academy/standing";
 import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
 import type { Certificate } from "@/lib/db/certificates";
@@ -120,11 +120,11 @@ export default function CertificatePanel({
             </Requirement>
             <Requirement met={standing.result === "passed" || standing.result === "none"}>{testsLine(standing)}</Requirement>
           </ul>
-          <TeacherForm
-            enrollmentId={enrollment.id}
-            teachers={possibleTeachers(users).map((u) => ({ id: u.id, name: u.name! }))}
-            teacherId={teacher?.id ?? null}
-          />
+          {standing.eligible && !teacher && (
+            <p className="text-sm text-status-warning">
+              Before the certificate, a super admin must assign this student a teacher.
+            </p>
+          )}
           {standing.eligible && !hasSignatory && (
             <p className="text-sm text-status-warning">
               Before the first certificate, a super admin must enter who signs them (Academy → Certificates).

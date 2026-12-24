@@ -14,6 +14,7 @@ import {
   getNextStudentId,
   saveAcademyEnrollment,
 } from "@/lib/db/academy";
+import { possibleTeachers } from "@/lib/certificates/teacher";
 import { nextLoginId } from "@/lib/db/login-ids";
 import { saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { creditReferral } from "@/lib/db/referrals";
@@ -85,6 +86,10 @@ async function activate(
   }
 
   const studentName = `${application.firstName} ${application.lastName}`.trim();
+  // From a teacher's registration link; dropped if they stopped teaching since.
+  const linkTeacher = application.teacherId ? await getUserById(application.teacherId) : undefined;
+  const teacherId = linkTeacher && possibleTeachers([linkTeacher]).length > 0 ? linkTeacher.id : null;
+
   const existing = await getEnrollmentsByStudentId(studentId);
   const enrolledCourseIds = new Set(existing.map((e) => e.courseId));
   for (const courseId of application.courseIds) {
@@ -104,7 +109,7 @@ async function activate(
       feePaidBy: null,
       learningMode: null,
       lessonAvailability: {},
-      teacherId: null,
+      teacherId,
       createdAt: new Date().toISOString(),
       createdBy: actorId,
     });

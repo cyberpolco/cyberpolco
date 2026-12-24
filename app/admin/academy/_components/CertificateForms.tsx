@@ -37,14 +37,11 @@ export function TeacherForm({
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="enrollmentId" value={enrollmentId} />
-      <label className={LABEL} htmlFor="certificate-teacher">
-        Teacher
-      </label>
       <div className="flex flex-wrap items-center gap-2">
         {/* key: shows the saved teacher once the page refreshes */}
         <select
           key={teacherId}
-          id="certificate-teacher"
+          aria-label="Teacher"
           name="teacherId"
           defaultValue={teacherId ?? ""}
           required
@@ -62,7 +59,7 @@ export function TeacherForm({
         <SubmitButton variant="subtle">Save teacher</SubmitButton>
       </div>
       <p className="text-xs text-brand-gray dark:text-white/60">
-        Printed on the certificate. Someone missing? Their account needs a name (Users).
+        Printed on the certificate. Also applies to this student&apos;s other courses that have no teacher yet. Someone missing? Their account needs a name (Users).
       </p>
       <Message state={state} />
     </form>
