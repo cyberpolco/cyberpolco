@@ -17,7 +17,7 @@ import qrcode from "qrcode-generator";
 import { POPPINS_REGULAR_TTF_BASE64, POPPINS_SEMIBOLD_TTF_BASE64 } from "@/lib/receipts/fonts";
 import { RECEIPT_LOGO_PNG_BASE64 } from "@/lib/receipts/logo";
 import { BEBAS_NEUE_TTF_BASE64, PLAYFAIR_DISPLAY_SEMIBOLD_TTF_BASE64 } from "./fonts";
-import { DRC_OUTLINE, NAMIBIA_OUTLINE, type Outline } from "./map-outlines";
+import { DRC_OUTLINE } from "./map-outlines";
 import { HONOURS_LABELS, type Honours } from "./honours";
 import type { CertificateSettings } from "./settings";
 
@@ -124,14 +124,21 @@ function drawSecurityWaves(page: PDFPage) {
   }
 }
 
+// Where the map's western tip starts, and the widest a course name can be
+// without touching it.
+const MAP_LEFT = 615;
+const COURSE_MAX_WIDTH = 2 * (MAP_LEFT - 8 - W / 2);
+
 /**
- * A country, engraved: its border filled with fine horizontal lines. Drawn
- * large and cut off by the frame, so the main text stays clear.
+ * The DR Congo, engraved: its border filled with fine horizontal lines, large
+ * and cut off by the frame on the right.
  */
-function drawMap(page: PDFPage, country: Outline, left: number, bottom: number, width: number) {
-  const scale = width / 1000;
-  const height = Math.max(...country.map(([, y]) => y)) * scale;
-  const outline = country.map(([x, y]): Point => [left + x * scale, bottom + y * scale]);
+function drawMap(page: PDFPage) {
+  const scale = 0.48;
+  const height = Math.max(...DRC_OUTLINE.map(([, y]) => y)) * scale;
+  const left = MAP_LEFT;
+  const bottom = (H - height) / 2;
+  const outline = DRC_OUTLINE.map(([x, y]): Point => [left + x * scale, bottom + y * scale]);
 
   const inset = 41; // the frame's inner line
   page.pushOperators(pushGraphicsState(), rectangle(inset, inset, W - 2 * inset, H - 2 * inset), clip(), endPath());
@@ -154,6 +161,17 @@ function drawMap(page: PDFPage, country: Outline, left: number, bottom: number, 
   }
   drawPath(page, outline, { borderColor: INDIGO, borderWidth: 1.2, borderOpacity: 0.35 });
   page.pushOperators(popGraphicsState());
+}
+
+/** Splits a long course name at the space nearest its middle. */
+function splitInTwo(s: string): [string, string] {
+  const words = s.trim().split(/\s+/);
+  let best: [string, string] = [s, ""];
+  for (let i = 1; i < words.length; i++) {
+    const halves: [string, string] = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    if (Math.max(halves[0].length, halves[1].length) < Math.max(best[0].length, best[1].length)) best = halves;
+  }
+  return best;
 }
 
 function drawFrame(page: PDFPage) {
@@ -260,9 +278,7 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
     };
 
     drawTriangles(page);
-    // The two countries Cyber PolCo works from.
-    drawMap(page, NAMIBIA_OUTLINE, -75, 72, 495);
-    drawMap(page, DRC_OUTLINE, 455, -20, 640);
+    drawMap(page);
     drawSecurityWaves(page);
     drawFrame(page);
 
@@ -288,13 +304,22 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
     text(input.studentName, middle, 335, 40, serif, INK, 620);
     page.drawLine({ start: { x: middle - 190, y: 320 }, end: { x: middle + 190, y: 320 }, thickness: 0.8, color: GOLD });
     text(t.completed, middle, 296, 12, regular, MUTED, 600);
-    text(input.courseTitle[locale], middle, 263, 22, bold, RED, 660);
+    const course = input.courseTitle[locale];
+    const oneLine = bold.widthOfTextAtSize(safe(bold, course), 17) <= COURSE_MAX_WIDTH;
+    const drop = oneLine ? 0 : 7;
+    if (oneLine) {
+      text(course, middle, 263, 22, bold, RED, COURSE_MAX_WIDTH);
+    } else {
+      const [first, second] = splitInTwo(course);
+      text(first, middle, 274, 16, bold, RED, COURSE_MAX_WIDTH);
+      text(second, middle, 255, 16, bold, RED, COURSE_MAX_WIDTH);
+    }
     const details = [
       input.durationHours ? t.hours(input.durationHours) : null,
       input.learningMode ? t.modes[input.learningMode] : null,
     ].filter(Boolean);
-    if (input.honours) text(HONOURS_LABELS[input.honours][locale], middle, 238, 14, bold, GOLD_DARK, 600);
-    if (details.length) text(details.join("  ·  "), middle, input.honours ? 217 : 235, 10.5, regular, MUTED, 600);
+    if (input.honours) text(HONOURS_LABELS[input.honours][locale], middle, 238 - drop, 14, bold, GOLD_DARK, 600);
+    if (details.length) text(details.join("  ·  "), middle, (input.honours ? 217 : 235) - drop, 10.5, regular, MUTED, 600);
 
     drawSeal(page, logo, middle, 137);
 
