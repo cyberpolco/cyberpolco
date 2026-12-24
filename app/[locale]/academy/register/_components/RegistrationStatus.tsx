@@ -89,7 +89,7 @@ export default function RegistrationStatus({
         <XCircle size={22} className="mt-0.5 shrink-0 text-brand-red" />
         <p>
           {t("statusRejected")}{" "}
-          <Link href="/contact" className="font-semibold text-brand-red">
+          <Link href={{ pathname: "/contact", query: { topic: "academy" } }} className="font-semibold text-brand-red">
             {t("contactUs")}
           </Link>
         </p>
@@ -124,7 +124,7 @@ export default function RegistrationStatus({
           {isPending && <Loader2 size={16} className="animate-spin" />}
           {isPending ? t("retrying") : t("retry")}
         </button>
-        <Link href="/contact" className="text-sm font-semibold text-brand-red">
+        <Link href={{ pathname: "/contact", query: { topic: "academy" } }} className="text-sm font-semibold text-brand-red">
           {t("contactUs")}
         </Link>
       </div>

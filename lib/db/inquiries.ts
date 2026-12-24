@@ -1,6 +1,7 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db } from "./client";
 import { inquiries as inquiriesTable } from "./schema";
+import type { InquiryTopic } from "@/lib/inquiries-topic";
 import { monthlyTrend } from "@/lib/utils/monthly-trend";
 
 export type Inquiry = {
@@ -11,12 +12,19 @@ export type Inquiry = {
   email: string;
   subject: string;
   message: string;
+  topic: InquiryTopic;
   createdAt: string;
   read: boolean;
 };
 
-export async function getInquiries(): Promise<Inquiry[]> {
-  const items = await db.select().from(inquiriesTable);
+// In the functions below, `topic` limits them to that topic's inquiries. Pass
+// inquiryTopicLimit(session.role) whenever acting for a signed-in user.
+function hasTopic(topic?: InquiryTopic) {
+  return topic ? eq(inquiriesTable.topic, topic) : undefined;
+}
+
+export async function getInquiries(topic?: InquiryTopic): Promise<Inquiry[]> {
+  const items = await db.select().from(inquiriesTable).where(hasTopic(topic));
   return items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
@@ -35,19 +43,22 @@ export async function addInquiry(
   return record;
 }
 
-export async function markInquiryRead(id: string, read: boolean): Promise<void> {
-  await db.update(inquiriesTable).set({ read }).where(eq(inquiriesTable.id, id));
+export async function markInquiryRead(id: string, read: boolean, topic?: InquiryTopic): Promise<void> {
+  await db
+    .update(inquiriesTable)
+    .set({ read })
+    .where(and(eq(inquiriesTable.id, id), hasTopic(topic)));
 }
 
 export async function deleteInquiry(id: string): Promise<void> {
   await db.delete(inquiriesTable).where(eq(inquiriesTable.id, id));
 }
 
-export async function getUnreadInquiriesCount(): Promise<number> {
+export async function getUnreadInquiriesCount(topic?: InquiryTopic): Promise<number> {
   const [row] = await db
     .select({ value: count() })
     .from(inquiriesTable)
-    .where(eq(inquiriesTable.read, false));
+    .where(and(eq(inquiriesTable.read, false), hasTopic(topic)));
   return row?.value ?? 0;
 }
 

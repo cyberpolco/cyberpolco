@@ -120,6 +120,12 @@
     "formCompany": "Entreprise",
     "formPosition": "Poste occupé",
     "formEmail": "Adresse e-mail professionnelle",
+    "formTopic": "Votre message concerne",
+    "topicPlaceholder": "Choisissez une option",
+    "topics": {
+      "general": "Nos services ou autre chose",
+      "academy": "L'Académie (cours, inscription, certificats)"
+    },
     "formSubject": "Sujet",
     "formMessage": "Message",
     "formSubmit": "Envoyer le message",

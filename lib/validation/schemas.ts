@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INQUIRY_TOPICS } from "@/lib/inquiries-topic";
 
 // Free/personal webmail providers — the contact form requires a work email.
 export const FREE_EMAIL_DOMAINS = [
@@ -31,6 +32,9 @@ export const contactSchema = z.object({
     .refine((v) => !isFreeEmailDomain(v), "Please use your work email address"),
   subject: z.string().trim().min(2, "Subject is too short").max(200),
   message: z.string().trim().min(10, "Message is too short").max(5000),
+  // The form always sends a choice ("" is rejected); a request without the
+  // field at all counts as general, so it never reaches teachers by mistake.
+  topic: z.enum(INQUIRY_TOPICS).optional().default("general"),
   // Honeypot field — must stay empty. Bots that fill every field trip this.
   website: z.string().max(0).optional().default(""),
   turnstileToken: z.string().optional().default(""),

@@ -120,6 +120,12 @@
     "formCompany": "Company",
     "formPosition": "Position",
     "formEmail": "Work email address",
+    "formTopic": "What is your message about?",
+    "topicPlaceholder": "Choose one",
+    "topics": {
+      "general": "Our services or something else",
+      "academy": "The Academy (courses, registration, certificates)"
+    },
     "formSubject": "Subject",
     "formMessage": "Message",
     "formSubmit": "Send message",

@@ -25,6 +25,7 @@ const validPayload = {
   email: "ada@example.com",
   subject: "A question about your services",
   message: "This message is definitely long enough.",
+  topic: "general",
   website: "",
   turnstileToken: "token",
   locale: "en" as const,
@@ -51,6 +52,7 @@ describe("POST /api/contact", () => {
       email: "ada@example.com",
       subject: "A question about your services",
       message: "This message is definitely long enough.",
+      topic: "general",
       createdAt: "2026-01-01T00:00:00.000Z",
       read: false,
     });
@@ -74,6 +76,7 @@ describe("POST /api/contact", () => {
       email: "ada@example.com",
       subject: "A question about your services",
       message: "This message is definitely long enough.",
+      topic: "general",
     });
     expect(renderTemplate).toHaveBeenCalledWith(
       "contact_ack",

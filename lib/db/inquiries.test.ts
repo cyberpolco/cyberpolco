@@ -10,6 +10,7 @@ function makeInquiry(overrides: Partial<Inquiry> = {}): Inquiry {
     email: "ada@example.com",
     subject: "A question",
     message: "This message is definitely long enough.",
+    topic: "general",
     createdAt: "2026-01-15T00:00:00.000Z",
     read: false,
     ...overrides,

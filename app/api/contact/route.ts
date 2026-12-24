@@ -7,6 +7,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { contactEmails } from "@/lib/content/company";
+import type { InquiryTopic } from "@/lib/inquiries-topic";
 import { reportProblem } from "@/lib/problems/report";
 
 // Every "Get in touch" message is copied to both team inboxes.
@@ -19,6 +20,7 @@ function renderInquiryNotification(fields: {
   position?: string;
   subject: string;
   message: string;
+  topic: InquiryTopic;
   locale: string;
 }) {
   const rows: [string, string | undefined][] = [
@@ -27,6 +29,7 @@ function renderInquiryNotification(fields: {
     ["Company", fields.company],
     ["Position", fields.position],
     ["Language", fields.locale === "fr" ? "French" : "English"],
+    ["About", fields.topic === "academy" ? "Academy" : "Services or other"],
     ["Subject", fields.subject],
   ];
   const table = rows
@@ -77,12 +80,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "CAPTCHA verification failed. Please try again." }, { status: 400 });
   }
 
-  const { firstName, lastName, company, position, email, subject, message, locale } = parsed.data;
+  const { firstName, lastName, company, position, email, subject, message, topic, locale } = parsed.data;
   const name = `${firstName} ${lastName}`;
 
   let inquiry;
   try {
-    inquiry = await addInquiry({ name, company, position, email, subject, message });
+    inquiry = await addInquiry({ name, company, position, email, subject, message, topic });
   } catch (err) {
     console.error("Failed to save contact inquiry:", err);
     await reportProblem({
@@ -102,7 +105,7 @@ export async function POST(req: NextRequest) {
       to: INQUIRY_RECIPIENTS,
       replyTo: email,
       subject: `New inquiry: ${subject} — ${name}`,
-      html: renderInquiryNotification({ name, email, company, position, subject, message, locale }),
+      html: renderInquiryNotification({ name, email, company, position, subject, message, topic, locale }),
     });
   } catch (err) {
     console.error("Failed to send inquiry notification to the team:", err);

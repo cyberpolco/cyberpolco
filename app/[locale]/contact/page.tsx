@@ -29,10 +29,10 @@ export default async function ContactPage({
   searchParams,
 }: {
   params: Promise<{ locale: "fr" | "en" }>;
-  searchParams: Promise<{ subject?: string }>;
+  searchParams: Promise<{ subject?: string; topic?: string }>;
 }) {
   const { locale } = await params;
-  const { subject } = await searchParams;
+  const { subject, topic } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("contact");
   const { socialLinks, offices } = await getSettings();
@@ -47,7 +47,10 @@ export default async function ContactPage({
 
       <div className="mt-12 grid gap-10 lg:grid-cols-3">
         <div className="lg:col-span-2 rounded-2xl border border-black/5 p-7">
-          <ContactForm initialSubject={subject} />
+          <ContactForm
+            initialSubject={subject}
+            initialTopic={topic === "academy" ? "academy" : undefined}
+          />
         </div>
 
         <div className="space-y-8">

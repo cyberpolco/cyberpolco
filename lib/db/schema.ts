@@ -3,6 +3,7 @@ import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer, 
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
 import type { CertificateSettings } from "@/lib/certificates/settings";
+import type { InquiryTopic } from "@/lib/inquiries-topic";
 
 type LocalizedArticle = {
   title: string;
@@ -84,6 +85,8 @@ export const inquiries = pgTable("inquiries", {
   email: text("email").notNull(),
   subject: text("subject").notNull(),
   message: text("message").notNull(),
+  // Teachers only see "academy" — see lib/inquiries-topic.ts.
+  topic: text("topic").$type<InquiryTopic>().notNull().default("general"),
   createdAt: text("created_at").notNull(),
   read: boolean("read").notNull().default(false),
 });

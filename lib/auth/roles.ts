@@ -41,6 +41,7 @@ const ROUTE_RULES: RouteRule[] = [
   { prefix: "/admin/applications", roles: ["super_admin", "hr_recruiter"] },
   // technician/teacher can view/mark-read here too, but not delete —
   // enforced in lib/actions/inquiries.ts, same pattern as Starlink/Academy below.
+  // Teachers only get Academy inquiries (lib/inquiries-topic.ts).
   { prefix: "/admin/inquiries", roles: ["super_admin", "hr_recruiter", "technician", "teacher"] },
   { prefix: "/admin/users", roles: ["super_admin"] },
   { prefix: "/admin/activity-log", roles: ["super_admin"] },

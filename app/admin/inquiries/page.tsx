@@ -3,17 +3,23 @@ import { toggleInquiryReadAction, deleteInquiryAction } from "@/lib/actions/inqu
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { requireRole } from "@/lib/auth/rbac";
+import { inquiryTopicLimit } from "@/lib/inquiries-topic";
 import { formatDateTime } from "@/lib/utils/date-format";
 
 export default async function InquiriesPage() {
   const session = await requireRole(["super_admin", "hr_recruiter", "technician", "teacher"]);
 
-  const inquiries = await getInquiries();
+  const topicLimit = inquiryTopicLimit(session.role);
+  const inquiries = await getInquiries(topicLimit);
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Inquiries</h1>
-      <p className="mt-1 text-brand-gray dark:text-white/60">Contact form submissions from the website.</p>
+      <p className="mt-1 text-brand-gray dark:text-white/60">
+        {topicLimit === "academy"
+          ? "Academy messages from the website contact form."
+          : "Contact form submissions from the website."}
+      </p>
 
       <div className="mt-6 space-y-4">
         {inquiries.map((inq) => (
@@ -29,7 +35,14 @@ export default async function InquiriesPage() {
                   {inq.name} · {inq.company} ({inq.position})
                 </p>
                 <p className="text-sm text-brand-gray dark:text-white/60">{inq.email}</p>
-                <p className="mt-2 text-sm font-medium text-brand-dark dark:text-white">{inq.subject}</p>
+                <p className="mt-2 text-sm font-medium text-brand-dark dark:text-white">
+                  {inq.subject}
+                  {!topicLimit && inq.topic === "academy" && (
+                    <span className="ml-2 rounded-full bg-brand-blue/10 px-2 py-0.5 text-xs font-semibold text-brand-blue">
+                      Academy
+                    </span>
+                  )}
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <form action={toggleInquiryReadAction}>

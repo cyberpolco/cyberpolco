@@ -3,15 +3,22 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { contactSchema, isFreeEmailDomain } from "@/lib/validation/schemas";
+import { INQUIRY_TOPICS, type InquiryTopic } from "@/lib/inquiries-topic";
 import { useToast } from "@/components/ui/toast";
 import SubmitButton from "@/components/ui/SubmitButton";
 import TurnstileWidget from "./TurnstileWidget";
 
-type FieldName = "firstName" | "lastName" | "company" | "position" | "email" | "subject" | "message";
+type FieldName = "firstName" | "lastName" | "company" | "position" | "email" | "topic" | "subject" | "message";
 
-const FIELDS: FieldName[] = ["firstName", "lastName", "company", "position", "email", "subject", "message"];
+const FIELDS: FieldName[] = ["firstName", "lastName", "company", "position", "email", "topic", "subject", "message"];
 
-export default function ContactForm({ initialSubject }: { initialSubject?: string }) {
+export default function ContactForm({
+  initialSubject,
+  initialTopic,
+}: {
+  initialSubject?: string;
+  initialTopic?: InquiryTopic;
+}) {
   const t = useTranslations("contact");
   const locale = useLocale();
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -43,7 +50,8 @@ export default function ContactForm({ initialSubject }: { initialSubject?: strin
     e.preventDefault();
     const form = e.currentTarget;
     const raw = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
-    const data = { ...raw, turnstileToken, locale } as Record<string, string>;
+    // An unanswered select is left out of FormData; "" makes validation ask for it.
+    const data = { topic: "", ...raw, turnstileToken, locale } as Record<string, string>;
 
     const parsed = contactSchema.safeParse(data);
     if (!parsed.success) {
@@ -166,6 +174,30 @@ export default function ContactForm({ initialSubject }: { initialSubject?: strin
           className={inputClass("email")}
         />
         {errors.email && <p className="mt-1 text-sm text-brand-red">{errors.email}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="contact-topic" className="mb-1 block text-sm font-medium text-brand-dark">
+          {t("formTopic")}
+        </label>
+        <select
+          id="contact-topic"
+          name="topic"
+          required
+          defaultValue={initialTopic ?? ""}
+          onChange={() => clearError("topic")}
+          className={`${inputClass("topic")} bg-white`}
+        >
+          <option value="" disabled>
+            {t("topicPlaceholder")}
+          </option>
+          {INQUIRY_TOPICS.map((topic) => (
+            <option key={topic} value={topic}>
+              {t(`topics.${topic}`)}
+            </option>
+          ))}
+        </select>
+        {errors.topic && <p className="mt-1 text-sm text-brand-red">{errors.topic}</p>}
       </div>
 
       <div>

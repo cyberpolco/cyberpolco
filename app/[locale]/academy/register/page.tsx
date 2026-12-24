@@ -75,7 +75,7 @@ export default async function AcademyRegisterPage({
       </div>
 
       <p className="mt-6 text-sm text-brand-gray">
-        <Link href="/contact" className="font-semibold text-brand-red">
+        <Link href={{ pathname: "/contact", query: { topic: "academy" } }} className="font-semibold text-brand-red">
           {t("contactUs")}
         </Link>
       </p>

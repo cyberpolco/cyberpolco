@@ -31,6 +31,7 @@ import type { ViewerType } from "@/lib/db/users";
 import { getStarlinkClientById, getOpenHelpRequestsCount } from "@/lib/db/starlink";
 import { getAcademyEnrollmentById } from "@/lib/db/academy";
 import { getUnreadInquiriesCount } from "@/lib/db/inquiries";
+import { inquiryTopicLimit } from "@/lib/inquiries-topic";
 import { getPendingChangesCount } from "@/lib/db/pending-changes";
 import { getUserById } from "@/lib/db/users";
 import ThemeToggle from "@/app/admin/_components/ThemeToggle";
@@ -243,7 +244,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     session?.role === "hr_recruiter" ||
     session?.role === "technician" ||
     session?.role === "teacher";
-  const unreadInquiriesCount = canSeeInquiries ? await getUnreadInquiriesCount() : 0;
+  const unreadInquiriesCount = canSeeInquiries
+    ? await getUnreadInquiriesCount(inquiryTopicLimit(session.role))
+    : 0;
 
   // Only super_admin has a "Pending changes" nav item at all — see navItems.
   const pendingChangesCount =
