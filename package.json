@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "drizzle-kit migrate && next build",
+    "build": "(drizzle-kit migrate || (sleep 5 && drizzle-kit migrate)) && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
