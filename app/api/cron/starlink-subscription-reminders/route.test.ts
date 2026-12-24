@@ -3,12 +3,17 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClients: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/email/templates", () => ({
+vi.mock("@/lib/invoices/service", () => ({ amountDueForKitCents: vi.fn(async () => 7000) }));
+vi.mock("@/lib/db/templates", () => ({ getTemplateRow: vi.fn(async () => undefined) }));
+vi.mock("@/lib/email/templates", async (original) => ({
+  ...(await original<typeof import("@/lib/email/templates")>()),
   renderBilingualTemplate: vi.fn(async (_k: string, vars: Record<string, string>) => ({ subject: "s", html: vars.expiryDate })),
 }));
 
 const { getStarlinkClients } = await import("@/lib/db/starlink");
 const { sendEmail } = await import("@/lib/email");
+const { amountDueForKitCents } = await import("@/lib/invoices/service");
+const { reportProblem } = await import("@/lib/problems/report");
 const { GET } = await import("./route");
 
 const site = (id: string, extra: object) => ({ id, siteName: id, billingPeriodStart: null, subscriptionStartDate: null, ...extra });
@@ -50,6 +55,57 @@ describe("Starlink renewal reminders", () => {
     ] as never);
     const res = await GET(request());
     expect((await res.json()).sent).toBe(1);
+  });
+
+  const client = (sites: object[], extra: object = {}) =>
+    vi.mocked(getStarlinkClients).mockResolvedValue([
+      { clientId: "STK-1", name: "L'Hôtel <Mbuji>", email: "h@example.com", locale: "fr", sites, ...extra },
+    ] as never);
+  const run = async (day: string) => {
+    vi.setSystemTime(new Date(`${day}T08:00:00Z`));
+    return (await GET(request())).json();
+  };
+
+  it("emails on the renewal day and 3 days late, and on no other day in between", async () => {
+    client([site("Bureau", { billingPeriodStart: "2027-01-18" })]);
+    const sentOn: string[] = [];
+    for (let d = 12; d <= 31; d++) if ((await run(`2027-01-${d}`)).sent) sentOn.push(`${d}`);
+    expect(sentOn).toEqual(["18", "21"]);
+
+    const [today, late] = vi.mocked(sendEmail).mock.calls.map(([e]) => e);
+    expect(today.from).toContain("sales@cyberpolco.com");
+    expect(today.subject).toBe("Votre abonnement Starlink se renouvelle aujourd'hui — Bureau");
+    expect(today.html).toContain("18 janvier 2027");
+    expect(today.html).toMatch(/70,00\s\$</);
+    expect(today.html).toContain("&lt;Mbuji&gt;");
+    expect(late.subject).toBe("Paiement en retard : votre abonnement Starlink — Bureau");
+  });
+
+  it("writes to English clients in English only", async () => {
+    client([site("Bureau", { billingPeriodStart: "2027-01-18" })], { locale: "en" });
+    await run("2027-01-18");
+    const email = vi.mocked(sendEmail).mock.calls[0][0];
+    expect(email.subject).toBe("Your Starlink subscription renews today — Bureau");
+    expect(email.html).toContain("$70.00");
+    expect(email.html).not.toContain("Bonjour");
+  });
+
+  it("leaves out suspended kits and kits without a billing period", async () => {
+    client([
+      site("cut-off", { billingPeriodStart: "2027-01-18", deploymentStatus: "suspended" }),
+      site("legacy", { subscriptionStartDate: "2027-01-18T08:00:00.000Z" }),
+    ]);
+    expect((await run("2027-01-18")).sent).toBe(0);
+    expect((await run("2027-01-21")).sent).toBe(0);
+  });
+
+  it("tells the team instead of emailing a kit that has no price", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(amountDueForKitCents).mockResolvedValueOnce(0);
+    client([site("Bureau", { billingPeriodStart: "2027-01-18" })]);
+    expect(await run("2027-01-18")).toEqual({ ok: true, sent: 0, failed: 1 });
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(reportProblem).toHaveBeenCalledOnce();
   });
 
   it("rejects calls without the cron secret", async () => {

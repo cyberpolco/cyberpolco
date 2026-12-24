@@ -4,6 +4,8 @@ export type TemplateKey =
   | "contact_ack"
   | "apply_ack"
   | "starlink_reminder"
+  | "starlink_due_today"
+  | "starlink_overdue"
   | "starlink_help_notify_technician"
   | "payment_receipt"
   | "academy_account_ready"
@@ -40,6 +42,8 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "contact_ack",
   "apply_ack",
   "starlink_reminder",
+  "starlink_due_today",
+  "starlink_overdue",
   "starlink_help_notify_technician",
   "payment_receipt",
   "academy_account_ready",
@@ -135,6 +139,60 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <li>WhatsApp Namibia: <a href="https://wa.me/264812314352">https://wa.me/264812314352</a></li>
       </ul>
       <p>— The Cyber PolCo team</p>`,
+    },
+  },
+  starlink_due_today: {
+    from: SALES_FROM,
+    label: "Starlink — renewal day reminder",
+    description:
+      "Sent from sales@ on the day a kit's next billing period starts, if it isn't paid (daily cron). Not sent for suspended kits or kits without a billing period. Sent in the client's language.",
+    variables: ["clientName", "siteName", "dueDate", "amount", "payUrl"],
+    defaultFr: {
+      subject: "Votre abonnement Starlink se renouvelle aujourd'hui — {{siteName}}",
+      body: `<h2>Bonjour {{clientName}},</h2>
+        <p>L'abonnement Starlink de votre site <strong>{{siteName}}</strong> se renouvelle aujourd'hui, le <strong>{{dueDate}}</strong>.</p>
+        <p>Montant à payer : <strong>{{amount}}</strong></p>
+        <p>Vous pouvez payer par M-Pesa au +243 82 811 77 10 (LEON ATUNAKOU), ou par mobile money depuis votre espace client :</p>
+        <p><a class="button" href="{{payUrl}}">Payer en ligne</a></p>
+        <p>Si vous avez déjà payé, merci de ne pas tenir compte de ce message.</p>
+        <p>— L'équipe commerciale de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Your Starlink subscription renews today — {{siteName}}",
+      body: `<h2>Hello {{clientName}},</h2>
+        <p>The Starlink subscription for your site <strong>{{siteName}}</strong> renews today, <strong>{{dueDate}}</strong>.</p>
+        <p>Amount due: <strong>{{amount}}</strong></p>
+        <p>You can pay by M-Pesa to +243 82 811 77 10 (LEON ATUNAKOU), or by mobile money from your client account:</p>
+        <p><a class="button" href="{{payUrl}}">Pay online</a></p>
+        <p>If you have already paid, please ignore this message.</p>
+        <p>— The Cyber PolCo sales team</p>`,
+    },
+  },
+  starlink_overdue: {
+    from: SALES_FROM,
+    label: "Starlink — payment overdue (3 days late)",
+    description:
+      "Sent from sales@ 3 days after a kit's billing period started, if it still isn't paid (daily cron). Not sent for suspended kits or kits without a billing period. Sent in the client's language. The site never suspends anyone by itself.",
+    variables: ["clientName", "siteName", "dueDate", "amount", "payUrl"],
+    defaultFr: {
+      subject: "Paiement en retard : votre abonnement Starlink — {{siteName}}",
+      body: `<h2>Bonjour {{clientName}},</h2>
+        <p>Nous n'avons pas encore reçu le paiement de l'abonnement Starlink de votre site <strong>{{siteName}}</strong>, attendu le <strong>{{dueDate}}</strong>.</p>
+        <p>Montant à payer : <strong>{{amount}}</strong></p>
+        <p>Sans paiement, le service peut être suspendu jusqu'au règlement. Pour éviter une coupure, payez par M-Pesa au +243 82 811 77 10 (LEON ATUNAKOU), ou depuis votre espace client :</p>
+        <p><a class="button" href="{{payUrl}}">Payer en ligne</a></p>
+        <p>Vous avez déjà payé, ou vous rencontrez une difficulté ? Répondez à cet e-mail et nous vous aiderons.</p>
+        <p>— L'équipe commerciale de Cyber PolCo</p>`,
+    },
+    defaultEn: {
+      subject: "Payment overdue: your Starlink subscription — {{siteName}}",
+      body: `<h2>Hello {{clientName}},</h2>
+        <p>We haven't yet received payment for the Starlink subscription for your site <strong>{{siteName}}</strong>, due on <strong>{{dueDate}}</strong>.</p>
+        <p>Amount due: <strong>{{amount}}</strong></p>
+        <p>Without payment, the service may be suspended until it is settled. To avoid an interruption, pay by M-Pesa to +243 82 811 77 10 (LEON ATUNAKOU), or from your client account:</p>
+        <p><a class="button" href="{{payUrl}}">Pay online</a></p>
+        <p>Already paid, or having trouble paying? Reply to this email and we'll help.</p>
+        <p>— The Cyber PolCo sales team</p>`,
     },
   },
   starlink_help_notify_technician: {
