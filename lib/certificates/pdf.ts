@@ -17,7 +17,7 @@ import qrcode from "qrcode-generator";
 import { POPPINS_REGULAR_TTF_BASE64, POPPINS_SEMIBOLD_TTF_BASE64 } from "@/lib/receipts/fonts";
 import { RECEIPT_LOGO_PNG_BASE64 } from "@/lib/receipts/logo";
 import { BEBAS_NEUE_TTF_BASE64, PLAYFAIR_DISPLAY_SEMIBOLD_TTF_BASE64 } from "./fonts";
-import { DRC_OUTLINE } from "./drc-outline";
+import { DRC_OUTLINE, NAMIBIA_OUTLINE, type Outline } from "./map-outlines";
 import { HONOURS_LABELS, type Honours } from "./honours";
 import type { CertificateSettings } from "./settings";
 
@@ -125,16 +125,13 @@ function drawSecurityWaves(page: PDFPage) {
 }
 
 /**
- * The DR Congo, engraved: its border filled with fine horizontal lines. Larger
- * than the page and cut off by the frame on the right, clear of the main text.
+ * A country, engraved: its border filled with fine horizontal lines. Drawn
+ * large and cut off by the frame, so the main text stays clear.
  */
-function drawMap(page: PDFPage) {
-  const width = 640;
+function drawMap(page: PDFPage, country: Outline, left: number, bottom: number, width: number) {
   const scale = width / 1000;
-  const height = Math.max(...DRC_OUTLINE.map(([, y]) => y)) * scale;
-  const left = 455;
-  const bottom = (H - height) / 2;
-  const outline = DRC_OUTLINE.map(([x, y]): Point => [left + x * scale, bottom + y * scale]);
+  const height = Math.max(...country.map(([, y]) => y)) * scale;
+  const outline = country.map(([x, y]): Point => [left + x * scale, bottom + y * scale]);
 
   const inset = 41; // the frame's inner line
   page.pushOperators(pushGraphicsState(), rectangle(inset, inset, W - 2 * inset, H - 2 * inset), clip(), endPath());
@@ -263,7 +260,9 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
     };
 
     drawTriangles(page);
-    drawMap(page);
+    // The two countries Cyber PolCo works from.
+    drawMap(page, NAMIBIA_OUTLINE, -75, 72, 495);
+    drawMap(page, DRC_OUTLINE, 455, -20, 640);
     drawSecurityWaves(page);
     drawFrame(page);
 
