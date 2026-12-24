@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { canGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import { getQuizSubmissionById, getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
 import { findQuizById } from "@/lib/academy/quiz";
@@ -13,13 +14,14 @@ export default async function QuizGradingDetailPage({
 }: {
   params: Promise<{ submissionId: string }>;
 }) {
-  await requireRole(["super_admin", "teacher"]);
+  const session = await requireRole(["super_admin", "teacher"]);
   const { submissionId } = await params;
 
   const submission = await getQuizSubmissionById(submissionId);
   if (!submission) notFound();
 
   const enrollment = await getAcademyEnrollmentById(submission.enrollmentId);
+  if (!(await canGrade(session, enrollment))) notFound();
   const course = enrollment ? await getAcademyCourseById(enrollment.courseId) : undefined;
   const quiz = course ? findQuizById(course, submission.quizId) : undefined;
 

@@ -7,6 +7,7 @@ import {
   academyQuizAnswers as academyQuizAnswersTable,
   academyQuizSubmissions as academyQuizSubmissionsTable,
 } from "./schema";
+import { getCourseIdsTaughtBy } from "./course-teachers";
 import { progressPercent } from "@/lib/academy/progress";
 import { computeSubmissionScore, isSubmissionFullyGraded } from "@/lib/academy/quiz";
 
@@ -476,16 +477,6 @@ export async function getSubmissionsPendingReview(): Promise<QuizSubmission[]> {
   return attachAnswers(rows);
 }
 
-// Nav badge count — mirrors getPendingChangesCount("pending")'s usage in
-// app/admin/layout.tsx.
-export async function getPendingReviewAnswersCount(): Promise<number> {
-  const rows = await db
-    .select({ id: academyQuizAnswersTable.id })
-    .from(academyQuizAnswersTable)
-    .where(eq(academyQuizAnswersTable.reviewStatus, "pending"));
-  return rows.length;
-}
-
 // One attempt per quiz, plus one retake below the pass mark (see
 // lib/academy/standing.ts) — the identity fields here (id, enrollmentId,
 // quizId, attempt, submittedAt) are immutable, matching the original "insert only"
@@ -620,7 +611,17 @@ export function computeAcademyStats(
   };
 }
 
-export async function getAcademyStats(): Promise<AcademyStats> {
+/** Pass teacherId for that teacher's own courses and students only. */
+export async function getAcademyStats(teacherId?: string): Promise<AcademyStats> {
   const [courses, enrollments] = await Promise.all([getAcademyCourses(), getAcademyEnrollments()]);
-  return computeAcademyStats(courses, enrollments);
+  if (!teacherId) return computeAcademyStats(courses, enrollments);
+
+  const taught = await getCourseIdsTaughtBy(teacherId);
+  const students = enrollments.filter((e) => e.teacherId === teacherId);
+  const withStudents = new Set(students.map((e) => e.courseId));
+  const stats = computeAcademyStats(
+    courses.filter((c) => taught.has(c.id) || withStudents.has(c.id)),
+    students
+  );
+  return { ...stats, totalCourses: courses.filter((c) => taught.has(c.id)).length };
 }

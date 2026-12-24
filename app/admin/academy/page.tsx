@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Award, BookOpen, Users, ClipboardList, UserPlus } from "lucide-react";
+import { Award, BookOpen, Users, ClipboardList, GraduationCap, UserPlus } from "lucide-react";
+import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
-import { getPendingReviewAnswersCount } from "@/lib/db/academy";
 import { getOrCreateTeacherCode, getTeacherByCode } from "@/lib/db/teacher-links";
 import { BASE_URL } from "@/lib/seo";
 import TeacherLinkCard from "./_components/TeacherLinkCard";
@@ -19,6 +19,13 @@ const sections = [
     label: "Students",
     description: "Enroll students, track progress, and issue certificates.",
     icon: Users,
+  },
+  {
+    href: "/admin/academy/teachers",
+    label: "Teachers",
+    description: "Choose which courses each teacher can open.",
+    icon: GraduationCap,
+    superAdminOnly: true,
   },
   {
     href: "/admin/academy/applications",
@@ -46,15 +53,15 @@ export default async function AcademyHubPage() {
   const session = await requireRole(["super_admin", "teacher"]);
   const isSuperAdmin = session.role === "super_admin";
 
-  const [pendingQuizReviewCount, applications] = await Promise.all([
-    getPendingReviewAnswersCount(),
+  const [toGrade, applications] = await Promise.all([
+    getSubmissionsToGrade(session),
     isSuperAdmin ? getAcademyApplications() : Promise.resolve([]),
   ]);
   const teacherCode = session.role === "teacher" ? await getOrCreateTeacherCode(session.userId) : undefined;
   // Learners see the teacher's name, so the link needs one to work.
   const linkWorks = teacherCode ? !!(await getTeacherByCode(teacherCode)) : false;
   const badgeCountByHref: Record<string, number> = {
-    "/admin/academy/grading": pendingQuizReviewCount,
+    "/admin/academy/grading": toGrade.flatMap((s) => s.answers).filter((a) => a.reviewStatus === "pending").length,
     "/admin/academy/applications": applications.filter((a) => a.status === "payment_failed" || a.status === "paid")
       .length,
   };

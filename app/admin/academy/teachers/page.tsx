@@ -1,0 +1,66 @@
+import { requireRole } from "@/lib/auth/rbac";
+import { getAcademyCourses, getAcademyEnrollments } from "@/lib/db/academy";
+import { getCourseTeachers } from "@/lib/db/course-teachers";
+import { getUsers } from "@/lib/db/users";
+import BackLink from "@/app/admin/_components/BackLink";
+import TeacherCoursesForm from "./TeacherCoursesForm";
+
+export default async function AcademyTeachersPage() {
+  await requireRole(["super_admin"]);
+  const [users, courses, courseTeachers, enrollments] = await Promise.all([
+    getUsers(),
+    getAcademyCourses(),
+    getCourseTeachers(),
+    getAcademyEnrollments(),
+  ]);
+  const teachers = users.filter((u) => u.role === "teacher");
+  const courseOptions = courses
+    .map((c) => ({ id: c.id, title: c.en.title }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const unassigned = new Set(enrollments.filter((e) => !e.teacherId).map((e) => e.studentId)).size;
+
+  return (
+    <div className="max-w-3xl">
+      <BackLink href="/admin/academy" label="Back to Academy" />
+      <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Teachers</h1>
+      <p className="mt-1 text-brand-gray dark:text-white/60">
+        A teacher can only open the courses ticked here, and only see the students assigned to them. Their changes to a
+        course still wait for your approval.
+      </p>
+      {unassigned > 0 && (
+        <p className="mt-4 rounded-xl bg-status-warning/15 p-4 text-sm text-brand-dark dark:text-white">
+          {unassigned} {unassigned === 1 ? "student has" : "students have"} a course without a teacher, so no teacher
+          sees them there. Assign one from Students, using the &quot;No teacher yet&quot; filter.
+        </p>
+      )}
+
+      <div className="mt-6 space-y-4">
+        {teachers.map((t) => {
+          const students = new Set(enrollments.filter((e) => e.teacherId === t.id).map((e) => e.studentId)).size;
+          return (
+            <section
+              key={t.id}
+              className="rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2"
+            >
+              <h2 className="font-semibold text-brand-dark dark:text-white">{t.name || t.email}</h2>
+              <p className="text-sm text-brand-gray dark:text-white/60">
+                {t.name ? `${t.email} · ` : ""}
+                {students} {students === 1 ? "student" : "students"}
+              </p>
+              <TeacherCoursesForm
+                teacherId={t.id}
+                courses={courseOptions}
+                taught={courseTeachers.filter((ct) => ct.teacherId === t.id).map((ct) => ct.courseId)}
+              />
+            </section>
+          );
+        })}
+        {teachers.length === 0 && (
+          <p className="text-sm text-brand-gray dark:text-white/60">
+            No teachers yet. Give someone the Teacher role in Users first.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

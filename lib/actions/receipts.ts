@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
+import { getAcademyEnrollmentById } from "@/lib/db/academy";
 import { createReceipt } from "@/lib/db/receipts";
 import type { PaymentReferenceType } from "@/lib/db/payments";
 
@@ -26,12 +28,13 @@ export async function uploadReceiptAction(formData: FormData): Promise<void> {
 
   // Same scoping as Financial Transactions
   // (app/admin/financial-transactions/page.tsx): technician manages Starlink
-  // only, teacher manages Academy only, super_admin manages both.
+  // only, teacher only the students assigned to them, super_admin manages both.
   if (session.role === "technician" && referenceType !== "starlink_subscription") {
     throw new Error("Not authorized.");
   }
-  if (session.role === "teacher" && referenceType !== "academy_fee") {
-    throw new Error("Not authorized.");
+  if (session.role === "teacher") {
+    const enrollment = referenceType === "academy_fee" ? await getAcademyEnrollmentById(referenceId) : undefined;
+    if (!enrollment || !canOpenStudent(session, enrollment)) throw new Error("Not authorized.");
   }
 
   await createReceipt({

@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
-import { getSubmissionsPendingReview, getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
+import { getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
 import { findQuizById } from "@/lib/academy/quiz";
 import { formatDateTime } from "@/lib/utils/date-format";
 
 export default async function QuizGradingPage() {
-  await requireRole(["super_admin", "teacher"]);
+  const session = await requireRole(["super_admin", "teacher"]);
 
-  const submissions = await getSubmissionsPendingReview();
+  const submissions = await getSubmissionsToGrade(session);
 
   const rows = await Promise.all(
     submissions.map(async (submission) => {

@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/rbac";
-import { getAllPawaPayTransactions, computePaymentsStats, isOwnCourseFee, type PawaPayTransaction } from "@/lib/db/payments";
+import { getAllPawaPayTransactions, computePaymentsStats, teacherShareTransactions, type PawaPayTransaction } from "@/lib/db/payments";
+import { TEACHER_SHARE_PERCENT } from "@/lib/academy/pricing";
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { getAcademyEnrollments, getAcademyCourses } from "@/lib/db/academy";
 import { getAcademyApplications } from "@/lib/db/academy-applications";
@@ -29,11 +30,10 @@ export default async function FinancialTransactionsPage() {
   const applicationById = new Map(applications.map((a) => [a.id, a]));
   const donationById = new Map(donations.map((d) => [d.id, d]));
 
-  const transactions = allTransactions.filter((t) => {
-    if (scope && t.referenceType !== scope) return false;
-    if (session.role === "teacher" && !isOwnCourseFee(t, session.userId, enrollmentById, courseById)) return false;
-    return true;
-  });
+  const isTeacher = session.role === "teacher";
+  const transactions = isTeacher
+    ? teacherShareTransactions(allTransactions, session.userId, enrollments)
+    : allTransactions.filter((t) => !scope || t.referenceType === scope);
   const stats = computePaymentsStats(transactions);
 
   function resolveTransaction(t: PawaPayTransaction): ResolvedTransaction {
@@ -118,14 +118,14 @@ export default async function FinancialTransactionsPage() {
         {scope === "starlink_subscription"
           ? "All Starlink subscription payments."
           : scope === "academy_fee"
-            ? "Enrollment-fee payments for the courses you created."
+            ? `Mobile money course payments from the students assigned to you, shown as your ${TEACHER_SHARE_PERCENT}% share.`
             : "Every PawaPay transaction across Starlink, Academy and donations."}
       </p>
 
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
           <p className="text-3xl font-bold text-brand-dark dark:text-white">{stats.totalCollectedLabel}</p>
-          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">Total collected</p>
+          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">{isTeacher ? "Your share collected" : "Total collected"}</p>
         </div>
         <div className="sm:col-span-1 lg:col-span-2">
           <PaymentStatusTiles tiles={stats.byStatus} />
@@ -136,6 +136,7 @@ export default async function FinancialTransactionsPage() {
         <TransactionsTable
           transactions={resolved}
           courseOptions={courseOptions}
+          amountLabel={isTeacher ? "Your share" : "Amount"}
           canReconcile={session.role === "super_admin"}
         />
       </div>

@@ -3,6 +3,9 @@ import type { SessionPayload } from "@/lib/auth/session";
 
 vi.mock("@/lib/db/academy", () => ({
   getAcademyCourseById: vi.fn(),
+  getAcademyCourses: vi.fn(async () => []),
+  getAcademyEnrollments: vi.fn(async () => []),
+  getSubmissionsPendingReview: vi.fn(),
   getAcademyEnrollmentById: vi.fn(),
   getEnrollmentsByStudentId: vi.fn(),
 }));
@@ -10,7 +13,10 @@ vi.mock("@/lib/db/receipts", () => ({ getReceiptsByFileUrl: vi.fn() }));
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClientById: vi.fn() }));
 vi.mock("@/lib/db/starlink-invoices", () => ({ getInvoiceByFileUrl: vi.fn() }));
 
+vi.mock("@/lib/db/course-teachers", () => ({ getCourseIdsTaughtBy: vi.fn(async () => new Set()) }));
+
 const academy = await import("@/lib/db/academy");
+const { getCourseIdsTaughtBy } = await import("@/lib/db/course-teachers");
 const { getReceiptsByFileUrl } = await import("@/lib/db/receipts");
 const { getStarlinkClientById } = await import("@/lib/db/starlink");
 const { getInvoiceByFileUrl } = await import("@/lib/db/starlink-invoices");
@@ -76,6 +82,8 @@ describe("canOpenFile", () => {
 
     receiptFor("academy_fee", "e1");
     expect(await canOpenFile(student, "receipts", URL_)).toBe(true);
+    expect(await canOpenFile(user("teacher"), "receipts", URL_)).toBe(false);
+    setUp({ enrollment: { teacherId: "u" } });
     expect(await canOpenFile(user("teacher"), "receipts", URL_)).toBe(true);
     expect(await canOpenFile(client, "receipts", URL_)).toBe(false);
   });
@@ -102,6 +110,21 @@ describe("canOpenFile", () => {
     expect(await canOpenFile(client, "certificates", URL_)).toBe(false);
     setUp({ enrollment: { certificateIssued: false } });
     expect(await canOpenFile(student, "certificates", URL_)).toBe(false);
+  });
+
+  it("opens certificates of the teacher's own students only", async () => {
+    vi.mocked(academy.getAcademyEnrollments).mockResolvedValue([{ ...enrollment, teacherId: "other" }] as never);
+    expect(await canOpenFile(user("teacher"), "certificates", URL_)).toBe(false);
+    vi.mocked(academy.getAcademyEnrollments).mockResolvedValue([{ ...enrollment, teacherId: "u" }] as never);
+    expect(await canOpenFile(user("teacher"), "certificates", URL_)).toBe(true);
+  });
+
+  it("opens lessons of the courses the teacher was given only", async () => {
+    vi.mocked(academy.getAcademyCourses).mockResolvedValue([{ id: "k1", modules: [{ lessons: [lesson] }] }] as never);
+    vi.mocked(getCourseIdsTaughtBy).mockResolvedValue(new Set(["k2"]));
+    expect(await canOpenFile(user("teacher"), "lesson-materials", URL_)).toBe(false);
+    vi.mocked(getCourseIdsTaughtBy).mockResolvedValue(new Set(["k1"]));
+    expect(await canOpenFile(user("teacher"), "lesson-materials", URL_)).toBe(true);
   });
 
   it("opens a lesson only when enrolled, paid and open", async () => {

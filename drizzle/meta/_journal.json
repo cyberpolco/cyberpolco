@@ -316,6 +316,13 @@
       "when": 1798100539785,
       "tag": "0044_teacher_links",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798101084412,
+      "tag": "0045_course_teachers",
+      "breakpoints": true
     }
   ]
 }

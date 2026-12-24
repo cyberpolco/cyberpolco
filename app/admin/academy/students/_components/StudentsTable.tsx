@@ -6,8 +6,7 @@ import { Search, BadgeCheck } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { deleteEnrollmentAction } from "@/lib/actions/academy";
 import { isValidStudentId } from "@/lib/content/academy-options";
-import { progressPercent } from "@/lib/academy/progress";
-import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
+import type { AcademyEnrollment } from "@/lib/db/academy";
 
 // Length of a fully-formed CPCYYFDDLNNN id — used to decide when a partial
 // search query has "enough" characters to judge as invalid rather than just
@@ -16,18 +15,22 @@ const STUDENT_ID_LENGTH = 12;
 
 export default function StudentsTable({
   enrollments,
-  courses,
+  rows,
   pendingTargetIds,
   readyIds,
   teachers,
+  showTeachers,
   canDelete,
 }: {
   enrollments: AcademyEnrollment[];
-  courses: AcademyCourse[];
+  // By enrollment id. Never pass whole courses here: they hold test answers.
+  rows: Record<string, { course: string; progress: number }>;
   pendingTargetIds: Set<string>;
   // Everything done, certificate not issued yet.
   readyIds: Set<string>;
   teachers: { id: string; name: string }[];
+  // Teachers only see their own students, so the column would say nothing.
+  showTeachers: boolean;
   canDelete: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -35,7 +38,6 @@ export default function StudentsTable({
   const [teacherFilter, setTeacherFilter] = useState("");
   const teacherName = new Map(teachers.map((t) => [t.id, t.name]));
   const nameOfTeacher = (e: AcademyEnrollment) => (e.teacherId ? teacherName.get(e.teacherId) : undefined);
-  const courseById = new Map(courses.map((c) => [c.id, c]));
 
   const q = query.trim().toUpperCase();
   const filtered = enrollments.filter(
@@ -58,20 +60,22 @@ export default function StudentsTable({
             className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
-        <select
-          aria-label="Filter by teacher"
-          value={teacherFilter}
-          onChange={(e) => setTeacherFilter(e.target.value)}
-          className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
-        >
-          <option value="">All teachers</option>
-          <option value="none">No teacher yet</option>
-          {teachers.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+        {showTeachers && (
+          <select
+            aria-label="Filter by teacher"
+            value={teacherFilter}
+            onChange={(e) => setTeacherFilter(e.target.value)}
+            className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+          >
+            <option value="">All teachers</option>
+            <option value="none">No teacher yet</option>
+            {teachers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       {showFormatHint && (
         <p className="mt-1 text-xs text-brand-red">Doesn&apos;t match the Student ID format: CPCYYFDDLNNN (e.g. CPC26J18M003)</p>
@@ -85,7 +89,7 @@ export default function StudentsTable({
                 <th className="px-5 py-3">Student ID</th>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Course</th>
-                <th className="px-5 py-3">Teacher</th>
+                {showTeachers && <th className="px-5 py-3">Teacher</th>}
                 <th className="px-5 py-3">Progress</th>
                 <th className="px-5 py-3">Certificate</th>
                 <th className="px-5 py-3 text-right">Actions</th>
@@ -93,7 +97,7 @@ export default function StudentsTable({
             </thead>
             <tbody>
               {filtered.map((e) => {
-                const course = courseById.get(e.courseId);
+                const row = rows[e.id];
                 return (
                   <tr key={e.id} className="border-t border-black/5 dark:border-white/10">
                     <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
@@ -105,11 +109,13 @@ export default function StudentsTable({
                       )}
                     </td>
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{e.studentName}</td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{course?.en.title ?? "—"}</td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">
-                      {nameOfTeacher(e) ?? <span className="text-status-warning">Not assigned</span>}
-                    </td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{progressPercent(e, course)}%</td>
+                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{row?.course}</td>
+                    {showTeachers && (
+                      <td className="px-5 py-3 text-brand-gray dark:text-white/60">
+                        {nameOfTeacher(e) ?? <span className="text-status-warning">Not assigned</span>}
+                      </td>
+                    )}
+                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{row?.progress ?? 0}%</td>
                     <td className="px-5 py-3">
                       {e.certificateIssued && <BadgeCheck size={16} className="text-brand-blue" />}
                       {readyIds.has(e.id) && (
@@ -138,8 +144,8 @@ export default function StudentsTable({
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
-                    {enrollments.length === 0 ? "No students enrolled yet." : "No students match."}
+                  <td colSpan={showTeachers ? 7 : 6} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
+                    {enrollments.length === 0 ? (showTeachers ? "No students enrolled yet." : "No students assigned to you yet.") : "No students match."}
                   </td>
                 </tr>
               )}

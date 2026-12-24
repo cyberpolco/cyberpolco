@@ -47,3 +47,7 @@ export const REFERRAL_PAY_PERCENT = 60;
 export function referralDiscountedCents(feeCents: number): number {
   return Math.round((feeCents * REFERRAL_PAY_PERCENT) / 100);
 }
+
+// A teacher's part of what their students pay. Teachers are only ever shown
+// this part, never the full payment or the company's (lib/db/payments.ts).
+export const TEACHER_SHARE_PERCENT = 70;

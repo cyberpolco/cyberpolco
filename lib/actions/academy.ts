@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
+import { canGrade, canOpenCourse, canOpenStudent } from "@/lib/academy/teacher-access";
 import { needsApproval } from "@/lib/auth/approval";
 import { possibleTeachers, sharedTeacherId } from "@/lib/certificates/teacher";
 import { getUsers } from "@/lib/db/users";
@@ -20,6 +21,8 @@ import {
   getEnrollmentsByStudentId,
   getNextStudentId,
   getQuizSubmissionsForEnrollment,
+  getQuizAnswerById,
+  getQuizSubmissionById,
   createQuizSubmission,
   updateQuizAnswerReview,
   recomputeSubmissionScore,
@@ -196,6 +199,10 @@ export async function upsertAcademyCourseAction(formData: FormData) {
   // Source createdAt/createdBy from the DB record, not the submitted form —
   // see the identical comment in lib/actions/starlink.ts.
   const existing = existingId ? await getAcademyCourseById(existingId) : undefined;
+  // Only super admins create courses; teachers edit the ones they were given.
+  if (session.role !== "super_admin" && !(existing && (await canOpenCourse(session, existing.id)))) {
+    throw new Error("Not authorized.");
+  }
 
   // The Course ID (4-letter prefix + creation year) is assigned once and
   // never regenerated. Only a super_admin may set the prefix — a teacher
@@ -242,10 +249,8 @@ export async function upsertAcademyCourseAction(formData: FormData) {
     createdBy: existing ? existing.createdBy : session.userId,
   };
 
-  if (
-    existing &&
-    needsApproval({ existingRecord: existing, sessionUserId: session.userId, sessionRole: session.role })
-  ) {
+  // Always for a teacher, even on a course they created.
+  if (existing && session.role !== "super_admin") {
     await addPendingChange({
       targetTable: "academy_course",
       targetId: existing.id,
@@ -397,7 +402,7 @@ export async function updateLessonAvailabilityAction(formData: FormData) {
 
   const id = field(formData, "id");
   const enrollment = await getAcademyEnrollmentById(id);
-  if (!enrollment) redirect("/admin/academy/students");
+  if (!enrollment || !canOpenStudent(session, enrollment)) redirect("/admin/academy/students");
   const course = await getAcademyCourseById(enrollment.courseId);
   if (!course) redirect(`/admin/academy/students/${id}`);
 
@@ -795,6 +800,12 @@ export async function adjustGradingAction(formData: FormData) {
   const submissionId = field(formData, "submissionId");
   const scorePercent = Math.max(0, Math.min(100, Number(field(formData, "scorePercent")) || 0));
   const reviewNote = field(formData, "reviewNote") || undefined;
+
+  const [answer, submission] = await Promise.all([getQuizAnswerById(answerId), getQuizSubmissionById(submissionId)]);
+  if (!answer || !submission || answer.submissionId !== submission.id) throw new Error("Unknown answer.");
+  if (!(await canGrade(session, await getAcademyEnrollmentById(submission.enrollmentId)))) {
+    throw new Error("Not authorized.");
+  }
 
   await updateQuizAnswerReview(answerId, {
     status: "adjusted",

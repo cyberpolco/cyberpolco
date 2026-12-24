@@ -2,9 +2,11 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getAcademyEnrollments, getAcademyCourses, getLatestSubmissionResults } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { progressPercent } from "@/lib/academy/progress";
 import { courseStanding } from "@/lib/academy/standing";
 import { possibleTeachers } from "@/lib/certificates/teacher";
 import { getUsers } from "@/lib/db/users";
+import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
 import StudentsTable from "@/app/admin/academy/students/_components/StudentsTable";
@@ -17,13 +19,14 @@ export default async function AcademyStudentsPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [enrollments, courses, pendingChanges, submissions, users] = await Promise.all([
+  const [allEnrollments, courses, pendingChanges, submissions, users] = await Promise.all([
     getAcademyEnrollments(),
     getAcademyCourses(),
     getPendingChanges("pending"),
     getLatestSubmissionResults(),
     getUsers(),
   ]);
+  const enrollments = allEnrollments.filter((e) => canOpenStudent(session, e));
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const now = new Date();
   const readyIds = new Set(
@@ -64,10 +67,16 @@ export default async function AcademyStudentsPage({
       <div className="mt-6">
         <StudentsTable
           enrollments={enrollments}
-          courses={courses}
+          rows={Object.fromEntries(
+            enrollments.map((e) => {
+              const course = courseById.get(e.courseId);
+              return [e.id, { course: course?.en.title ?? "—", progress: progressPercent(e, course) }];
+            })
+          )}
           pendingTargetIds={pendingTargetIds}
           readyIds={readyIds}
           teachers={possibleTeachers(users).map((u) => ({ id: u.id, name: u.name! }))}
+          showTeachers={session.role === "super_admin"}
           canDelete={session.role === "super_admin"}
         />
       </div>

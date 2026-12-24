@@ -13,6 +13,7 @@ import { getLearnerProfile } from "@/lib/db/learner-profiles";
 import { describeAnswers } from "@/lib/academy/registration-questions";
 import AnswersList from "@/app/admin/academy/_components/AnswersList";
 import { getUsers } from "@/lib/db/users";
+import { canOpenCourse, canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
 import ResetLinkedPasswordButton from "@/app/admin/_components/ResetLinkedPasswordButton";
@@ -37,7 +38,7 @@ export default async function StudentDetailPage({
 
   const { id } = await params;
   const enrollment = await getAcademyEnrollmentById(id);
-  if (!enrollment) notFound();
+  if (!enrollment || !canOpenStudent(session, enrollment)) notFound();
 
   const course = await getAcademyCourseById(enrollment.courseId);
   const percent = progressPercent(enrollment, course);
@@ -88,6 +89,11 @@ export default async function StudentDetailPage({
   const assignedTeacher = teachers.find((u) => u.id === enrollment.teacherId);
   // Without an assigned teacher, certificates name the course's creator.
   const defaultTeacher = course && !enrollment.teacherId ? teacherFor(enrollment, course, users) : undefined;
+  // Being assigned a student doesn't open the course: that right is separate.
+  const mayOpenCourse = await canOpenCourse(session, enrollment.courseId);
+  const teacherLacksCourse =
+    assignedTeacher &&
+    !(await canOpenCourse({ userId: assignedTeacher.id, role: assignedTeacher.role }, enrollment.courseId));
   const paidByUser = enrollment.feePaidBy ? users.find((u) => u.id === enrollment.feePaidBy) : undefined;
   // The account may have been deleted since — still say it was done by hand.
   const paidByLabel = paidByUser ? paidByUser.name || paidByUser.email : "an admin (account since removed)";
@@ -124,6 +130,20 @@ export default async function StudentDetailPage({
             ? assignedTeacher.name
             : `Not assigned yet.${defaultTeacher ? ` Certificates would name ${defaultTeacher.name}, who created the course.` : ""}`}
         </p>
+        {teacherLacksCourse && (
+          <p className="mb-3 text-sm text-status-warning">
+            {isSuperAdmin ? (
+              <>
+                {assignedTeacher.name} can&apos;t open this course or grade its tests yet.{" "}
+                <Link href="/admin/academy/teachers" className="font-semibold underline">
+                  Give access
+                </Link>
+              </>
+            ) : (
+              "You can't open this course or grade its tests yet. Ask a super admin for access."
+            )}
+          </p>
+        )}
         {isSuperAdmin && (
           <TeacherForm
             enrollmentId={enrollment.id}
@@ -202,7 +222,12 @@ export default async function StudentDetailPage({
           <div className="h-full rounded-full bg-brand-blue" style={{ width: `${percent}%` }} />
         </div>
 
-        <StudentLessonList modules={course?.modules ?? []} completedLessonIds={enrollment.completedLessonIds} />
+        <StudentLessonList
+          modules={(course?.modules ?? []).map((m) =>
+            mayOpenCourse ? m : { ...m, lessons: m.lessons.map((l) => ({ ...l, materialUrl: null })) }
+          )}
+          completedLessonIds={enrollment.completedLessonIds}
+        />
       </div>
 
       {course && (

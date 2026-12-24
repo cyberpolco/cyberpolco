@@ -33,8 +33,8 @@ function csvCell(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-function downloadCsv(rows: ResolvedTransaction[]) {
-  const header = ["Date", "Name", "Type", "Product", "Amount", "Currency", "Status", "Phone", "PawaPay ID"];
+function downloadCsv(rows: ResolvedTransaction[], amountLabel: string) {
+  const header = ["Date", "Name", "Type", "Product", amountLabel, "Currency", "Status", "Phone", "PawaPay ID"];
   const lines = [header, ...rows.map((t) => [
     formatDateTime(t.createdAt),
     t.personName,
@@ -59,10 +59,13 @@ function downloadCsv(rows: ResolvedTransaction[]) {
 export default function TransactionsTable({
   transactions,
   courseOptions,
+  amountLabel,
   canReconcile,
 }: {
   transactions: ResolvedTransaction[];
   courseOptions: { id: string; title: string }[];
+  // Teachers get their share of each payment instead of the full amount.
+  amountLabel: string;
   canReconcile: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -186,7 +189,7 @@ export default function TransactionsTable({
 
         <button
           type="button"
-          onClick={() => downloadCsv(filtered)}
+          onClick={() => downloadCsv(filtered, amountLabel)}
           className="ml-auto flex items-center gap-2 rounded-full border border-black/10 dark:border-white/15 px-4 py-2 text-sm font-semibold text-brand-dark dark:text-white"
         >
           <Download size={16} /> Export CSV
@@ -201,7 +204,7 @@ export default function TransactionsTable({
                 <th className="px-5 py-3">Date</th>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Product</th>
-                <th className="px-5 py-3">Amount</th>
+                <th className="px-5 py-3">{amountLabel}</th>
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Phone</th>
                 {canReconcile && <th className="px-5 py-3 text-right">Actions</th>}

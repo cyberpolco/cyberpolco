@@ -2,7 +2,8 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { pawapayTransactions as pawapayTransactionsTable } from "./schema";
 import { monthlyTrend } from "@/lib/utils/monthly-trend";
-import { getAcademyCourses, getAcademyEnrollments } from "./academy";
+import { TEACHER_SHARE_PERCENT } from "@/lib/academy/pricing";
+import { getAcademyEnrollments } from "./academy";
 
 export type PawaPayTransactionType = "checkout" | "deposit" | "payout" | "refund";
 export type PaymentReferenceType = "starlink_subscription" | "academy_fee" | "academy_registration" | "donation";
@@ -241,31 +242,31 @@ export function computePaymentsStats(transactions: PawaPayTransaction[]): Paymen
   };
 }
 
-// Teachers only see fees paid for courses they created — a null createdBy
-// (pre-ownership course) counts as not theirs, same as lib/auth/approval.ts.
-export function isOwnCourseFee(
-  t: PawaPayTransaction,
+/**
+ * What a teacher may see: course fees paid by the students assigned to them,
+ * with each amount already cut down to the teacher's share. Call it on the
+ * server, so the full amount never reaches their browser.
+ */
+export function teacherShareTransactions(
+  transactions: PawaPayTransaction[],
   teacherId: string,
-  enrollmentById: Map<string, { courseId: string }>,
-  courseById: Map<string, { createdBy: string | null }>
-): boolean {
-  if (t.referenceType !== "academy_fee" || !t.referenceId) return false;
-  const enrollment = enrollmentById.get(t.referenceId);
-  const course = enrollment ? courseById.get(enrollment.courseId) : undefined;
-  return course?.createdBy === teacherId;
+  enrollments: { id: string; teacherId: string | null }[]
+): PawaPayTransaction[] {
+  const ownIds = new Set(enrollments.filter((e) => e.teacherId === teacherId).map((e) => e.id));
+  return transactions
+    .filter((t) => t.referenceType === "academy_fee" && t.referenceId && ownIds.has(t.referenceId))
+    .map((t) => ({ ...t, amount: teacherShareOf(t.amount) }));
 }
 
-// Pass teacherId to narrow to that teacher's own courses' fees (see
-// isOwnCourseFee) — the teacher-role view of both the dashboard and the
-// Financial Transactions tab.
+function teacherShareOf(amount: string): string {
+  const cents = Math.round((parseFloat(amount) || 0) * 100);
+  return (Math.round((cents * TEACHER_SHARE_PERCENT) / 100) / 100).toFixed(2);
+}
+
+// Pass teacherId for that teacher's share only (see teacherShareTransactions),
+// as on the dashboard and the Financial Transactions tab.
 export async function getPaymentsStats(scope?: PaymentReferenceType, teacherId?: string): Promise<PaymentsStats> {
   const all = await getAllPawaPayTransactions();
-  let scoped = scope ? all.filter((t) => t.referenceType === scope) : all;
-  if (teacherId) {
-    const [enrollments, courses] = await Promise.all([getAcademyEnrollments(), getAcademyCourses()]);
-    const enrollmentById = new Map(enrollments.map((e) => [e.id, e]));
-    const courseById = new Map(courses.map((c) => [c.id, c]));
-    scoped = scoped.filter((t) => isOwnCourseFee(t, teacherId, enrollmentById, courseById));
-  }
-  return computePaymentsStats(scoped);
+  if (teacherId) return computePaymentsStats(teacherShareTransactions(all, teacherId, await getAcademyEnrollments()));
+  return computePaymentsStats(scope ? all.filter((t) => t.referenceType === scope) : all);
 }

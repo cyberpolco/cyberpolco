@@ -87,8 +87,8 @@ export default async function DashboardPage() {
   const canSeeStarlink = role === "super_admin" || role === "technician";
   const canSeeUsers = role === "super_admin";
   // Same domain-scoping as the Financial Transactions tab (app/admin/financial-transactions/page.tsx):
-  // technician sees Starlink money only, teacher sees only the Academy fees
-  // for courses they created.
+  // technician sees Starlink money only, teacher sees only their own
+  // share of the fees paid by the students assigned to them.
   const canSeePayments = role === "super_admin" || role === "technician" || role === "teacher";
   const paymentsScope =
     role === "technician" ? "starlink_subscription" : role === "teacher" ? "academy_fee" : undefined;
@@ -98,7 +98,7 @@ export default async function DashboardPage() {
     canSeeArticles ? getConfirmedSubscribers() : undefined,
     canSeeHiring ? getJobs() : undefined,
     canSeeHiring ? getApplications() : undefined,
-    canSeeAcademy ? getAcademyStats() : undefined,
+    canSeeAcademy ? getAcademyStats(role === "teacher" ? session.userId : undefined) : undefined,
     canSeeStarlink ? getStarlinkStats() : undefined,
     canSeeUsers ? getUsersStats() : undefined,
     canSeePayments ? getPaymentsStats(paymentsScope, role === "teacher" ? session?.userId : undefined) : undefined,
@@ -125,12 +125,12 @@ export default async function DashboardPage() {
       {paymentsStats && (
         <Section title="Financial" icon={Wallet} href="/admin/financial-transactions" linkLabel="All transactions">
           <TileRow>
-            <StatTile label="Total collected" value={paymentsStats.totalCollectedLabel} icon={Wallet} href="/admin/financial-transactions" />
-            <StatTile label="Collected this month" value={formatDollars(thisMonthRevenue)} icon={CalendarDays} href="/admin/financial-transactions" />
+            <StatTile label={role === "teacher" ? "Your share collected" : "Total collected"} value={paymentsStats.totalCollectedLabel} icon={Wallet} href="/admin/financial-transactions" />
+            <StatTile label={role === "teacher" ? "Your share this month" : "Collected this month"} value={formatDollars(thisMonthRevenue)} icon={CalendarDays} href="/admin/financial-transactions" />
             <StatTile label="Payments in progress" value={statusCount("In progress")} icon={Clock} tone="warning" href="/admin/financial-transactions" />
             <StatTile label="Failed payments" value={statusCount("Failed")} icon={AlertTriangle} tone="critical" href="/admin/financial-transactions" />
           </TileRow>
-          <TrendChart title="Revenue per month ($)" data={paymentsStats.perMonth} />
+          <TrendChart title={role === "teacher" ? "Your share per month ($)" : "Revenue per month ($)"} data={paymentsStats.perMonth} />
         </Section>
       )}
 

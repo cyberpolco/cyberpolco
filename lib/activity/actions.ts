@@ -23,6 +23,7 @@ export const ACTIVITY_LABELS = {
   "certificate.settings_changed": "Changed the certificate details",
   "change.approved": "Approved a pending change",
   "change.rejected": "Rejected a pending change",
+  "teacher.courses_set": "Changed the courses a teacher can open",
   "student.teacher_set": "Assigned a student to a teacher",
   "student.deleted": "Deleted a student enrollment",
   "course.deleted": "Deleted a course",

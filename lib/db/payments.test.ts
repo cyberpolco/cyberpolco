@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computePaymentsStats, type PawaPayTransaction } from "./payments";
+import { computePaymentsStats, teacherShareTransactions, type PawaPayTransaction } from "./payments";
 
 function makeTransaction(overrides: Partial<PawaPayTransaction> = {}): PawaPayTransaction {
   return {
@@ -77,5 +77,32 @@ describe("computePaymentsStats", () => {
   it("returns a 12-entry monthly trend", () => {
     const stats = computePaymentsStats([makeTransaction()]);
     expect(stats.perMonth).toHaveLength(12);
+  });
+});
+
+describe("teacherShareTransactions", () => {
+  const enrollments = [
+    { id: "mine", teacherId: "t1" },
+    { id: "theirs", teacherId: "t2" },
+    { id: "unassigned", teacherId: null },
+  ];
+  const fee = (referenceId: string, amount: string) =>
+    makeTransaction({ referenceType: "academy_fee", referenceId, amount });
+
+  it("shows only the teacher's own students, at 70% of what was paid", () => {
+    const shown = teacherShareTransactions(
+      [
+        fee("mine", "100.00"),
+        fee("mine", "49.99"),
+        fee("theirs", "80.00"),
+        fee("unassigned", "80.00"),
+        makeTransaction({ referenceId: "mine" }),
+        makeTransaction({ referenceType: "academy_registration", referenceId: "mine", amount: "5.00" }),
+      ],
+      "t1",
+      enrollments
+    );
+    expect(shown.map((t) => t.amount)).toEqual(["70.00", "34.99"]);
+    expect(computePaymentsStats(shown).totalCollectedLabel).toBe("$104.99");
   });
 });

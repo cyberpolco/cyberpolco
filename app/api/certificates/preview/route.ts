@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { getSession } from "@/lib/auth/rbac";
 import { buildCertificatePdf } from "@/lib/certificates/pdf";
 import { parseLanguage, previewCertificate, verifyUrls } from "@/lib/certificates/service";
+import { getAcademyEnrollmentById } from "@/lib/db/academy";
 import { getSettings } from "@/lib/db/settings";
 
 /**
@@ -16,6 +18,10 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   const enrollmentId = params.get("enrollment");
+  const enrollment = enrollmentId ? await getAcademyEnrollmentById(enrollmentId) : undefined;
+  if (enrollmentId && !(enrollment && canOpenStudent(session, enrollment))) {
+    return new NextResponse("Not found.", { status: 404 });
+  }
   const result = enrollmentId
     ? await previewCertificate({
         enrollmentId,

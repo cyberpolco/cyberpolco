@@ -709,6 +709,17 @@ export const academyReferralCodes = pgTable("academy_referral_codes", {
   createdAt: text("created_at").notNull(),
 });
 
+// The courses each teacher may open, given by a super admin
+// (lib/academy/teacher-access.ts).
+export const academyCourseTeachers = pgTable(
+  "academy_course_teachers",
+  {
+    courseId: text("course_id").notNull(),
+    teacherId: text("teacher_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.teacherId] })]
+);
+
 // Each teacher's personal registration link code (lib/db/teacher-links.ts).
 export const academyTeacherLinks = pgTable("academy_teacher_links", {
   teacherId: text("teacher_id").primaryKey(),

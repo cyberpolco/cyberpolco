@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity/log";
+import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import { issueCertificate, parseLanguage } from "@/lib/certificates/service";
 import type { CertificateSettings } from "@/lib/certificates/settings";
@@ -43,6 +44,10 @@ export async function issueCertificateAction(_: CertificateFormState, formData: 
   const session = await requireRole(["super_admin", "teacher"]);
   const language = parseLanguage(field(formData, "language"));
   if (!language) return { ok: false, message: "Choose a language." };
+  const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
+  if (!enrollment || !canOpenStudent(session, enrollment)) {
+    return { ok: false, message: "This student isn't assigned to you." };
+  }
 
   const result = await issueCertificate({
     enrollmentId: field(formData, "enrollmentId"),

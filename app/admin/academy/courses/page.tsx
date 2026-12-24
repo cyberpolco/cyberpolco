@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getAcademyCourses } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { reachableCourseIds } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
 import CoursesTable from "./_components/CoursesTable";
@@ -14,7 +15,12 @@ export default async function AcademyCoursesPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [courses, pendingChanges] = await Promise.all([getAcademyCourses(), getPendingChanges("pending")]);
+  const [allCourses, pendingChanges, reachable] = await Promise.all([
+    getAcademyCourses(),
+    getPendingChanges("pending"),
+    reachableCourseIds(session),
+  ]);
+  const courses = reachable ? allCourses.filter((c) => reachable.has(c.id)) : allCourses;
   const pendingTargetIds = new Set(
     pendingChanges.filter((c) => c.targetTable === "academy_course").map((c) => c.targetId)
   );
@@ -31,13 +37,20 @@ export default async function AcademyCoursesPage({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Courses</h1>
-        <Link
-          href="/admin/academy/courses/new"
-          className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
-        >
-          <Plus size={16} /> New course
-        </Link>
+        {session.role === "super_admin" && (
+          <Link
+            href="/admin/academy/courses/new"
+            className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-semibold text-white"
+          >
+            <Plus size={16} /> New course
+          </Link>
+        )}
       </div>
+      {session.role === "teacher" && (
+        <p className="mt-1 text-brand-gray dark:text-white/60">
+          The courses you teach. A super admin gives access to others.
+        </p>
+      )}
 
       <div className="mt-6">
         <CoursesTable
