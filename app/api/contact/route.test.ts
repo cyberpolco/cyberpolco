@@ -96,7 +96,7 @@ describe("POST /api/contact", () => {
 
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ["info@cyberpolco.com", "not-an-email"],
+        to: ["info@cyberpolco.com", "cyberpolco@gmail.com"],
         replyTo: "ada@example.com",
         subject: "New inquiry: A question about your services — Ada Lovelace",
         html: expect.stringContaining("This message is definitely long enough."),
