@@ -2,9 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
-import { getAcademyEnrollmentById } from "@/lib/db/academy";
 import { createReceipt } from "@/lib/db/receipts";
 import type { PaymentReferenceType } from "@/lib/db/payments";
 
@@ -18,7 +16,7 @@ function field(formData: FormData, name: string): string {
 // never mutates an owned business record, so it isn't like
 // a client edit.
 export async function uploadReceiptAction(formData: FormData): Promise<void> {
-  const session = await requireRole(["super_admin", "technician", "teacher"]);
+  const session = await requireRole(["super_admin", "technician"]);
 
   const referenceType = field(formData, "referenceType") as PaymentReferenceType;
   const referenceId = field(formData, "referenceId");
@@ -28,13 +26,10 @@ export async function uploadReceiptAction(formData: FormData): Promise<void> {
 
   // Same scoping as Financial Transactions
   // (app/admin/financial-transactions/page.tsx): technician manages Starlink
-  // only, teacher only the students assigned to them, super_admin manages both.
+  // only, super_admin manages both. Teachers never see receipts: those show the
+  // full amount paid, not their share.
   if (session.role === "technician" && referenceType !== "starlink_subscription") {
     throw new Error("Not authorized.");
-  }
-  if (session.role === "teacher") {
-    const enrollment = referenceType === "academy_fee" ? await getAcademyEnrollmentById(referenceId) : undefined;
-    if (!enrollment || !canOpenStudent(session, enrollment)) throw new Error("Not authorized.");
   }
 
   await createReceipt({

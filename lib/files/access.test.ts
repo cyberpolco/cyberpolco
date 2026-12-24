@@ -83,9 +83,13 @@ describe("canOpenFile", () => {
     receiptFor("academy_fee", "e1");
     expect(await canOpenFile(student, "receipts", URL_)).toBe(true);
     expect(await canOpenFile(user("teacher"), "receipts", URL_)).toBe(false);
-    setUp({ enrollment: { teacherId: "u" } });
-    expect(await canOpenFile(user("teacher"), "receipts", URL_)).toBe(true);
     expect(await canOpenFile(client, "receipts", URL_)).toBe(false);
+  });
+
+  it("never opens a receipt for a teacher, even their own student's", async () => {
+    setUp({ enrollment: { teacherId: "u" } });
+    receiptFor("academy_fee", "e1");
+    expect(await canOpenFile(user("teacher"), "receipts", URL_)).toBe(false);
   });
 
   it("refuses someone else's receipt", async () => {

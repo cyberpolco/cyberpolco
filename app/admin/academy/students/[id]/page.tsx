@@ -42,11 +42,12 @@ export default async function StudentDetailPage({
 
   const course = await getAcademyCourseById(enrollment.courseId);
   const percent = progressPercent(enrollment, course);
-  const receipts = await getReceiptsForReference("academy_fee", enrollment.id);
 
   // Teachers see the profile only from a course that asks for it, and only
   // the answers they need to teach; a super_admin sees everything.
   const isSuperAdmin = session.role === "super_admin";
+  // Not for teachers: receipts show the full amount paid, not their share.
+  const receipts = isSuperAdmin ? await getReceiptsForReference("academy_fee", enrollment.id) : null;
   const profile =
     isSuperAdmin || course?.collectsLearnerProfile ? await getLearnerProfile(enrollment.studentId) : undefined;
   const profileAnswers = describeAnswers(profile ?? {}, "en", isSuperAdmin ? "super_admin" : "teacher");
@@ -255,11 +256,13 @@ export default async function StudentDetailPage({
         <LessonAvailabilityForm enrollmentId={enrollment.id} modules={availabilityModules} />
       </div>
 
-      <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Receipts</h2>
-        <ReceiptsList receipts={receipts} />
-        <ReceiptUploadForm referenceType="academy_fee" referenceId={enrollment.id} />
-      </div>
+      {receipts && (
+        <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Receipts</h2>
+          <ReceiptsList receipts={receipts} />
+          <ReceiptUploadForm referenceType="academy_fee" referenceId={enrollment.id} />
+        </div>
+      )}
     </div>
   );
 }

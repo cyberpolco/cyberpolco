@@ -65,7 +65,7 @@ const UPLOAD_KINDS = {
     prefix: "receipts/",
     allowedContentTypes: ALLOWED_RECEIPT_TYPES,
     maximumSizeInBytes: MAX_RECEIPT_SIZE_BYTES,
-    allowedRoles: ["super_admin", "technician", "teacher"] as Role[],
+    allowedRoles: ["super_admin", "technician"] as Role[],
   },
 } as const;
 

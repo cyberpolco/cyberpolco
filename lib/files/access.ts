@@ -65,11 +65,8 @@ async function ownEnrollments(session: SessionPayload): Promise<AcademyEnrollmen
 async function canOpenReceipt(session: SessionPayload, url: string): Promise<boolean> {
   const receipts = await getReceiptsByFileUrl(url);
   if (session.role === "technician") return receipts.some((r) => r.referenceType === "starlink_subscription");
-  if (session.role === "teacher") {
-    const ids = receipts.filter((r) => r.referenceType === "academy_fee").map((r) => r.referenceId);
-    const enrollments = await Promise.all(ids.map((id) => getAcademyEnrollmentById(id)));
-    return enrollments.some((e) => e && canOpenStudent(session, e));
-  }
+  // They show the full amount paid; teachers only ever see their own share.
+  if (session.role === "teacher") return false;
 
   const clientId = linkedId(session, "starlink_client");
   if (clientId) {
@@ -80,16 +77,13 @@ async function canOpenReceipt(session: SessionPayload, url: string): Promise<boo
   return receipts.some((r) => r.referenceType === "academy_fee" && enrollmentIds.includes(r.referenceId));
 }
 
-/**
- * Lessons of the courses they teach. A file in no course also opens: that's
- * what they just uploaded and haven't saved, or is waiting for approval.
- */
+/** Lessons of the courses they teach. Only super admins upload new ones. */
 async function teachesLesson(session: SessionPayload, url: string): Promise<boolean> {
   const taught = await reachableCourseIds(session);
   const using = (await getAcademyCourses()).filter((c) =>
     c.modules.some((m) => m.lessons.some((l) => l.materialUrl === url))
   );
-  return using.length === 0 || using.some((c) => taught === null || taught.has(c.id));
+  return using.some((c) => taught === null || taught.has(c.id));
 }
 
 /** The lesson page's own rules: enrolled, fee paid, lesson open. */
