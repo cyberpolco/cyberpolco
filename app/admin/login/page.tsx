@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import Image from "next/image";
 import { attemptLogin, isValidLoginIdentifier } from "@/lib/auth/credentials";
+import { parseLoginTab, tabOfUser } from "@/lib/auth/login-tabs";
 import { isLoginId } from "@/lib/content/login-id-format";
 import { ensureBootstrapSuperAdmin } from "@/lib/auth/bootstrap";
 import { touchLastLogin } from "@/lib/db/users";
@@ -48,7 +49,7 @@ async function login(formData: FormData) {
   }
 
   const tabParam = role === "student" ? "&tab=student" : role === "client" ? "&tab=client" : "";
-  const result = await attemptLogin(identifier, password, () =>
+  const result = await attemptLogin(identifier, password, parseLoginTab(role), () =>
     verifyTurnstileToken(String(formData.get(TURNSTILE_FIELD) || ""), ip)
   );
   if (result.status !== "ok") {
@@ -69,16 +70,13 @@ async function login(formData: FormData) {
   // Each tab only signs in its own kind of account: Admin is staff only
   // (never a learner or Starlink client), Client is Starlink clients only.
   // Checked after the password, so it reveals nothing to a guesser.
-  // Any non-learner viewer counts as a client, so an older viewer account
-  // with no type set isn't locked out of every tab.
-  const isClient = user.role === "viewer" && user.viewerType !== "academy_student";
   const actor = { userId: user.id, email: user.email, role: user.role };
   const wrongTab = { target: user.email, targetId: user.id, details: "Right password, wrong tab" };
   if ((role === "admin" || role === "") && user.role === "viewer") {
     await logActivity(null, "login.failed", wrongTab);
     redirect("/admin/login?error=wrong-tab");
   }
-  if (role === "client" && !isClient) {
+  if (role === "client" && tabOfUser(user) !== "client") {
     await logActivity(null, "login.failed", wrongTab);
     redirect("/admin/login?error=wrong-tab&tab=client");
   }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Pencil } from "lucide-react";
+import { Eye, Search, Pencil } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { deleteAcademyCourseAction } from "@/lib/actions/academy";
 import { isValidCourseId } from "@/lib/content/academy-options";
@@ -82,7 +82,13 @@ export default function CoursesTable({
                     {formatCoursePricing(c)}
                   </td>
                   <td className="px-5 py-3">
-                    <div className="flex justify-end gap-3">
+                    <div className="flex items-center justify-end gap-3">
+                      <Link
+                        href={`/admin/academy/courses/${c.id}/view`}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-blue/30 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10"
+                      >
+                        <Eye size={14} aria-hidden="true" /> View as learner
+                      </Link>
                       <Link href={`/admin/academy/courses/${c.id}/edit`} className="text-brand-blue">
                         <Pencil size={16} />
                       </Link>

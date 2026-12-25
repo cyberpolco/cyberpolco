@@ -337,6 +337,20 @@
       "when": 1798171354792,
       "tag": "0047_six_service_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798176682764,
+      "tag": "0048_email_per_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798176858587,
+      "tag": "0049_teacher_profiles",
+      "breakpoints": true
     }
   ]
 }

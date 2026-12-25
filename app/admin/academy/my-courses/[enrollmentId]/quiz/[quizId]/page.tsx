@@ -10,6 +10,7 @@ import { nextStepAfterQuiz } from "@/lib/academy/sequence";
 import { submitQuizAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
+import QuizQuestions from "@/app/admin/academy/_components/QuizQuestions";
 import NextStepLink from "@/app/admin/academy/_components/NextStepLink";
 import { formatDateTime } from "@/lib/utils/date-format";
 import { Hourglass } from "lucide-react";
@@ -234,59 +235,7 @@ export default async function QuizPage({
         <input type="hidden" name="enrollmentId" value={enrollment.id} />
         <input type="hidden" name="quizId" value={quizId} />
 
-        {quiz.questions.map((q, i) => (
-          <fieldset
-            key={q.id}
-            className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5"
-          >
-            <legend className="sr-only">{t.quiz.questionOf(i + 1, quiz.questions.length)}</legend>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-blue">
-              {t.quiz.questionOf(i + 1, quiz.questions.length)}
-            </p>
-            <p className="mt-1 font-medium leading-snug text-brand-dark dark:text-white">{q.text}</p>
-
-            {q.type === "multiple_choice" && (
-              <div className="mt-3 space-y-2">
-                {q.options.map((opt, oi) => (
-                  <label key={oi} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-dark transition-colors hover:border-brand-blue/50 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15">
-                    <input type="radio" name={`question_${q.id}`} value={oi} required className="h-5 w-5 shrink-0 accent-brand-blue" />
-                    {opt}
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {q.type === "multiple_select" && (
-              <div className="mt-3 space-y-2">
-                <p className="text-xs text-brand-gray dark:text-white/60">{t.quiz.selectAll}</p>
-                {q.options.map((opt, oi) => (
-                  <label key={oi} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-dark transition-colors hover:border-brand-blue/50 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15">
-                    <input type="checkbox" name={`question_${q.id}`} value={oi} className="h-5 w-5 shrink-0 accent-brand-blue" />
-                    {opt}
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {q.type === "free_text" && (
-              <div className="mt-3 space-y-1">
-                <textarea
-                  name={`question_${q.id}`}
-                  required
-                  rows={6}
-                  placeholder={t.quiz.typeAnswer}
-                  className="w-full rounded-xl border border-black/10 px-4 py-3 text-base focus:border-brand-blue focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white sm:text-sm"
-                />
-                <p className="text-xs text-brand-gray dark:text-white/60">
-                  {t.quiz.aiNote}
-                </p>
-              </div>
-            )}
-          </fieldset>
-        ))}
-        {quiz.questions.length === 0 && (
-          <p className="text-sm text-brand-gray dark:text-white/60">{t.quiz.noQuestions}</p>
-        )}
+        <QuizQuestions quiz={quiz} />
 
         {quiz.questions.length > 0 && (
           <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-black/5 bg-white/95 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-brand-dark/95 md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none md:dark:bg-transparent">

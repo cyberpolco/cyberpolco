@@ -1,17 +1,21 @@
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyCourses, getAcademyEnrollments } from "@/lib/db/academy";
 import { getCourseTeachers } from "@/lib/db/course-teachers";
+import { getTeacherProfiles } from "@/lib/db/teacher-profiles";
+import { EMPTY_TEACHER_PROFILE } from "@/lib/academy/teacher-profile";
+import TeacherAbout from "@/app/admin/academy/_components/TeacherAbout";
 import { getUsers } from "@/lib/db/users";
 import BackLink from "@/app/admin/_components/BackLink";
 import TeacherCoursesForm from "./TeacherCoursesForm";
 
 export default async function AcademyTeachersPage() {
   await requireRole(["super_admin"]);
-  const [users, courses, courseTeachers, enrollments] = await Promise.all([
+  const [users, courses, courseTeachers, enrollments, profiles] = await Promise.all([
     getUsers(),
     getAcademyCourses(),
     getCourseTeachers(),
     getAcademyEnrollments(),
+    getTeacherProfiles(),
   ]);
   const teachers = users.filter((u) => u.role === "teacher");
   const courseOptions = courses
@@ -47,6 +51,7 @@ export default async function AcademyTeachersPage() {
                 {t.name ? `${t.email} · ` : ""}
                 {students} {students === 1 ? "student" : "students"}
               </p>
+              <TeacherAbout profile={profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE} phone={t.phone} locale="en" />
               <TeacherCoursesForm
                 teacherId={t.id}
                 courses={courseOptions}

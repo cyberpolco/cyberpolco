@@ -134,7 +134,8 @@ export const settings = pgTable("settings", {
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
+  // Unique per side, not overall: see the indexes below.
+  email: text("email").notNull(),
   passwordHash: text("password_hash").notNull(),
   role: text("role", {
     enum: ["super_admin", "content_editor", "hr_recruiter", "technician", "teacher", "viewer"],
@@ -163,7 +164,12 @@ export const users = pgTable("users", {
   // Copied into every session cookie; a cookie carrying an older number no
   // longer works. Raised in lib/db/users.ts to log an account out everywhere.
   sessionVersion: integer("session_version").notNull().default(1),
-});
+}, (t) => [
+  // One person can be staff and a Starlink client with the same email: two
+  // accounts, each with its own password, told apart by the login tab.
+  uniqueIndex("users_staff_email").on(t.email).where(sql`${t.role} <> 'viewer'`),
+  uniqueIndex("users_viewer_email").on(t.email).where(sql`${t.role} = 'viewer'`),
+]);
 
 // Generic keyed content for one-off page sections (hero, mission, vision,
 // about story, page intros, etc.) — shape varies per key, defined and
@@ -732,6 +738,19 @@ export const academyCourseTeachers = pgTable(
   },
   (t) => [primaryKey({ columns: [t.courseId, t.teacherId] })]
 );
+
+// What a teacher says about themselves on "My Profile". Their students see it,
+// except `sharePhone` = false hides the phone number (kept in users).
+export const academyTeacherProfiles = pgTable("academy_teacher_profiles", {
+  teacherId: text("teacher_id").primaryKey(),
+  speciality: text("speciality").notNull(),
+  qualifications: text("qualifications").notNull(),
+  bio: text("bio").notNull(),
+  languages: jsonb("languages").$type<string[]>().notNull(),
+  availability: text("availability").notNull(),
+  sharePhone: boolean("share_phone").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
 
 // Each teacher's personal registration link code (lib/db/teacher-links.ts).
 export const academyTeacherLinks = pgTable("academy_teacher_links", {

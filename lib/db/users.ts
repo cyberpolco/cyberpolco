@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "./client";
 import { users as usersTable } from "./schema";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
@@ -74,11 +74,21 @@ export async function getSessionAccount(id: string): Promise<SessionAccount | un
   return account;
 }
 
-export async function getUserByEmail(email: string): Promise<User | undefined> {
+/** Which of the two accounts an email can have: staff, or client/student. */
+export type AccountSide = "staff" | "viewer";
+
+export const sideOfRole = (role: Role): AccountSide => (role === "viewer" ? "viewer" : "staff");
+
+export async function getUserByEmail(email: string, side: AccountSide): Promise<User | undefined> {
   const [user] = await db
     .select()
     .from(usersTable)
-    .where(eq(usersTable.email, normalizeEmail(email)));
+    .where(
+      and(
+        eq(usersTable.email, normalizeEmail(email)),
+        side === "viewer" ? eq(usersTable.role, "viewer") : ne(usersTable.role, "viewer")
+      )
+    );
   return user;
 }
 

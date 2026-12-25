@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 
 vi.mock("@/lib/db/users", () => ({ getUserByEmail: vi.fn(), getUserByLinkedId: vi.fn() }));
@@ -15,7 +15,7 @@ const { attemptLogin, isValidLoginIdentifier } = await import("./credentials");
 const noCaptcha = vi.fn(async () => false);
 
 async function login(identifier: string, password: string) {
-  const result = await attemptLogin(identifier, password, noCaptcha);
+  const result = await attemptLogin(identifier, password, "admin", noCaptcha);
   return result.status === "ok" ? result.user : null;
 }
 
@@ -142,7 +142,7 @@ describe("attemptLogin", () => {
     vi.mocked(getUserByEmail).mockResolvedValue(adminUser);
     vi.mocked(countLoginAttempt).mockResolvedValueOnce({ locked: true, needsCaptcha: true, nextNeedsCaptcha: true });
 
-    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple", noCaptcha)).toEqual({ status: "locked", account: adminUser });
+    expect(await attemptLogin("admin@example.com", "correct-horse-battery-staple", "admin", noCaptcha)).toEqual({ status: "locked", account: adminUser });
     expect(clearLoginAttempts).not.toHaveBeenCalled();
   });
 
@@ -160,7 +160,7 @@ describe("attemptLogin", () => {
   it("counts attempts on accounts that don't exist too", async () => {
     vi.mocked(getUserByEmail).mockResolvedValue(undefined);
 
-    expect(await attemptLogin("ghost@example.com", "whatever", noCaptcha)).toEqual({ status: "invalid", showCaptcha: false });
+    expect(await attemptLogin("ghost@example.com", "whatever", "admin", noCaptcha)).toEqual({ status: "invalid", showCaptcha: false });
     expect(countLoginAttempt).toHaveBeenCalledWith(undefined, "ghost@example.com");
   });
 
@@ -176,9 +176,36 @@ describe("attemptLogin", () => {
     vi.mocked(countLoginAttempt).mockResolvedValue({ locked: false, needsCaptcha: true, nextNeedsCaptcha: true });
 
     const attempt = (passed: boolean, password = "correct-horse-battery-staple") =>
-      attemptLogin("admin@example.com", password, async () => passed);
+      attemptLogin("admin@example.com", password, "admin", async () => passed);
     expect(await attempt(false)).toEqual({ status: "captcha" });
     expect(await attempt(true, "wrong-password")).toEqual({ status: "invalid", showCaptcha: true, account: adminUser });
     expect(await attempt(true)).toEqual({ status: "ok", user: adminUser });
+  });
+
+  describe("with a staff and a client account on one email", () => {
+    const email = "ada@example.com";
+    const teacher = { ...adminUser, id: "t1", role: "teacher" as const, email, passwordHash: bcrypt.hashSync("teacher-password", 4) };
+    const client = { ...clientUser, id: "c1", email, passwordHash: bcrypt.hashSync("client-password", 4) };
+    const attempt = (tab: "admin" | "client", password: string) => attemptLogin(email, password, tab, noCaptcha);
+
+    beforeEach(() => {
+      vi.mocked(countLoginAttempt).mockResolvedValue({ locked: false, needsCaptcha: false, nextNeedsCaptcha: false });
+      vi.mocked(getUserByEmail).mockImplementation(async (_, side) => (side === "staff" ? teacher : client));
+    });
+
+    it("opens the one the tab stands for", async () => {
+      expect(await attempt("admin", "teacher-password")).toEqual({ status: "ok", user: teacher });
+      expect(await attempt("client", "client-password")).toEqual({ status: "ok", user: client });
+    });
+
+    it("never opens one with the other's password", async () => {
+      expect((await attempt("admin", "client-password")).status).toBe("invalid");
+      expect((await attempt("client", "teacher-password")).status).toBe("invalid");
+    });
+
+    it("finds the only account from either tab, so the page can point to the right one", async () => {
+      vi.mocked(getUserByEmail).mockImplementation(async (_, side) => (side === "staff" ? teacher : undefined));
+      expect(await attempt("client", "teacher-password")).toEqual({ status: "ok", user: teacher });
+    });
   });
 });

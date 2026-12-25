@@ -115,7 +115,7 @@ export default function LoginCard({
       </form>
 
       <p className="mt-4 text-center text-sm">
-        <Link href={links.forgotPassword.href} className="font-medium text-brand-blue">
+        <Link href={`${links.forgotPassword.href}?tab=${ROLE_KEYS[role]}`} className="font-medium text-brand-blue">
           {links.forgotPassword.label}
         </Link>
       </p>

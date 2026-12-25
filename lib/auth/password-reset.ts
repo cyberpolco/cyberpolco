@@ -1,4 +1,5 @@
 import { findUserByIdentifier } from "./credentials";
+import { tabOfUser, type LoginTab } from "./login-tabs";
 import { getUserByLinkedId, type User } from "@/lib/db/users";
 import { getAcademyEnrollmentById, getAcademyEnrollments, getEnrollmentByStudentId } from "@/lib/db/academy";
 import { getStarlinkClientById, getStarlinkClients } from "@/lib/db/starlink";
@@ -28,38 +29,42 @@ async function recipientFor(user: User): Promise<Recipient | undefined> {
 
 // Accepts anything someone might type: their login ID/staff email, Student
 // or Client ID (all via findUserByIdentifier), or the personal email a
-// student/client registered with.
-async function findUsersForReset(identifier: string): Promise<User[]> {
-  const direct = await findUserByIdentifier(identifier);
-  if (direct) return [direct];
+// student/client registered with. Someone with several accounts gets a link
+// only for the tab they came from; with none there, for whichever they have.
+async function findUsersForReset(identifier: string, tab: LoginTab): Promise<User[]> {
+  const direct = await findUserByIdentifier(identifier, tab);
+  if (direct && tabOfUser(direct) === tab) return [direct];
 
   const email = identifier.toLowerCase();
-  const users: User[] = [];
+  const users = new Map<string, User>();
+  const add = (user: User | undefined) => user && users.set(user.id, user);
+  add(direct);
 
   const studentIds = new Set(
     (await getAcademyEnrollments()).filter((e) => e.email.toLowerCase() === email).map((e) => e.studentId)
   );
   for (const studentId of studentIds) {
     const linked = await getEnrollmentByStudentId(studentId);
-    const user = linked ? await getUserByLinkedId("academy_student", linked.id) : undefined;
-    if (user) users.push(user);
+    add(linked ? await getUserByLinkedId("academy_student", linked.id) : undefined);
   }
 
   for (const client of (await getStarlinkClients()).filter((c) => c.email.toLowerCase() === email)) {
-    const user = await getUserByLinkedId("starlink_client", client.id);
-    if (user) users.push(user);
+    add(await getUserByLinkedId("starlink_client", client.id));
   }
-  return users;
+
+  const all = [...users.values()];
+  const onTab = all.filter((user) => tabOfUser(user) === tab);
+  return onTab.length > 0 ? onTab : all;
 }
 
 // Deliberately returns nothing — the caller shows the same "if an account
 // matches, we've sent a link" message either way, so the form can't be used
 // to probe which emails/IDs have accounts.
-export async function requestPasswordReset(identifier: string): Promise<void> {
+export async function requestPasswordReset(identifier: string, tab: LoginTab): Promise<void> {
   const trimmed = identifier.trim();
   if (!trimmed) return;
 
-  for (const user of await findUsersForReset(trimmed)) {
+  for (const user of await findUsersForReset(trimmed, tab)) {
     const recipient = await recipientFor(user);
     if (!recipient) continue;
     const token = await createPasswordResetToken(user.id);

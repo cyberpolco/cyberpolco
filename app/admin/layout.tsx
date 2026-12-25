@@ -154,6 +154,12 @@ const navItems: {
     viewerTypes: ["academy_student"],
   },
   {
+    href: "/admin/academy/my-profile",
+    label: "My Profile",
+    icon: UserCircle,
+    roles: ["teacher"],
+  },
+  {
     href: "/admin/pending-changes",
     label: "Pending changes",
     icon: ClipboardCheck,

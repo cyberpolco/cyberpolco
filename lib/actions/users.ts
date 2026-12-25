@@ -15,8 +15,10 @@ import {
   getUserByEmail,
   getUserById,
   countSuperAdmins,
+  sideOfRole,
   type ViewerType,
 } from "@/lib/db/users";
+import { deleteTeacherProfile } from "@/lib/db/teacher-profiles";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
 import { isLoginId } from "@/lib/content/login-id-format";
 import { nextLoginId } from "@/lib/db/login-ids";
@@ -66,7 +68,8 @@ export async function createUserAction(formData: FormData) {
   // Students never get a hand-typed login: they're given the next
   // cpcac…@cyberpolco.com ID, the only thing the login page accepts from them.
   const loginEmail = isStudent ? await nextLoginId("ac") : email;
-  const existing = await getUserByEmail(loginEmail);
+  // The same email may still have an account of the other kind.
+  const existing = await getUserByEmail(loginEmail, sideOfRole(role));
   if (existing) {
     redirect("/admin/users/new?error=duplicate");
   }
@@ -174,7 +177,7 @@ export async function updateUserAction(formData: FormData) {
           .loginId;
   }
 
-  const duplicate = await getUserByEmail(loginEmail);
+  const duplicate = await getUserByEmail(loginEmail, sideOfRole(role));
   if (duplicate && duplicate.id !== id) {
     redirect(`/admin/users/${id}/edit?error=duplicate`);
   }
@@ -270,6 +273,7 @@ export async function deleteUserAction(formData: FormData) {
   }
 
   await deleteUser(id);
+  await deleteTeacherProfile(id);
   await logActivity(session, "user.deleted", { target: target?.email, targetId: id });
   revalidatePath("/admin/users");
 }

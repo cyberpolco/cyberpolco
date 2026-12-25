@@ -1,4 +1,5 @@
 import { clearLoginAttempts, countLoginAttempt } from "./login-lockout";
+import type { LoginTab } from "./login-tabs";
 import { verifyLoginPassword } from "./password";
 import { getUserByEmail, getUserByLinkedId, type User } from "@/lib/db/users";
 import { getEnrollmentByStudentId } from "@/lib/db/academy";
@@ -16,8 +17,20 @@ export function isValidLoginIdentifier(identifier: string): boolean {
   return EMAIL_PATTERN.test(identifier) || isValidStudentId(identifier) || isValidClientId(identifier);
 }
 
-export async function findUserByIdentifier(identifier: string): Promise<User | undefined> {
-  if (EMAIL_PATTERN.test(identifier)) return getUserByEmail(identifier);
+/**
+ * An email can have a staff account and a client one: the tab says which is
+ * meant. With only the other kind, that one is returned, so the login page can
+ * point to the right tab.
+ */
+export async function findUserByIdentifier(identifier: string, tab: LoginTab): Promise<User | undefined> {
+  if (EMAIL_PATTERN.test(identifier)) {
+    // Always both, so timing doesn't reveal which accounts exist.
+    const [staff, viewer] = await Promise.all([
+      getUserByEmail(identifier, "staff"),
+      getUserByEmail(identifier, "viewer"),
+    ]);
+    return tab === "admin" ? (staff ?? viewer) : (viewer ?? staff);
+  }
 
   if (isValidStudentId(identifier)) {
     const enrollment = await getEnrollmentByStudentId(identifier);
@@ -56,12 +69,13 @@ export type LoginResult =
 export async function attemptLogin(
   identifier: string,
   password: string,
+  tab: LoginTab,
   verifyCaptcha: () => Promise<boolean>
 ): Promise<LoginResult> {
   const trimmed = identifier.trim();
   if (!isValidLoginIdentifier(trimmed)) return { status: "invalid", showCaptcha: false };
 
-  const user = await findUserByIdentifier(trimmed);
+  const user = await findUserByIdentifier(trimmed, tab);
   const attempt = await countLoginAttempt(user?.id, trimmed);
   if (attempt.locked) return { status: "locked", account: user };
   if (attempt.needsCaptcha && !(await verifyCaptcha())) return { status: "captcha" };

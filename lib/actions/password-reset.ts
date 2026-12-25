@@ -5,6 +5,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { parseLoginTab, tabOfUser } from "@/lib/auth/login-tabs";
 import { requestPasswordReset } from "@/lib/auth/password-reset";
 import { consumeResetToken, findValidResetToken } from "@/lib/db/password-resets";
 import { logActivity } from "@/lib/activity/log";
@@ -16,17 +17,18 @@ import { reportProblem } from "@/lib/problems/report";
 const MIN_PASSWORD_LENGTH = 10;
 
 export async function requestPasswordResetAction(formData: FormData) {
+  const tab = parseLoginTab(formData.get("tab"));
   const ip = getClientIp(await headers());
   const rate = await checkRateLimit(`password-reset:${ip}`, 5, 15 * 60_000);
-  if (!rate.success) redirect(`/admin/forgot-password?error=rate-limit&captcha=${Date.now()}`);
+  if (!rate.success) redirect(`/admin/forgot-password?error=rate-limit&tab=${tab}&captcha=${Date.now()}`);
 
   // The value differs every time, so the page mounts a fresh check.
   if (!(await verifyTurnstileToken(String(formData.get(TURNSTILE_FIELD) || ""), ip))) {
-    redirect(`/admin/forgot-password?error=captcha&captcha=${Date.now()}`);
+    redirect(`/admin/forgot-password?error=captcha&tab=${tab}&captcha=${Date.now()}`);
   }
 
   try {
-    await requestPasswordReset(String(formData.get("identifier") || ""));
+    await requestPasswordReset(String(formData.get("identifier") || ""), tab);
   } catch (err) {
     // Logged, not shown — the response must look the same whether or not
     // an account matched (see requestPasswordReset).
@@ -39,7 +41,7 @@ export async function requestPasswordResetAction(formData: FormData) {
       link: "/admin/users",
     });
   }
-  redirect("/admin/forgot-password?sent=1");
+  redirect(`/admin/forgot-password?sent=1&tab=${tab}`);
 }
 
 export async function resetPasswordAction(formData: FormData) {
@@ -60,5 +62,5 @@ export async function resetPasswordAction(formData: FormData) {
   await clearLoginAttempts(consumed.userId);
   const user = await getUserById(consumed.userId);
   await logActivity(user ? { userId: user.id, email: user.email, role: user.role } : null, "password.reset");
-  redirect("/admin/login?reset=1");
+  redirect(`/admin/login?reset=1${user ? `&tab=${tabOfUser(user)}` : ""}`);
 }

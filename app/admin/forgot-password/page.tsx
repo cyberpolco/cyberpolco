@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/routing";
 import enMessages from "@/messages/en.json";
 import frMessages from "@/messages/fr.json";
+import { parseLoginTab } from "@/lib/auth/login-tabs";
 import { getLoginLocale } from "@/lib/auth/login-locale";
 import { requestPasswordResetAction } from "@/lib/actions/password-reset";
 import AuthPageBackground from "@/app/admin/_components/AuthPageBackground";
@@ -15,9 +16,10 @@ const MESSAGES: Record<Locale, { login: (typeof enMessages)["admin"]["login"]; r
 export default async function ForgotPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string; captcha?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; captcha?: string; tab?: string }>;
 }) {
-  const { sent, error, captcha } = await searchParams;
+  const { sent, error, captcha, tab: tabParam } = await searchParams;
+  const tab = parseLoginTab(tabParam);
   const { login, reset: t } = MESSAGES[await getLoginLocale()];
 
   return (
@@ -29,6 +31,7 @@ export default async function ForgotPasswordPage({
         <p className="mt-6 rounded-lg bg-brand-blue/10 p-3 text-sm text-brand-dark">{t.sent}</p>
       ) : (
         <form action={requestPasswordResetAction} className="mt-6 space-y-4">
+          <input type="hidden" name="tab" value={tab} />
           <div>
             <label htmlFor="reset-identifier" className="mb-1 block text-sm font-medium text-brand-dark">
               {t.identifierLabel}
@@ -53,7 +56,7 @@ export default async function ForgotPasswordPage({
       )}
 
       <p className="mt-6 text-center text-sm">
-        <Link href="/admin/login" className="font-medium text-brand-blue">
+        <Link href={`/admin/login?tab=${tab}`} className="font-medium text-brand-blue">
           {t.backToLogin}
         </Link>
       </p>
