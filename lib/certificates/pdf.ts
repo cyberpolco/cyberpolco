@@ -69,15 +69,14 @@ function hex(s: string): RGB {
   const n = parseInt(s, 16);
   return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
-const NAVY = hex("2E3654");
-const RED = hex("D5363D");
-const GOLD = hex("C8923A");
-const GOLD_LIGHT = hex("F0C36B");
-const GOLD_DARK = hex("9A6A1F");
-const INK = hex("0F1220");
-const MUTED = hex("565A68");
-const TRIANGLE = hex("F6F7FD");
-const INDIGO = hex("5F6DDA");
+// Sampled from the logo (public/images/logo-mark.png).
+const NAVY = hex("2F3555"); // outer ring
+const RED = hex("E34850"); // padlock and fingerprint
+const ORANGE = hex("E69C3F"); // "Cyber PolCo"
+const BLUE = hex("626FDA"); // "Limit the risk now"
+const BLACK = hex("141414"); // centre
+const GREY = hex("535353"); // "2024"
+const TRIANGLE = hex("F6F7FD"); // the blue, very pale
 const WHITE = rgb(1, 1, 1);
 
 type Point = readonly [number, number];
@@ -114,7 +113,7 @@ function drawSecurityWaves(page: PDFPage) {
       const swing = Math.sin(u * Math.PI * 4 + i * 0.22) * Math.cos(u * Math.PI * 2 + i * 0.12);
       points.push([x, H / 2 - 8 + swing * (62 - i * 3) + (i - 7) * 5]);
     }
-    drawPath(page, points, { borderColor: INDIGO, borderWidth: 0.35, borderOpacity: 0.28 }, false);
+    drawPath(page, points, { borderColor: BLUE, borderWidth: 0.35, borderOpacity: 0.28 }, false);
   }
 }
 
@@ -126,7 +125,7 @@ function drawFrame(page: PDFPage) {
     page.drawRectangle({ x: inset, y: inset, width: W - 2 * inset, height: H - 2 * inset, borderColor, borderWidth });
 
   box(middle, NAVY, band);
-  // Gold braid along the band.
+  // Orange braid along the band.
   const start = margin + band;
   const braid = (length: number, at: (along: number, offset: number) => Point) => {
     const waves = Math.round(length / 22);
@@ -135,14 +134,14 @@ function drawFrame(page: PDFPage) {
       for (let along = 0; along <= length; along += 1.5) {
         points.push(at(along, Math.sin((along / length) * waves * Math.PI * 2 + phase) * 5));
       }
-      drawPath(page, points, { borderColor: GOLD_LIGHT, borderWidth: 0.5, borderOpacity: 0.85 }, false);
+      drawPath(page, points, { borderColor: ORANGE, borderWidth: 0.5, borderOpacity: 0.85 }, false);
     }
   };
   braid(W - 2 * start, (a, o) => [start + a, middle + o]);
   braid(W - 2 * start, (a, o) => [start + a, H - middle + o]);
   braid(H - 2 * start, (a, o) => [middle + o, start + a]);
   braid(H - 2 * start, (a, o) => [W - middle + o, start + a]);
-  box(start + 5, GOLD, 1.1);
+  box(start + 5, ORANGE, 1.1);
   box(start + 9, NAVY, 0.4);
 
   for (const right of [false, true]) {
@@ -152,9 +151,9 @@ function drawFrame(page: PDFPage) {
         drawPath(page, [at(near, near), at(far, near), at(near, far)], { color });
       };
       corner(0, 46, NAVY);
-      corner(5, 34, GOLD);
+      corner(5, 34, ORANGE);
       corner(8, 26, NAVY);
-      corner(10.5, 20, GOLD_LIGHT);
+      corner(10.5, 20, RED);
     }
   }
 }
@@ -170,10 +169,10 @@ function drawSeal(page: PDFPage, logo: PDFImage, x: number, y: number) {
       const angle = (i * Math.PI) / tips;
       return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
     });
-  drawPath(page, star(30, 48, 43), { color: GOLD });
-  page.drawCircle({ x, y, size: 41, color: GOLD_LIGHT });
-  page.drawCircle({ x, y, size: 38, borderColor: GOLD_DARK, borderWidth: 0.8 });
-  drawPath(page, star(48, 36.5, 33), { color: GOLD });
+  drawPath(page, star(30, 48, 43), { color: ORANGE });
+  page.drawCircle({ x, y, size: 41, color: NAVY });
+  page.drawCircle({ x, y, size: 38, borderColor: ORANGE, borderWidth: 0.8 });
+  drawPath(page, star(48, 36.5, 33), { color: ORANGE });
   page.drawImage(logo, { x: x - 29, y: y - 28.7, width: 58, height: 57.4 });
 }
 
@@ -182,12 +181,12 @@ function drawQr(page: PDFPage, url: string, x: number, y: number, size: number) 
   qr.addData(url);
   qr.make();
   const count = qr.getModuleCount();
-  page.drawRectangle({ x: x - 6, y: y - 6, width: size + 12, height: size + 12, color: WHITE, borderColor: GOLD, borderWidth: 0.7 });
+  page.drawRectangle({ x: x - 6, y: y - 6, width: size + 12, height: size + 12, color: WHITE, borderColor: ORANGE, borderWidth: 0.7 });
   let d = "";
   for (let r = 0; r < count; r++) {
     for (let c = 0; c < count; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1Z`;
   }
-  page.drawSvgPath(d, { x, y: y + size, scale: size / count, color: INK });
+  page.drawSvgPath(d, { x, y: y + size, scale: size / count, color: BLACK });
 }
 
 /** Same as pdf-kit's: swap what the font can't draw for "?" instead of throwing. */
@@ -243,30 +242,30 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
     text("Cyber PolCo Academy", middle, 502, 22, bold, NAVY, 600);
     text(t.title, middle, 430, 58, poster, NAVY, 640);
     page.drawRectangle({ x: middle - 32, y: 415, width: 64, height: 3, color: RED });
-    text(t.awarded, middle, 383, 12, regular, MUTED, 600);
-    text(input.studentName, middle, 335, 40, serif, INK, 620);
-    page.drawLine({ start: { x: middle - 190, y: 320 }, end: { x: middle + 190, y: 320 }, thickness: 0.8, color: GOLD });
-    text(t.completed, middle, 296, 12, regular, MUTED, 600);
+    text(t.awarded, middle, 383, 12, regular, GREY, 600);
+    text(input.studentName, middle, 335, 40, serif, BLACK, 620);
+    page.drawLine({ start: { x: middle - 190, y: 320 }, end: { x: middle + 190, y: 320 }, thickness: 0.8, color: ORANGE });
+    text(t.completed, middle, 296, 12, regular, GREY, 600);
     text(input.courseTitle[locale], middle, 263, 22, bold, RED, 660);
     const details = [
       input.durationHours ? t.hours(input.durationHours) : null,
       input.learningMode ? t.modes[input.learningMode] : null,
     ].filter(Boolean);
-    if (input.honours) text(HONOURS_LABELS[input.honours][locale], middle, 238, 14, bold, GOLD_DARK, 600);
-    if (details.length) text(details.join("  ·  "), middle, input.honours ? 217 : 235, 10.5, regular, MUTED, 600);
+    if (input.honours) text(HONOURS_LABELS[input.honours][locale], middle, 238, 14, bold, BLUE, 600);
+    if (details.length) text(details.join("  ·  "), middle, input.honours ? 217 : 235, 10.5, regular, GREY, 600);
 
     drawSeal(page, logo, middle, 137);
 
     const signature = (x: number, name: string, role: string) => {
-      text(name, x, 136, 11, bold, INK, 142);
+      text(name, x, 136, 11, bold, BLACK, 142);
       page.drawLine({ start: { x: x - 71, y: 128 }, end: { x: x + 71, y: 128 }, thickness: 0.7, color: NAVY });
-      text(role, x, 114, 8.5, regular, MUTED, 142);
+      text(role, x, 114, 8.5, regular, GREY, 142);
     };
     signature(275, input.teacherName, t.teacher);
     signature(W - 275, input.settings.signatoryName, locale === "fr" ? input.settings.signatoryTitleFr : input.settings.signatoryTitleEn);
 
     drawQr(page, input.verifyUrl[locale], 92, 105, 70);
-    text(t.scan, 127, 86, 8, regular, MUTED, 120);
+    text(t.scan, 127, 86, 8, regular, GREY, 120);
 
     const date = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
       day: "numeric",
@@ -275,14 +274,14 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
       timeZone: "Africa/Lubumbashi",
     }).format(input.issuedAt);
     const right = W - 127;
-    text(t.issued, right, 152, 8.5, regular, MUTED, 130);
-    text(date, right, 137, 10.5, bold, INK, 130);
-    text(t.number, right, 114, 8.5, regular, MUTED, 130);
+    text(t.issued, right, 152, 8.5, regular, GREY, 130);
+    text(date, right, 137, 10.5, bold, BLACK, 130);
+    text(t.number, right, 114, 8.5, regular, GREY, 130);
     text(input.number, right, 99, 10.5, bold, NAVY, 130);
 
     const { companyName, address, rccm, email } = input.settings;
     text([companyName, rccm && `RCCM ${rccm}`].filter(Boolean).join("   ·   "), middle, 58, 7.5, bold, NAVY, 700);
-    text([address, email, "www.cyberpolco.com"].filter(Boolean).join("   ·   "), middle, 47, 7.5, regular, MUTED, 700);
+    text([address, email, "www.cyberpolco.com"].filter(Boolean).join("   ·   "), middle, 47, 7.5, regular, GREY, 700);
   }
   return doc.save();
 }
