@@ -5,11 +5,15 @@ import { redirect } from "next/navigation";
 import { saveJob, deleteJob, fromDatetimeLocalValue, type Job, type JobStatus } from "@/lib/db/jobs";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
-import { isTextAlign, type TextAlign } from "@/lib/types/text-align";
+import { JOB_SECTIONS, type JobSections } from "@/lib/jobs/sections";
 
-function textAlign(formData: FormData, name: string): TextAlign {
-  const value = formData.get(name);
-  return isTextAlign(value) ? value : "left";
+function readSections(formData: FormData, locale: "fr" | "en"): JobSections {
+  const sections: JobSections = {};
+  for (const key of JOB_SECTIONS) {
+    const text = String(formData.get(`${key}_${locale}`) || "").trim();
+    if (text) sections[key] = text;
+  }
+  return sections;
 }
 
 function slugify(input: string) {
@@ -41,14 +45,14 @@ export async function upsertJobAction(formData: FormData) {
       location: String(formData.get("location_fr") || ""),
       type: String(formData.get("type_fr") || ""),
       description: String(formData.get("description_fr") || ""),
-      descriptionAlign: textAlign(formData, "descriptionAlign_fr"),
+      sections: readSections(formData, "fr"),
     },
     en: {
       title: title_en,
       location: String(formData.get("location_en") || ""),
       type: String(formData.get("type_en") || ""),
       description: String(formData.get("description_en") || ""),
-      descriptionAlign: textAlign(formData, "descriptionAlign_en"),
+      sections: readSections(formData, "en"),
     },
   };
 

@@ -11,6 +11,7 @@ import { getUserById } from "@/lib/db/users";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { describeAnswers } from "@/lib/academy/registration-questions";
 import AnswersList from "@/app/admin/academy/_components/AnswersList";
+import { ProfileHeader, ProfileRow, ProfileRows } from "@/app/admin/academy/_components/ProfileParts";
 import LanguageToggle from "@/app/admin/_components/LanguageToggle";
 
 export default async function MyInformationPage() {
@@ -32,12 +33,6 @@ export default async function MyInformationPage() {
   // Once each, however many courses they teach this student.
   const aboutTeachers = [...new Map(courseTeachers.flatMap((c) => (c.about ? [[c.about.id, c.about]] : []))).values()];
   const answers = describeAnswers(profile ?? {}, locale, "learner");
-  const initials = (enrollment?.studentName ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
 
   return (
     <div className="mx-auto max-w-lg">
@@ -45,36 +40,28 @@ export default async function MyInformationPage() {
 
       {enrollment ? (
         <>
-          <div className="mt-5 flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xl font-bold text-white">
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold text-brand-dark dark:text-white">{enrollment.studentName}</p>
-              <p className="text-sm text-brand-gray dark:text-white/60">{t.profile.studentLine(enrollment.studentId)}</p>
-            </div>
-          </div>
+          <ProfileHeader name={enrollment.studentName} line={t.profile.studentLine(enrollment.studentId)} />
 
-          <dl className="mt-6 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/5 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-brand-dark-2">
-            {user && <Row icon={<KeyRound size={16} />} label={t.profile.loginId} value={user.email} />}
-            <Row icon={<IdCard size={16} />} label={t.profile.studentId} value={enrollment.studentId} />
-            <Row icon={<User size={16} />} label={t.profile.name} value={enrollment.studentName} />
-            <Row icon={<Mail size={16} />} label={t.profile.personalEmail} value={enrollment.email} />
-            <Row icon={<Phone size={16} />} label={t.profile.phone} value={enrollment.phone} />
-          </dl>
+          <ProfileRows className="mt-6">
+            {user && <ProfileRow icon={<KeyRound size={16} />} label={t.profile.loginId} value={user.email} />}
+            <ProfileRow icon={<IdCard size={16} />} label={t.profile.studentId} value={enrollment.studentId} />
+            <ProfileRow icon={<User size={16} />} label={t.profile.name} value={enrollment.studentName} />
+            <ProfileRow icon={<Mail size={16} />} label={t.profile.personalEmail} value={enrollment.email} />
+            <ProfileRow icon={<Phone size={16} />} label={t.profile.phone} value={enrollment.phone} />
+          </ProfileRows>
           {courseTeachers.length > 0 && (
             <section className="mt-6">
               <h2 className="px-1 text-sm font-semibold text-brand-dark dark:text-white">{t.profile.teacher}</h2>
-              <dl className="mt-2 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/5 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-brand-dark-2">
+              <ProfileRows className="mt-2">
                 {courseTeachers.map((c) => (
-                  <Row
+                  <ProfileRow
                     key={c.enrollmentId}
                     icon={<GraduationCap size={16} />}
                     label={c.course[locale].title}
                     value={c.teacherName ?? t.profile.noTeacher}
                   />
                 ))}
-              </dl>
+              </ProfileRows>
               {aboutTeachers.map((teacher) => (
                 <div
                   key={teacher.id}
@@ -136,16 +123,3 @@ async function getCourseTeachers(studentId: string) {
 
 const hasContent = (p: TeacherProfile) =>
   Boolean(p.teaches.length || p.qualifications || p.bio || Object.keys(p.availableHours).length || p.languages.length || p.sharePhone);
-
-// Label above value, so long emails wrap instead of overflowing on phones.
-function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-start gap-3 px-4 py-3">
-      <span className="mt-0.5 text-brand-blue">{icon}</span>
-      <div className="min-w-0">
-        <dt className="text-xs text-brand-gray dark:text-white/60">{label}</dt>
-        <dd className="break-words font-medium text-brand-dark dark:text-white">{value}</dd>
-      </div>
-    </div>
-  );
-}

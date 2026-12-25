@@ -6,6 +6,9 @@ import { getOpenJobs } from "@/lib/db/jobs";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
 
+// Offers open and close at a set time, with no edit to refresh this page.
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

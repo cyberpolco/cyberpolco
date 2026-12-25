@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "./client";
 import { jobs as jobsTable } from "./schema";
-import type { TextAlign } from "@/lib/types/text-align";
+import type { JobSections } from "@/lib/jobs/sections";
 
 export { toDatetimeLocalValue, fromDatetimeLocalValue } from "@/lib/jobs/jobs";
 
@@ -14,8 +14,8 @@ export type Job = {
   status: JobStatus;
   openAt: string | null;
   closeAt: string | null;
-  fr: { title: string; location: string; type: string; description: string; descriptionAlign?: TextAlign };
-  en: { title: string; location: string; type: string; description: string; descriptionAlign?: TextAlign };
+  fr: { title: string; location: string; type: string; description: string; sections?: JobSections };
+  en: { title: string; location: string; type: string; description: string; sections?: JobSections };
   createdAt: string;
 };
 

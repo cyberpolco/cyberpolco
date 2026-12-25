@@ -4,7 +4,8 @@ import { useState } from "react";
 import { upsertJobAction } from "@/lib/actions/jobs";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { toDatetimeLocalValue, type Job } from "@/lib/jobs/jobs";
-import AlignedTextarea from "@/app/admin/_components/AlignedTextarea";
+import { JOB_SECTIONS, JOB_SECTION_TITLES, readJobText } from "@/lib/jobs/sections";
+import { JOB_SECTION_ICONS } from "@/components/careers/job-section-icons";
 import { CONTRACT_TYPE_OPTIONS } from "@/lib/content/job-options";
 
 // Keeps a legacy or previously-mismatched fr/en pair (from before the two
@@ -69,6 +70,11 @@ export default function JobForm({ job }: { job?: Job }) {
         stop accepting applications automatically, with no need to come back and flip the status yourself.
       </p>
 
+      <p className="rounded-xl bg-brand-blue/10 p-4 text-sm text-brand-dark dark:text-white">
+        Each section appears on the offer with its icon and title, and an empty one is left out. Start a line with
+        &quot;- &quot; for a bullet point, or &quot;1. &quot; for a numbered step.
+      </p>
+
       <div className="grid gap-8 md:grid-cols-2">
         <fieldset className="space-y-4 rounded-2xl border border-black/5 dark:border-white/10 p-5">
           <legend className="px-1 text-sm font-semibold text-brand-blue">Français</legend>
@@ -89,17 +95,7 @@ export default function JobForm({ job }: { job?: Job }) {
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Description</label>
-            <AlignedTextarea
-              name="description_fr"
-              alignName="descriptionAlign_fr"
-              defaultValue={job?.fr.description}
-              defaultAlign={job?.fr.descriptionAlign}
-              rows={8}
-              required
-            />
-          </div>
+          <SectionFields locale="fr" content={job?.fr} />
         </fieldset>
 
         <fieldset className="space-y-4 rounded-2xl border border-black/5 dark:border-white/10 p-5">
@@ -121,22 +117,46 @@ export default function JobForm({ job }: { job?: Job }) {
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Description</label>
-            <AlignedTextarea
-              name="description_en"
-              alignName="descriptionAlign_en"
-              defaultValue={job?.en.description}
-              defaultAlign={job?.en.descriptionAlign}
-              rows={8}
-              required
-            />
-          </div>
+          <SectionFields locale="en" content={job?.en} />
         </fieldset>
       </div>
 
       <SubmitButton>Save job</SubmitButton>
     </form>
+  );
+}
+
+function SectionFields({ locale, content }: { locale: "fr" | "en"; content?: Job["fr"] }) {
+  const { intro, sections } = readJobText(content ?? {});
+  const areaClass =
+    "w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white";
+  return (
+    <>
+      {/* Only for older offers with text that belongs to no section. */}
+      {intro && (
+        <div>
+          <label htmlFor={`description_${locale}`} className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
+            Introduction
+          </label>
+          <textarea id={`description_${locale}`} name={`description_${locale}`} defaultValue={intro} rows={4} className={areaClass} />
+        </div>
+      )}
+      {JOB_SECTIONS.map((key) => {
+        const Icon = JOB_SECTION_ICONS[key];
+        const id = `${key}_${locale}`;
+        return (
+          <div key={key}>
+            <label htmlFor={id} className="mb-1.5 flex items-center gap-2 text-sm font-medium text-brand-dark dark:text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-blue/10 text-brand-blue">
+                <Icon size={16} aria-hidden="true" />
+              </span>
+              {JOB_SECTION_TITLES[locale][key]}
+            </label>
+            <textarea id={id} name={id} defaultValue={sections[key]} rows={5} required={key === "role" && !intro} className={areaClass} />
+          </div>
+        );
+      })}
+    </>
   );
 }
 

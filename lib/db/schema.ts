@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { JobSections } from "@/lib/jobs/sections";
 import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer, uniqueIndex } from "drizzle-orm/pg-core";
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
@@ -16,8 +17,9 @@ type LocalizedJob = {
   title: string;
   location: string;
   type: string;
+  // The whole offer before `sections` existed; since then, an optional intro.
   description: string;
-  descriptionAlign?: TextAlign;
+  sections?: JobSections;
 };
 type LocalizedService = {
   name: string;

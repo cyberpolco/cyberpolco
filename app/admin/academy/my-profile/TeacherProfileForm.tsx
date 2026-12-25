@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, type ReactNode } from "react";
+import { BookOpen, CalendarClock, IdCard, Languages, MessageSquareText, type LucideIcon } from "lucide-react";
 import {
   DAY_NAMES,
   languageNames,
@@ -10,16 +11,15 @@ import {
   type TeacherProfile,
   WEEK_DAYS,
 } from "@/lib/academy/teacher-profile";
+import { profileCard } from "@/app/admin/academy/_components/ProfileParts";
 import TeacherDetailFields from "@/app/admin/academy/_components/TeacherDetailFields";
 import { saveMyTeacherProfileAction } from "@/lib/actions/teacher-profile";
 
-const labelClass = "mb-1 block text-sm font-medium text-brand-dark dark:text-white";
-const inputClass =
-  "w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white";
 const timeClass =
-  "rounded-lg border border-black/10 px-3 py-2 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white";
-const tickClass = "flex items-start gap-2 text-sm text-brand-dark dark:text-white";
-const hintClass = "mt-1 text-xs text-brand-gray dark:text-white/60";
+  "min-w-0 rounded-lg border border-black/10 px-2 py-2 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white";
+const choiceClass =
+  "flex min-h-11 cursor-pointer items-center gap-2.5 border border-black/10 px-4 py-2 text-sm text-brand-dark transition-colors hover:border-brand-blue/50 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15";
+const boxClass = "h-4 w-4 shrink-0 accent-brand-blue";
 
 export default function TeacherProfileForm({
   details,
@@ -41,62 +41,86 @@ export default function TeacherProfileForm({
         const data = new FormData(e.currentTarget);
         startTransition(() => save(data));
       }}
-      className="space-y-5"
+      className="mt-4 space-y-4"
     >
-      <TeacherDetailFields details={{ ...details, qualifications: profile.qualifications }} locked={profile.ownChanges} oneTime />
+      <Card icon={IdCard} title="Your details">
+        <div className="space-y-4">
+          <TeacherDetailFields
+            details={{ ...details, qualifications: profile.qualifications }}
+            locked={profile.ownChanges}
+            oneTime
+          />
+          <label className={`${choiceClass} rounded-xl`}>
+            <input type="checkbox" name="sharePhone" defaultChecked={profile.sharePhone} className={boxClass} />
+            Let my students see my phone number
+          </label>
+        </div>
+      </Card>
 
-      <div>
-        <label className="flex items-start gap-2 text-sm text-brand-dark dark:text-white">
-          <input type="checkbox" name="sharePhone" defaultChecked={profile.sharePhone} className="mt-1" />
-          Let my students see my phone number
-        </label>
-      </div>
-
-      <fieldset>
-        <legend className={labelClass}>What you teach (choose one or more)</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+      <Card icon={BookOpen} title="What you teach" hint="Choose one or more courses from our catalog.">
+        <div className="space-y-2">
           {courses.map((c) => (
-            <label key={c.id} className={tickClass}>
-              <input type="checkbox" name="teaches" value={c.id} defaultChecked={profile.teaches.includes(c.id)} className="mt-1" />
+            <label key={c.id} className={`${choiceClass} rounded-xl`}>
+              <input
+                type="checkbox"
+                name="teaches"
+                value={c.id}
+                defaultChecked={profile.teaches.includes(c.id)}
+                className={boxClass}
+              />
               {c.title}
             </label>
           ))}
         </div>
-        {courses.length === 0 && <p className={hintClass}>There are no courses in the catalog yet.</p>}
-      </fieldset>
+        {courses.length === 0 && (
+          <p className="text-sm text-brand-gray dark:text-white/60">There are no courses in the catalog yet.</p>
+        )}
+      </Card>
 
-      <div>
-        <label htmlFor="tp-bio" className={labelClass}>About you</label>
+      <Card icon={MessageSquareText} title="About you">
         <textarea
-          id="tp-bio"
           name="bio"
+          aria-label="About you"
           rows={4}
           maxLength={LIMITS.bio}
           defaultValue={profile.bio}
           placeholder="A few words to introduce yourself to your students"
-          className={inputClass}
+          className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white"
         />
-      </div>
+      </Card>
 
-      <fieldset>
-        <legend className={labelClass}>Languages you speak</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <Card icon={Languages} title="Languages you speak">
+        <div className="flex flex-wrap gap-2">
           {TEACHER_LANGUAGES.map((l) => (
-            <label key={l} className="flex items-center gap-2 text-sm text-brand-dark dark:text-white">
-              <input type="checkbox" name="languages" value={l} defaultChecked={profile.languages.includes(l)} />
+            <label key={l} className={`${choiceClass} rounded-full`}>
+              <input
+                type="checkbox"
+                name="languages"
+                value={l}
+                defaultChecked={profile.languages.includes(l)}
+                className={boxClass}
+              />
               {languageNames([l], "en")}
             </label>
           ))}
         </div>
-      </fieldset>
+      </Card>
 
-      <fieldset>
-        <legend className={labelClass}>When students can reach you</legend>
-        <div className="space-y-2">
+      <Card icon={CalendarClock} title="When students can reach you" hint="Tick a day to set its time.">
+        <div className="divide-y divide-black/5 dark:divide-white/10">
           {WEEK_DAYS.map((d) => (
-            <div key={d} className="group flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-dark dark:text-white">
-              <label className="flex w-32 items-center gap-2">
-                <input type="checkbox" name="availableDays" value={d} defaultChecked={d in profile.availableHours} />
+            <div
+              key={d}
+              className="group flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 py-1.5 text-sm text-brand-dark dark:text-white"
+            >
+              <label className="flex min-h-9 w-32 cursor-pointer items-center gap-2.5 has-[:checked]:font-medium">
+                <input
+                  type="checkbox"
+                  name="availableDays"
+                  value={d}
+                  defaultChecked={d in profile.availableHours}
+                  className={boxClass}
+                />
                 {DAY_NAMES.en[d]}
               </label>
               {/* Only shown once the day is ticked. */}
@@ -120,23 +144,48 @@ export default function TeacherProfileForm({
             </div>
           ))}
         </div>
-        <p className={hintClass}>Tick a day to set its time.</p>
-      </fieldset>
+      </Card>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-full bg-brand-red px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {pending ? "Saving..." : "Save my profile"}
-        </button>
-        {state && !pending && (
-          <p role="status" className={`text-sm ${state.ok ? "text-status-good" : "text-status-critical"}`}>
-            {state.message}
-          </p>
-        )}
-      </div>
+      {state && !pending && (
+        <p role="status" className={`px-1 text-sm ${state.ok ? "text-status-good" : "text-status-critical"}`}>
+          {state.message}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={pending}
+        className="min-h-12 w-full rounded-full bg-brand-red px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+      >
+        {pending ? "Saving..." : "Save my profile"}
+      </button>
     </form>
+  );
+}
+
+function Card({
+  icon: Icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className={profileCard}>
+      <legend className="sr-only">{title}</legend>
+      <div className="mb-3 flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p aria-hidden="true" className="text-sm font-semibold text-brand-dark dark:text-white">{title}</p>
+          {hint && <p className="text-xs text-brand-gray dark:text-white/60">{hint}</p>}
+        </div>
+      </div>
+      {children}
+    </fieldset>
   );
 }
