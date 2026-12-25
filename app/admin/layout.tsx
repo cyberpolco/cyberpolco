@@ -35,6 +35,7 @@ import { inquiryTopicLimit } from "@/lib/inquiries-topic";
 import { getPendingChangesCount } from "@/lib/db/pending-changes";
 import { getUserById } from "@/lib/db/users";
 import ThemeToggle from "@/app/admin/_components/ThemeToggle";
+import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
 import AdminNavLink from "@/app/admin/_components/AdminNavLink";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
@@ -214,6 +215,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isStarlinkClient = session?.role === "viewer" && session.viewerType === "starlink_client";
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
   const showLanguage = isStudent || isStarlinkClient;
+  const showBackToMain = isStudent || isStarlinkClient || session?.role === "teacher";
   const { locale, t } = await getPortalI18n();
   // Learner menu labels follow their chosen language.
   const LEARNER_LABELS: Record<string, string> = {
@@ -338,6 +340,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   </form>
                 </aside>
                 <main className={isStudent ? "min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:p-10" : "flex-1 p-6 md:p-10"}>
+                  {showBackToMain && <BackToMain menuHrefs={visibleNavItems.map((item) => item.href)} />}
                   {children}
                   {referral && (
                     <ReferFriendCard

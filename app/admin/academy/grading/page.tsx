@@ -1,3 +1,4 @@
+import BackLink from "@/app/admin/_components/BackLink";
 import Link from "next/link";
 import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
@@ -22,7 +23,8 @@ export default async function QuizGradingPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Quiz Grading</h1>
+      <BackLink href="/admin/academy" label="Back to Academy" />
+      <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Quiz Grading</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">
         Written answers wait here for a teacher or super admin to read and score — a student&apos;s score and
         course progression stay blocked until every answer on their submission is graded.

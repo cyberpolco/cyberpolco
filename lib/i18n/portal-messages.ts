@@ -30,6 +30,7 @@ const en = {
     language: "Language",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    backToMain: "Back to main page",
   },
   common: {
     saving: "Saving...",
@@ -378,6 +379,7 @@ const fr: PortalMessages = {
     language: "Langue",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
+    backToMain: "Retour à la page principale",
   },
   common: {
     saving: "Enregistrement...",
