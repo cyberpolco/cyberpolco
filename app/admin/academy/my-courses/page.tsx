@@ -109,7 +109,7 @@ export default async function MyCoursesPage({
                   {locked ? (
                     <Link
                       href={coursePath}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-yellow px-5 text-sm font-semibold text-white"
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-yellow px-5 text-sm font-semibold text-brand-black"
                     >
                       {t.courses.payToUnlock} <ArrowRight size={16} />
                     </Link>

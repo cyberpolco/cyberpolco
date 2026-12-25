@@ -32,12 +32,12 @@ export default async function ProgressReportPage() {
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.progress.title}</h1>
 
       {rows.length > 0 && (
-        <div className="mt-5 flex items-center gap-5 rounded-3xl bg-gradient-to-br from-brand-blue to-[#4b55b8] p-5 text-white">
-          <div className="rounded-full bg-white p-1">
+        <div className="mt-5 flex items-center gap-5 logo-surface rounded-3xl border-4 border-brand-dark-2 p-5 text-white">
+          <div className="dark shrink-0">
             <ProgressRing percent={overall} size={72} stroke={7} />
           </div>
           <div>
-            <p className="text-sm text-white/80">{t.progress.overall}</p>
+            <p className="text-sm font-semibold text-brand-yellow">{t.progress.overall}</p>
             <p className="text-xl font-bold">
               {t.progress.lessonsOf(lessonsDone, lessonsTotal)}
             </p>

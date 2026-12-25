@@ -1,13 +1,13 @@
 // A colourful cover band for a course card, so courses are easy to tell
 // apart at a glance without needing uploaded artwork. The hue is derived
-// from the course id, so it stays the same everywhere.
+// from the course id, so it stays the same everywhere. Logo colours only.
 const GRADIENTS = [
-  "from-brand-blue to-[#8b5cf6]",
+  "from-brand-blue to-brand-dark-2",
   "from-brand-red to-brand-yellow",
-  "from-[#0ea5e9] to-brand-blue",
-  "from-[#10b981] to-[#0ea5e9]",
+  "from-brand-black to-brand-blue",
+  "from-brand-red to-[#c02028]",
   "from-brand-yellow to-brand-red",
-  "from-brand-dark-2 to-brand-blue",
+  "from-brand-dark-2 to-brand-black",
 ];
 
 function hash(s: string): number {

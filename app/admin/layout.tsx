@@ -38,6 +38,8 @@ import ThemeToggle from "@/app/admin/_components/ThemeToggle";
 import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
 import AdminNavLink from "@/app/admin/_components/AdminNavLink";
+import PortalWordmark from "@/app/admin/_components/PortalWordmark";
+import { navLinkClass } from "@/app/admin/_components/nav-link-class";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
 import AdminProgressBar from "@/app/admin/_components/AdminProgressBar";
@@ -222,6 +224,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
   const showLanguage = isStudent || isStarlinkClient;
   const showBackToMain = isStudent || isStarlinkClient || session?.role === "teacher";
+  // Learners and teachers get the logo's colours. The menu is black in both
+  // themes, hence the "dark" class on it.
+  const branded = isStudent || session?.role === "teacher";
   const { locale, t } = await getPortalI18n();
   // Learner menu labels follow their chosen language.
   const LEARNER_LABELS: Record<string, string> = {
@@ -296,7 +301,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <html lang={locale} className={isDark ? "dark" : undefined}>
-      <body className="min-h-screen bg-brand-dark-2/5 font-sans text-brand-dark antialiased dark:bg-brand-dark dark:text-white">
+      <body
+        className={`min-h-screen bg-brand-dark-2/5 font-sans text-brand-dark antialiased dark:text-white ${branded ? "dark:bg-brand-black" : "dark:bg-brand-dark"}`}
+      >
         <PortalI18nProvider locale={locale}>
         <ToastProvider>
           {showChrome ? (
@@ -313,10 +320,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   roleBadge={roleBadge}
                   isDark={isDark}
                   showLanguage={showLanguage}
+                  branded={branded}
                 />
-                <aside className="hidden w-60 flex-col border-r border-black/5 bg-white p-5 dark:border-white/10 dark:bg-brand-dark-2 md:flex">
-                  <div className="mb-8 font-display text-lg font-bold text-brand-dark dark:text-white">
-                    Cyber PolCo <span className="text-brand-red">{roleBadge}</span>
+                <aside
+                  className={`hidden w-60 shrink-0 flex-col p-5 md:flex ${
+                    branded
+                      ? "dark logo-surface border-r-4 border-brand-dark-2"
+                      : "border-r border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
+                  }`}
+                >
+                  <div className="mb-8">
+                    <PortalWordmark roleBadge={roleBadge} branded={branded} />
                   </div>
                   <nav className="flex-1 space-y-1">
                     {navItemsWithBadges.map((item) => {
@@ -325,7 +339,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                         <AdminNavLink
                           key={item.href}
                           href={item.href}
-                          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand-gray hover:bg-brand-blue/10 hover:text-brand-blue aria-[current=page]:bg-brand-blue/10 aria-[current=page]:font-semibold aria-[current=page]:text-brand-blue dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white dark:aria-[current=page]:bg-white/10 dark:aria-[current=page]:text-white"
+                          className={navLinkClass(branded)}
                         >
                           <Icon size={18} />
                           {item.label}

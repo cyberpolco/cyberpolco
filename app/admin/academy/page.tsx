@@ -56,6 +56,13 @@ const sections = [
   },
 ];
 
+// Teachers see these cards in the logo's colours, one each.
+const TEACHER_ICON_CLASS: Record<string, string> = {
+  "/admin/academy/courses": "bg-brand-blue text-white",
+  "/admin/academy/students": "bg-brand-red text-white",
+  "/admin/academy/grading": "bg-brand-yellow text-brand-black",
+};
+
 export default async function AcademyHubPage() {
   const session = await requireRole(["super_admin", "teacher"]);
   const isSuperAdmin = session.role === "super_admin";
@@ -89,7 +96,11 @@ export default async function AcademyHubPage() {
               className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
             >
               <div className="flex items-start justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue">
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${
+                    (!isSuperAdmin && TEACHER_ICON_CLASS[s.href]) || "bg-brand-blue/10 text-brand-blue"
+                  }`}
+                >
                   <Icon size={22} />
                 </div>
                 {count > 0 && (

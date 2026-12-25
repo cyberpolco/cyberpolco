@@ -111,8 +111,17 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
-      <p className="mt-1 text-brand-gray dark:text-white/60">The key numbers across Cyber PolCo, at a glance.</p>
+      {role === "teacher" ? (
+        <div className="logo-surface rounded-3xl border-4 border-brand-dark-2 p-6 text-white">
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="mt-1 text-brand-yellow">Your students and your share, at a glance.</p>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
+          <p className="mt-1 text-brand-gray dark:text-white/60">The key numbers across Cyber PolCo, at a glance.</p>
+        </>
+      )}
 
       {problems && <OpenProblems problems={problems} />}
 

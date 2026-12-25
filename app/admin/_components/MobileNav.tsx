@@ -5,6 +5,8 @@ import { Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import AdminNavLink from "./AdminNavLink";
 import LogoutButton from "./LogoutButton";
+import PortalWordmark from "./PortalWordmark";
+import { navLinkClass } from "./nav-link-class";
 import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/version";
 import LanguageToggle from "./LanguageToggle";
@@ -17,21 +19,27 @@ export default function MobileNav({
   roleBadge,
   isDark,
   showLanguage = false,
+  branded = false,
 }: {
   navItems: NavItem[];
   roleBadge: string;
   isDark: boolean;
   showLanguage?: boolean;
+  branded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = usePortalI18n();
 
   return (
     <div className="md:hidden">
-      <header className="flex items-center justify-between border-b border-black/5 bg-white px-4 py-3 dark:border-white/10 dark:bg-brand-dark-2">
-        <div className="font-display text-lg font-bold text-brand-dark dark:text-white">
-          Cyber PolCo <span className="text-brand-red">{roleBadge}</span>
-        </div>
+      <header
+        className={`flex items-center justify-between gap-3 px-4 py-3 ${
+          branded
+            ? "dark logo-surface border-b-4 border-brand-dark-2"
+            : "border-b border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
+        }`}
+      >
+        <PortalWordmark roleBadge={roleBadge} branded={branded} />
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -45,11 +53,13 @@ export default function MobileNav({
       {open && (
         <div className="fixed inset-0 z-50 flex">
           <div className="flex-1 bg-black/40" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="flex w-72 max-w-[80vw] flex-col overflow-y-auto bg-white p-5 dark:bg-brand-dark-2">
-            <div className="mb-8 flex items-center justify-between">
-              <span className="font-display text-lg font-bold text-brand-dark dark:text-white">
-                Cyber PolCo <span className="text-brand-red">{roleBadge}</span>
-              </span>
+          <div
+            className={`flex w-72 max-w-[80vw] flex-col overflow-y-auto p-5 ${
+              branded ? "dark logo-surface" : "bg-white dark:bg-brand-dark-2"
+            }`}
+          >
+            <div className="mb-8 flex items-center justify-between gap-3">
+              <PortalWordmark roleBadge={roleBadge} branded={branded} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -65,7 +75,7 @@ export default function MobileNav({
                   key={item.href}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand-gray hover:bg-brand-blue/10 hover:text-brand-blue aria-[current=page]:bg-brand-blue/10 aria-[current=page]:font-semibold aria-[current=page]:text-brand-blue dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white dark:aria-[current=page]:bg-white/10 dark:aria-[current=page]:text-white"
+                  className={navLinkClass(branded)}
                 >
                   {item.icon}
                   {item.label}

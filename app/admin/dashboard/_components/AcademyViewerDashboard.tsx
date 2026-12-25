@@ -77,9 +77,9 @@ export default async function AcademyViewerDashboard({
       {featured?.resume && (
         <Link
           href={lessonPath(featured.enrollment.id, featured.resume.moduleId, featured.resume.lessonId)}
-          className="group mt-6 block overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-[#4b55b8] p-5 text-white shadow-lg shadow-brand-blue/20 transition-transform active:scale-[0.99] sm:p-6"
+          className="group mt-6 block overflow-hidden logo-surface rounded-3xl border-4 border-brand-dark-2 p-5 text-white shadow-lg shadow-brand-dark-2/20 transition-transform active:scale-[0.99] sm:p-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-yellow">
             {featured.resume.started ? t.home.continueLearning : t.home.startLearning}
           </p>
           <p className="mt-1 text-lg font-bold leading-snug">{featured.course?.[locale].title}</p>
@@ -88,20 +88,20 @@ export default async function AcademyViewerDashboard({
           </p>
           <div className="mt-4 flex items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-white" style={{ width: `${featured.percent}%` }} />
+              <div className="h-full rounded-full bg-brand-yellow" style={{ width: `${featured.percent}%` }} />
             </div>
             <span className="text-sm font-semibold tabular-nums">{featured.percent}%</span>
           </div>
-          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-brand-blue">
+          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-red px-5 text-sm font-semibold text-white">
             <PlayCircle size={18} /> {featured.resume.started ? t.home.resumeLesson : t.home.startFirstLesson}
           </span>
         </Link>
       )}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <Stat icon={<GraduationCap size={18} />} value={enrollments.length} label={t.home.statCourses} />
-        <Stat icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label={t.home.statAverage} />
-        <Stat icon={<Award size={18} />} value={certificatesEarned} label={t.home.statCertificates} />
+        <Stat tone="text-brand-blue" icon={<GraduationCap size={18} />} value={enrollments.length} label={t.home.statCourses} />
+        <Stat tone="text-brand-red" icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label={t.home.statAverage} />
+        <Stat tone="text-brand-yellow" icon={<Award size={18} />} value={certificatesEarned} label={t.home.statCertificates} />
       </div>
 
       <div className="mt-8 flex items-center justify-between">
@@ -154,10 +154,20 @@ export default async function AcademyViewerDashboard({
   );
 }
 
-function Stat({ icon, value, label }: { icon: React.ReactNode; value: React.ReactNode; label: string }) {
+function Stat({
+  icon,
+  tone,
+  value,
+  label,
+}: {
+  icon: React.ReactNode;
+  tone: string;
+  value: React.ReactNode;
+  label: string;
+}) {
   return (
     <div className="rounded-2xl border border-black/5 bg-white p-3 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5">
-      <span className="text-brand-blue">{icon}</span>
+      <span className={tone}>{icon}</span>
       <p className="mt-2 text-xl font-bold tabular-nums text-brand-dark dark:text-white sm:text-2xl">{value}</p>
       <p className="text-[11px] text-brand-gray dark:text-white/60 sm:text-sm">{label}</p>
     </div>

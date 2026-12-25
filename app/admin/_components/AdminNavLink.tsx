@@ -31,7 +31,9 @@ export default function AdminNavLink({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isActive = pathname === href || pathname.startsWith(`${href}/`);
+  // My Profile sits under /admin/academy but has its own menu entry.
+  const ownEntry = href === "/admin/academy" && pathname.startsWith("/admin/academy/my-profile");
+  const isActive = pathname === href || (pathname.startsWith(`${href}/`) && !ownEntry);
 
   return (
     <Link href={href} aria-current={isActive ? "page" : undefined} className={className} onClick={onClick}>

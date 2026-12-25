@@ -14,13 +14,13 @@ export function ProfileHeader({ name, line }: { name: string; line: string }) {
     .map((w) => w[0]?.toUpperCase())
     .join("");
   return (
-    <div className="mt-5 flex items-center gap-4">
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xl font-bold text-white">
+    <div className="logo-surface mt-5 flex items-center gap-4 rounded-3xl border-4 border-brand-dark-2 p-5">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-red text-xl font-bold text-white">
         {initials}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-lg font-semibold text-brand-dark dark:text-white">{name}</p>
-        <p className="text-sm text-brand-gray dark:text-white/60">{line}</p>
+        <p className="truncate text-lg font-semibold text-white">{name}</p>
+        <p className="text-sm text-brand-yellow">{line}</p>
       </div>
     </div>
   );
