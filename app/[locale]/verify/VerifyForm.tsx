@@ -19,8 +19,7 @@ export default function VerifyForm({ locale, number = "" }: { locale: Locale; nu
         required
         maxLength={40}
         aria-label={t("numberLabel")}
-        placeholder="CPC-CERT-26-XXXXXX"
-        className="w-full rounded-lg border border-black/10 px-4 py-3 font-mono uppercase placeholder:text-brand-gray/60"
+        className="w-full rounded-lg border border-black/10 px-4 py-3 font-mono uppercase"
       />
       <button type="submit" className="shrink-0 rounded-full bg-brand-red px-6 py-3 text-sm font-semibold text-white">
         {t("check")}

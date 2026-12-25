@@ -15,14 +15,10 @@ type RoleContent = {
   errorFormat: string;
   // Signed in with the right password on another account type's tab.
   errorWrongTab?: string;
-  placeholder?: string;
 };
 
 // Order matches the tabs: admin, client, student.
 const ROLE_KEYS = ["admin", "client", "student"] as const;
-// Same shape as lib/content/login-id-format.ts, as an HTML pattern (always
-// case-sensitive there, so both cases are spelled out).
-const STUDENT_LOGIN_ID_HTML_PATTERN = "[cC][pP][cC][aA][cC][0-9]{5,}@[cC][yY][bB][eE][rR][pP][oO][lL][cC][oO]\\.[cC][oO][mM]";
 
 export default function LoginCard({
   loginAction,
@@ -98,9 +94,6 @@ export default function LoginCard({
             name="identifier"
             autoComplete="username"
             required
-            placeholder={content.placeholder}
-            pattern={ROLE_KEYS[role] === "student" ? STUDENT_LOGIN_ID_HTML_PATTERN : undefined}
-            title={ROLE_KEYS[role] === "student" ? content.errorFormat : undefined}
             className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue"
           />
         </div>

@@ -178,7 +178,7 @@
           "subtitle": "Connectez-vous pour accéder à votre compte Starlink.",
           "identifierLabel": "E-mail ou ID",
           "errorInvalid": "E-mail/ID ou mot de passe incorrect. Merci de contacter votre gestionnaire de compte.",
-          "errorFormat": "Saisissez une adresse e-mail valide ou un ID client (ex. STK-0001).",
+          "errorFormat": "Saisissez une adresse e-mail valide ou un ID client.",
           "errorWrongTab": "Cette connexion est réservée aux clients Starlink. Le personnel se connecte dans l'onglet Admin, et les étudiants dans l'onglet Étudiant."
         },
         "student": {
