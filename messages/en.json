@@ -123,8 +123,13 @@
     "formTopic": "What is your message about?",
     "topicPlaceholder": "Choose one",
     "topics": {
-      "general": "Our services or something else",
-      "academy": "The Academy (courses, registration, certificates)"
+      "cybersecurity": "Cybersecurity",
+      "training": "Training & LMS",
+      "software": "Software development & design",
+      "connectivity": "Connectivity solutions (Starlink)",
+      "equipment": "IT equipment & security devices",
+      "general": "Others (content creation, media production, any other question)",
+      "academy": "Academy students (courses, registration, certificates)"
     },
     "formSubject": "Subject",
     "formMessage": "Message",

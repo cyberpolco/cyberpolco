@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Mail, Phone, MapPin } from "lucide-react";
 import ContactForm from "@/components/forms/ContactForm";
+import { isInquiryTopic } from "@/lib/inquiries-topic";
 import { contactEmails } from "@/lib/content/company";
 import { getSettings } from "@/lib/db/settings";
 import { getBlock } from "@/lib/content/blocks";
@@ -49,7 +50,7 @@ export default async function ContactPage({
         <div className="lg:col-span-2 rounded-2xl border border-black/5 p-7">
           <ContactForm
             initialSubject={subject}
-            initialTopic={topic === "academy" ? "academy" : undefined}
+            initialTopic={isInquiryTopic(topic) ? topic : undefined}
           />
         </div>
 

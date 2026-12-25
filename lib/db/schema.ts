@@ -178,7 +178,17 @@ export const contentBlocks = pgTable("content_blocks", {
 export const services = pgTable("services", {
   slug: text("slug").primaryKey(),
   icon: text("icon", {
-    enum: ["shield", "radar", "satellite-dish", "graduation-cap", "search-check", "layers"],
+    enum: [
+      "shield",
+      "radar",
+      "satellite-dish",
+      "graduation-cap",
+      "search-check",
+      "layers",
+      "code",
+      "server",
+      "clapperboard",
+    ],
   }).notNull(),
   displayOrder: integer("display_order").notNull().default(0),
   fr: jsonb("fr").$type<LocalizedService>().notNull(),

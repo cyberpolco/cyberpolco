@@ -3,6 +3,9 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { ROLES } from "@/lib/auth/roles";
 import { contactSchema } from "@/lib/validation/schemas";
+import { services } from "@/lib/content/services";
+import { SERVICE_ICONS } from "@/lib/content/service-icons";
+import { hasServiceIllustration } from "@/components/services/ServiceIllustration";
 
 const wheres: (SQL | undefined)[] = [];
 vi.mock("@/lib/db/client", () => {
@@ -18,7 +21,7 @@ vi.mock("@/lib/db/client", () => {
   };
 });
 
-const { inquiryTopicLimit } = await import("./inquiries-topic");
+const { inquiryTopicLimit, topicForService } = await import("./inquiries-topic");
 const { getInquiries, getUnreadInquiriesCount, markInquiryRead } = await import("@/lib/db/inquiries");
 
 function lastWhere() {
@@ -57,5 +60,24 @@ describe("contact form topic", () => {
     expect(topic.safeParse("").success).toBe(false);
     expect(topic.parse(undefined)).toBe("general");
     expect(topic.parse("academy")).toBe("academy");
+  });
+});
+
+describe("service pages", () => {
+  it("preselects a different topic for each service, never the Academy one", () => {
+    const topics = services.map((s) => topicForService(s.slug));
+    expect(new Set(topics).size).toBe(services.length);
+    expect(topics).not.toContain("academy");
+  });
+
+  it("falls back to general for services added in the CMS", () => {
+    expect(topicForService("something-new")).toBe("general");
+  });
+
+  it("has an icon and an illustration for every service", () => {
+    for (const s of services) {
+      expect(SERVICE_ICONS[s.icon]).toBeDefined();
+      expect(hasServiceIllustration(s.slug)).toBe(true);
+    }
   });
 });

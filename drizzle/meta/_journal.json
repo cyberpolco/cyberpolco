@@ -330,6 +330,13 @@
       "when": 1798101928371,
       "tag": "0046_referral_percent",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798171354792,
+      "tag": "0047_six_service_blocks",
+      "breakpoints": true
     }
   ]
 }

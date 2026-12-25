@@ -33,6 +33,14 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
+// Old service pages → the block that now covers them.
+const MOVED_SERVICES = {
+  consulting: "cybersecurity",
+  "soc-mssp": "cybersecurity",
+  "background-checks": "cybersecurity",
+  "starlink-deployment": "connectivity-solutions",
+};
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -46,6 +54,13 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
     },
+  },
+  async redirects() {
+    return Object.entries(MOVED_SERVICES).map(([from, to]) => ({
+      source: `/:locale(fr|en)/services/${from}`,
+      destination: `/:locale/services/${to}`,
+      permanent: true,
+    }));
   },
   async headers() {
     return [

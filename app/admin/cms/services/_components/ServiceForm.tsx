@@ -36,7 +36,7 @@ export default function ServiceForm({ service }: { service?: Service }) {
               className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
             />
             <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-              Lower numbers appear first. The homepage shows the first 4.
+              Lower numbers appear first. The homepage shows the first 6.
             </p>
           </div>
         )}

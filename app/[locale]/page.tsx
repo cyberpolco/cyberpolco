@@ -260,8 +260,8 @@ export default async function HomePage({
           <h2 className="text-3xl font-bold text-brand-dark">{servicesIntro.title}</h2>
           <p className="mt-2 text-brand-gray">{servicesIntro.subtitle}</p>
         </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {services.slice(0, 4).map((service) => {
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {services.slice(0, 6).map((service) => {
             const Icon = SERVICE_ICONS[service.icon];
             const content = service[locale];
             return (

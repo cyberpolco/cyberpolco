@@ -7,7 +7,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { contactEmails } from "@/lib/content/company";
-import type { InquiryTopic } from "@/lib/inquiries-topic";
+import { INQUIRY_TOPIC_LABELS, type InquiryTopic } from "@/lib/inquiries-topic";
 import { reportProblem } from "@/lib/problems/report";
 
 // Every "Get in touch" message is copied to both team inboxes.
@@ -29,7 +29,7 @@ function renderInquiryNotification(fields: {
     ["Company", fields.company],
     ["Position", fields.position],
     ["Language", fields.locale === "fr" ? "French" : "English"],
-    ["About", fields.topic === "academy" ? "Academy" : "Services or other"],
+    ["About", INQUIRY_TOPIC_LABELS[fields.topic]],
     ["Subject", fields.subject],
   ];
   const table = rows

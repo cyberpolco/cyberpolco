@@ -3,7 +3,7 @@ import { toggleInquiryReadAction, deleteInquiryAction } from "@/lib/actions/inqu
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { requireRole } from "@/lib/auth/rbac";
-import { inquiryTopicLimit } from "@/lib/inquiries-topic";
+import { INQUIRY_TOPIC_LABELS, inquiryTopicLimit } from "@/lib/inquiries-topic";
 import { formatDateTime } from "@/lib/utils/date-format";
 
 export default async function InquiriesPage() {
@@ -37,9 +37,9 @@ export default async function InquiriesPage() {
                 <p className="text-sm text-brand-gray dark:text-white/60">{inq.email}</p>
                 <p className="mt-2 text-sm font-medium text-brand-dark dark:text-white">
                   {inq.subject}
-                  {!topicLimit && inq.topic === "academy" && (
+                  {!topicLimit && inq.topic !== "general" && (
                     <span className="ml-2 rounded-full bg-brand-blue/10 px-2 py-0.5 text-xs font-semibold text-brand-blue">
-                      Academy
+                      {INQUIRY_TOPIC_LABELS[inq.topic]}
                     </span>
                   )}
                 </p>

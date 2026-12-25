@@ -3,6 +3,8 @@ import { Link } from "@/i18n/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { getServiceBySlug } from "@/lib/db/services";
 import { SERVICE_ICONS } from "@/lib/content/service-icons";
+import ServiceIllustration, { hasServiceIllustration } from "@/components/services/ServiceIllustration";
+import { topicForService } from "@/lib/inquiries-topic";
 import { notFound } from "next/navigation";
 
 export default async function ServiceDetail({
@@ -20,20 +22,27 @@ export default async function ServiceDetail({
   const content = service[locale];
   const Icon = SERVICE_ICONS[service.icon];
 
+  const illustrated = hasServiceIllustration(slug);
+
   return (
-    <div className="mx-auto max-w-4xl px-5 py-20 lg:px-8">
+    <div className="mx-auto max-w-6xl px-5 py-20 lg:px-8">
       <Link href="/services" className="text-sm font-semibold text-brand-red">
         ← {t("title")}
       </Link>
 
-      <div className="mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-blue/10 text-brand-blue">
-        <Icon size={28} />
+      <div className={`mt-6 grid items-center gap-10 ${illustrated ? "lg:grid-cols-2" : ""}`}>
+        <div>
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-blue/10 text-brand-blue">
+            <Icon size={28} />
+          </div>
+          <h1 className="mt-6 text-4xl font-bold text-brand-dark">{content.name}</h1>
+          <p className="mt-3 text-xl text-brand-gray">{content.tagline}</p>
+        </div>
+        <ServiceIllustration slug={slug} />
       </div>
 
-      <h1 className="mt-6 text-4xl font-bold text-brand-dark">{content.name}</h1>
-      <p className="mt-3 text-xl text-brand-gray">{content.tagline}</p>
       <p
-        className="mt-6 text-base leading-relaxed text-brand-gray"
+        className="mt-10 text-base leading-relaxed text-brand-gray"
         style={{ textAlign: content.descriptionAlign || "left" }}
       >
         {content.description}
@@ -67,7 +76,7 @@ export default async function ServiceDetail({
             : "Let's talk about what you need."}
         </p>
         <Link
-          href={{ pathname: "/contact", query: { subject: content.name } }}
+          href={{ pathname: "/contact", query: { topic: topicForService(slug), subject: content.name } }}
           className="mt-4 inline-block rounded-full bg-brand-red px-6 py-3 text-sm font-semibold text-white"
         >
           {locale === "fr" ? "Contactez notre équipe" : "Contact our team"}
