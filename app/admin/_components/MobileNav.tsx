@@ -35,7 +35,7 @@ export default function MobileNav({
       <header
         className={`flex items-center justify-between gap-3 px-4 py-3 ${
           branded
-            ? "border-b-4 border-brand-dark-2 bg-white dark:border-white/10 dark:bg-brand-dark-2"
+            ? "border-b border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2"
             : "border-b border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
         }`}
       >

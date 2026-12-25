@@ -12,7 +12,7 @@ export default function StudentBottomNav({ tabs }: { tabs: Tab[] }) {
   return (
     <nav
       aria-label={t.nav.navigation}
-      className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-brand-dark-2 bg-white dark:border-white/10 dark:bg-brand-dark-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid grid-cols-4">
         {tabs.map((tab) => (

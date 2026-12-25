@@ -224,7 +224,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
   const showLanguage = isStudent || isStarlinkClient;
   const showBackToMain = isStudent || isStarlinkClient || session?.role === "teacher";
-  // Learners and teachers get the logo and its colours, on a white menu.
+  // Learners and teachers get the logo's colours, on a white menu.
   const branded = isStudent || session?.role === "teacher";
   const { locale, t } = await getPortalI18n();
   // Learner menu labels follow their chosen language.
@@ -324,7 +324,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <aside
                   className={`hidden w-60 shrink-0 flex-col p-5 md:flex ${
                     branded
-                      ? "border-r-4 border-brand-dark-2 bg-white dark:border-white/10 dark:bg-brand-dark-2"
+                      ? "border-r border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2"
                       : "border-r border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
                   }`}
                 >
