@@ -100,10 +100,6 @@ export default function LegalDocument({
           </section>
         ))}
       </div>
-
-      {content.regulatoryNote && (
-        <div className="mt-10 rounded-2xl bg-brand-dark-2/5 p-6 text-sm text-brand-gray">{content.regulatoryNote}</div>
-      )}
     </div>
   );
 }

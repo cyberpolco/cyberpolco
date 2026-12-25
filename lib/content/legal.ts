@@ -8,7 +8,6 @@ export type LegalDocumentContent = {
   lastUpdated: string;
   intro?: string;
   sections: LegalSection[];
-  regulatoryNote?: string;
 };
 
 const CONTACT = "info@cyberpolco.com";
@@ -122,8 +121,6 @@ export const legalContent = {
           body: `Pour toute question concernant cette politique ou vos données : ${CONTACT}.`,
         },
       ],
-      regulatoryNote:
-        "Cette politique est rédigée pour s'aligner sur le cadre réglementaire des marchés à présence physique de Cyber PolCo. En RDC, la ratification de la Convention de l'Union Africaine sur la Cybersécurité et la Protection des Données à Caractère Personnel (Convention de Malabo, 2014) est engagée, avec la création prévue d'une autorité nationale de protection des données. En Namibie, il n'existe pas encore de loi complète en vigueur ; un projet de loi sur la protection des données est en cours d'examen parlementaire.",
     },
     en: {
       title: "Privacy Policy",
@@ -230,8 +227,6 @@ export const legalContent = {
           body: `Questions about this policy or your data: ${CONTACT}.`,
         },
       ],
-      regulatoryNote:
-        "This policy is written to align with the regulatory environment in Cyber PolCo's physical-presence markets. In the DRC, ratification of the African Union Convention on Cyber Security and Personal Data Protection (the Malabo Convention, 2014) is underway, alongside plans for a national data protection authority. In Namibia, there is currently no enacted comprehensive data protection law; a Data Protection Bill is moving through parliamentary review.",
     },
   },
   refunds: {
