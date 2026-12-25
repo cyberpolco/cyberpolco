@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { GraduationCap, IdCard, Mail, Phone, User, KeyRound } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
-import { getAcademyCourseById, getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
+import { getAcademyCourseById, getAcademyCourses, getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
 import { possibleTeachers } from "@/lib/certificates/teacher";
 import { getLearnerProfile } from "@/lib/db/learner-profiles";
 import { getTeacherProfile } from "@/lib/db/teacher-profiles";
@@ -22,9 +22,13 @@ export default async function MyInformationPage() {
     getUserById(session.userId),
   ]);
   const { locale, t } = await getPortalI18n();
-  const [profile, courseTeachers] = enrollment
-    ? await Promise.all([getLearnerProfile(enrollment.studentId), getCourseTeachers(enrollment.studentId)])
-    : [undefined, []];
+  const [profile, courseTeachers, courses] = enrollment
+    ? await Promise.all([
+        getLearnerProfile(enrollment.studentId),
+        getCourseTeachers(enrollment.studentId),
+        getAcademyCourses(),
+      ])
+    : [undefined, [], []];
   // Once each, however many courses they teach this student.
   const aboutTeachers = [...new Map(courseTeachers.flatMap((c) => (c.about ? [[c.about.id, c.about]] : []))).values()];
   const answers = describeAnswers(profile ?? {}, locale, "learner");
@@ -77,7 +81,7 @@ export default async function MyInformationPage() {
                   className="mt-3 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2"
                 >
                   <p className="font-semibold text-brand-dark dark:text-white">{teacher.name}</p>
-                  <TeacherAbout profile={teacher.profile} phone={teacher.phone} locale={locale} />
+                  <TeacherAbout profile={teacher.profile} courses={courses} phone={teacher.phone} locale={locale} />
                 </div>
               ))}
             </section>
@@ -131,7 +135,7 @@ async function getCourseTeachers(studentId: string) {
 }
 
 const hasContent = (p: TeacherProfile) =>
-  Boolean(p.speciality || p.qualifications || p.bio || p.availability || p.languages.length || p.sharePhone);
+  Boolean(p.teaches.length || p.qualifications || p.bio || p.availableDays.length || p.languages.length || p.sharePhone);
 
 // Label above value, so long emails wrap instead of overflowing on phones.
 function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {

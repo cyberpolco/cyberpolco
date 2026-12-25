@@ -5,7 +5,6 @@ import { getAcademyCourses } from "@/lib/db/academy";
 import { getCourseIdsTaughtBy } from "@/lib/db/course-teachers";
 import { getTeacherProfile } from "@/lib/db/teacher-profiles";
 import { getUserById } from "@/lib/db/users";
-import { splitPhone } from "@/lib/validation/phone";
 import TeacherProfileForm from "./TeacherProfileForm";
 
 const cardClass = "rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2";
@@ -25,14 +24,16 @@ export default async function MyTeacherProfilePage() {
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Profile</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">
-        Your students see this on their own profile page. Only your name is required.
+        Your students see this on their own profile page. Your name and at least one
+        course are required. You can change
+        your name, phone and qualifications once each; after that, ask an admin.
       </p>
 
       <div className={`mt-6 ${cardClass}`}>
         <TeacherProfileForm
-          name={user.name ?? ""}
-          phone={splitPhone(user.phone)}
+          details={{ name: user.name, phone: user.phone }}
           profile={profile ?? EMPTY_TEACHER_PROFILE}
+          courses={courses.map((c) => ({ id: c.id, title: c.en.title }))}
         />
       </div>
 
@@ -44,7 +45,7 @@ export default async function MyTeacherProfilePage() {
             <dd className="break-words font-medium text-brand-dark dark:text-white">{user.email}</dd>
           </div>
           <div>
-            <dt className="text-brand-gray dark:text-white/60">Courses you teach</dt>
+            <dt className="text-brand-gray dark:text-white/60">Courses you can open here</dt>
             <dd className="font-medium text-brand-dark dark:text-white">{titles.join(", ") || "None yet"}</dd>
           </div>
         </dl>

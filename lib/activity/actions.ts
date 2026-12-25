@@ -24,6 +24,7 @@ export const ACTIVITY_LABELS = {
   "change.approved": "Approved a pending change",
   "change.rejected": "Rejected a pending change",
   "teacher.courses_set": "Changed the courses a teacher can open",
+  "teacher.details_set": "Changed a teacher's name, phone or qualifications",
   "teacher.profile_updated": "Updated their teacher profile",
   "student.teacher_set": "Assigned a student to a teacher",
   "student.deleted": "Deleted a student enrollment",

@@ -1,24 +1,28 @@
-import { languageNames, type TeacherProfile } from "@/lib/academy/teacher-profile";
+import { availabilityText, languageNames, type TeacherProfile } from "@/lib/academy/teacher-profile";
+import type { AcademyCourse } from "@/lib/db/academy";
 import { PORTAL_MESSAGES, type PortalLocale } from "@/lib/i18n/portal-messages";
 
 /** What a teacher wrote about themselves; empty fields are left out. */
 export default function TeacherAbout({
   profile,
+  courses,
   phone,
   locale,
 }: {
   profile: TeacherProfile;
+  /** The course catalog, for the titles of what they teach. */
+  courses: Pick<AcademyCourse, "id" | "fr" | "en">[];
   /** Pass it only if the reader may see it. */
   phone: string | null;
   locale: PortalLocale;
 }) {
   const t = PORTAL_MESSAGES[locale].teacherAbout;
   const rows = [
-    [t.speciality, profile.speciality],
+    [t.speciality, courses.filter((c) => profile.teaches.includes(c.id)).map((c) => c[locale].title).join(", ")],
     [t.qualifications, profile.qualifications],
     [t.bio, profile.bio],
     [t.languages, languageNames(profile.languages, locale)],
-    [t.availability, profile.availability],
+    [t.availability, availabilityText(profile, locale)],
     [t.phone, phone],
   ].filter(([, value]) => value);
   if (rows.length === 0) return null;

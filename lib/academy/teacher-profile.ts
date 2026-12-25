@@ -16,77 +16,163 @@ export function languageNames(codes: string[], locale: PortalLocale): string {
     .join(", ");
 }
 
+export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
+
+export const DAY_NAMES: Record<PortalLocale, Record<WeekDay, string>> = {
+  en: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" },
+  fr: { mon: "Lundi", tue: "Mardi", wed: "Mercredi", thu: "Jeudi", fri: "Vendredi", sat: "Samedi", sun: "Dimanche" },
+};
+
+/** "Monday, Friday · 14:00 – 18:00", or "" when no day is ticked. */
+export function availabilityText(
+  p: Pick<TeacherProfile, "availableDays" | "availableFrom" | "availableTo">,
+  locale: PortalLocale
+): string {
+  const days = WEEK_DAYS.filter((d) => p.availableDays.includes(d)).map((d) => DAY_NAMES[locale][d]);
+  return days.length ? `${days.join(", ")} · ${p.availableFrom} – ${p.availableTo}` : "";
+}
+
+/**
+ * Details a teacher can change once themselves. After that only a super admin
+ * can, on the Teachers page (or in Users).
+ */
+export const ONE_TIME_FIELDS = ["name", "phone", "qualifications"] as const;
+export type OneTimeField = (typeof ONE_TIME_FIELDS)[number];
+
+export type TeacherDetails = { name: string | null; phone: string | null; qualifications: string };
+
 export type TeacherProfile = {
-  speciality: string;
+  /** Ids of the catalog courses they teach. Informative: a super admin decides what they can open. */
+  teaches: string[];
   qualifications: string;
   bio: string;
   languages: string[];
-  availability: string;
+  availableDays: string[];
+  /** "14:00", or empty when no day is ticked. */
+  availableFrom: string;
+  availableTo: string;
   sharePhone: boolean;
+  /** The one-time details already used up. */
+  ownChanges: string[];
 };
 
 export const EMPTY_TEACHER_PROFILE: TeacherProfile = {
-  speciality: "",
+  teaches: [],
   qualifications: "",
   bio: "",
   languages: [],
-  availability: "",
+  availableDays: [],
+  availableFrom: "",
+  availableTo: "",
   sharePhone: false,
+  ownChanges: [],
 };
 
 /** Shared by the form and the check on the server. */
-export const TEACHER_PROFILE_LIMITS = { name: 80, speciality: 120, qualifications: 500, bio: 600, availability: 200 };
+export const TEACHER_PROFILE_LIMITS = { name: 80, qualifications: 500, bio: 600 };
 
 const text = (label: string, max: number) =>
   z.string().trim().max(max, `${label}: ${max} characters at most.`);
 
-const schema = z.object({
+const detailSchemas = {
   // Printed on certificates, so on one line and never empty.
   name: text("Full name", TEACHER_PROFILE_LIMITS.name)
     .transform((v) => v.replace(/\s+/g, " "))
     .refine((v) => v.length >= 2, "Enter your full name."),
-  speciality: text("What you teach", TEACHER_PROFILE_LIMITS.speciality),
   qualifications: text("Qualifications", TEACHER_PROFILE_LIMITS.qualifications),
-  bio: text("About you", TEACHER_PROFILE_LIMITS.bio),
-  availability: text("Availability", TEACHER_PROFILE_LIMITS.availability),
-});
+};
+
+const bioSchema = text("About you", TEACHER_PROFILE_LIMITS.bio);
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+type Fail = { ok: false; message: string };
+const fail = (error: z.ZodError): Fail => ({ ok: false, message: error.issues[0].message });
+const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
+
+/** Reads the one-time details; a locked one keeps its current value, whatever was sent. */
+export function parseTeacherDetails(
+  formData: FormData,
+  current: TeacherDetails,
+  locked: string[] = []
+): Fail | { ok: true; details: TeacherDetails; changed: OneTimeField[] } {
+  const details = { ...current };
+
+  if (!locked.includes("name")) {
+    const name = detailSchemas.name.safeParse(field(formData, "name"));
+    if (!name.success) return fail(name.error);
+    details.name = name.data;
+  }
+  if (!locked.includes("qualifications")) {
+    const qualifications = detailSchemas.qualifications.safeParse(field(formData, "qualifications"));
+    if (!qualifications.success) return fail(qualifications.error);
+    details.qualifications = qualifications.data;
+  }
+  if (!locked.includes("phone")) {
+    // No number at all is fine; the country code alone is just the default.
+    details.phone = null;
+    if (field(formData, "localNumber").trim()) {
+      const number = phoneInputSchema.safeParse({
+        countryCode: field(formData, "countryCode"),
+        localNumber: field(formData, "localNumber").replace(/\s+/g, ""),
+      });
+      if (!number.success) return fail(number.error);
+      details.phone = composePhone(number.data.countryCode, number.data.localNumber);
+    }
+  }
+  return { ok: true, details, changed: ONE_TIME_FIELDS.filter((f) => details[f] !== current[f]) };
+}
 
 export type ParsedTeacherProfile =
-  | { ok: true; name: string; phone: string | null; profile: TeacherProfile }
-  | { ok: false; message: string };
+  | Fail
+  | { ok: true; name: string | null; phone: string | null; changed: OneTimeField[]; profile: TeacherProfile };
 
-export function parseTeacherProfile(formData: FormData): ParsedTeacherProfile {
-  const field = (name: string) => String(formData.get(name) ?? "");
-  const parsed = schema.safeParse({
-    name: field("name"),
-    speciality: field("speciality"),
-    qualifications: field("qualifications"),
-    bio: field("bio"),
-    availability: field("availability"),
-  });
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+/** The teacher's own form. What they change here of the one-time details is locked from then on. */
+export function parseTeacherProfile(
+  formData: FormData,
+  current: TeacherDetails,
+  ownChanges: string[],
+  catalogIds: string[]
+): ParsedTeacherProfile {
+  const parsed = parseTeacherDetails(formData, current, ownChanges);
+  if (!parsed.ok) return parsed;
+  const bio = bioSchema.safeParse(field(formData, "bio"));
+  if (!bio.success) return fail(bio.error);
 
-  // No number at all is fine; the country code alone is just the default.
-  let phone: string | null = null;
-  if (field("localNumber").trim()) {
-    const number = phoneInputSchema.safeParse({
-      countryCode: field("countryCode"),
-      localNumber: field("localNumber").replace(/\s+/g, ""),
-    });
-    if (!number.success) return { ok: false, message: number.error.issues[0].message };
-    phone = composePhone(number.data.countryCode, number.data.localNumber);
+  const teaches = catalogIds.filter((id) => formData.getAll("teaches").includes(id));
+  if (catalogIds.length > 0 && teaches.length === 0) {
+    return { ok: false, message: "Choose at least one course you teach." };
   }
 
-  const { name, ...about } = parsed.data;
+  const availableDays = WEEK_DAYS.filter((d) => formData.getAll("availableDays").includes(d));
+  const availableFrom = field(formData, "availableFrom");
+  const availableTo = field(formData, "availableTo");
+  if (availableDays.length > 0) {
+    if (!TIME_PATTERN.test(availableFrom) || !TIME_PATTERN.test(availableTo)) {
+      return { ok: false, message: "Choose the time students can reach you, from and to." };
+    }
+    if (availableFrom >= availableTo) return { ok: false, message: "The end time must be after the start time." };
+  } else if (availableFrom || availableTo) {
+    return { ok: false, message: "Tick the days students can reach you." };
+  }
+
+  const { name, phone, qualifications } = parsed.details;
   const chosen = formData.getAll("languages").map(String);
   return {
     ok: true,
     name,
     phone,
+    changed: parsed.changed,
     profile: {
-      ...about,
+      teaches,
+      bio: bio.data,
+      availableDays,
+      availableFrom,
+      availableTo,
+      qualifications,
       languages: TEACHER_LANGUAGES.filter((l) => chosen.includes(l)),
       sharePhone: phone !== null && formData.get("sharePhone") === "on",
+      ownChanges: [...ownChanges, ...parsed.changed],
     },
   };
 }

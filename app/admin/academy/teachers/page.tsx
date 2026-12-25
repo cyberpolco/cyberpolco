@@ -7,6 +7,7 @@ import TeacherAbout from "@/app/admin/academy/_components/TeacherAbout";
 import { getUsers } from "@/lib/db/users";
 import BackLink from "@/app/admin/_components/BackLink";
 import TeacherCoursesForm from "./TeacherCoursesForm";
+import TeacherDetailsForm from "./TeacherDetailsForm";
 
 export default async function AcademyTeachersPage() {
   await requireRole(["super_admin"]);
@@ -40,6 +41,7 @@ export default async function AcademyTeachersPage() {
 
       <div className="mt-6 space-y-4">
         {teachers.map((t) => {
+          const profile = profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE;
           const students = new Set(enrollments.filter((e) => e.teacherId === t.id).map((e) => e.studentId)).size;
           return (
             <section
@@ -51,7 +53,11 @@ export default async function AcademyTeachersPage() {
                 {t.name ? `${t.email} · ` : ""}
                 {students} {students === 1 ? "student" : "students"}
               </p>
-              <TeacherAbout profile={profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE} phone={t.phone} locale="en" />
+              <TeacherAbout profile={profile} courses={courses} phone={t.phone} locale="en" />
+              <TeacherDetailsForm
+                teacherId={t.id}
+                details={{ name: t.name, phone: t.phone, qualifications: profile.qualifications }}
+              />
               <TeacherCoursesForm
                 teacherId={t.id}
                 courses={courseOptions}

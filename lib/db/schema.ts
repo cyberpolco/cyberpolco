@@ -743,12 +743,20 @@ export const academyCourseTeachers = pgTable(
 // except `sharePhone` = false hides the phone number (kept in users).
 export const academyTeacherProfiles = pgTable("academy_teacher_profiles", {
   teacherId: text("teacher_id").primaryKey(),
-  speciality: text("speciality").notNull(),
+  // Free text, replaced by `teaches`. No longer read or written.
+  speciality: text("speciality").notNull().default(""),
+  teaches: jsonb("teaches").$type<string[]>().notNull().default([]), // course ids
   qualifications: text("qualifications").notNull(),
   bio: text("bio").notNull(),
   languages: jsonb("languages").$type<string[]>().notNull(),
-  availability: text("availability").notNull(),
+  // Free text, replaced by the three below. No longer read or written.
+  availability: text("availability").notNull().default(""),
+  availableDays: jsonb("available_days").$type<string[]>().notNull().default([]),
+  availableFrom: text("available_from").notNull().default(""), // "14:00"
+  availableTo: text("available_to").notNull().default(""),
   sharePhone: boolean("share_phone").notNull(),
+  // Which one-time details (ONE_TIME_FIELDS) the teacher has already changed.
+  ownChanges: jsonb("own_changes").$type<string[]>().notNull().default([]),
   updatedAt: text("updated_at").notNull(),
 });
 
