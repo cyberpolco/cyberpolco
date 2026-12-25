@@ -158,8 +158,17 @@ function drawFrame(page: PDFPage) {
   }
 }
 
+// The seal stays metallic gold: preferred to the logo's orange here.
+const SEAL = {
+  gold: hex("C8923A"),
+  light: hex("F0C36B"),
+  dark: hex("9A6A1F"),
+  navy: hex("2E3654"),
+  red: hex("D5363D"),
+};
+
 function drawSeal(page: PDFPage, logo: PDFImage, x: number, y: number) {
-  for (const [side, color] of [[-1, NAVY], [1, RED]] as const) {
+  for (const [side, color] of [[-1, SEAL.navy], [1, SEAL.red]] as const) {
     const ribbon: Point[] = [[4, -10], [30, -18], [34, -66], [22, -57], [11, -68]];
     drawPath(page, ribbon.map(([dx, dy]): Point => [x + side * dx, y + dy]), { color });
   }
@@ -169,10 +178,10 @@ function drawSeal(page: PDFPage, logo: PDFImage, x: number, y: number) {
       const angle = (i * Math.PI) / tips;
       return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
     });
-  drawPath(page, star(30, 48, 43), { color: ORANGE });
-  page.drawCircle({ x, y, size: 41, color: NAVY });
-  page.drawCircle({ x, y, size: 38, borderColor: ORANGE, borderWidth: 0.8 });
-  drawPath(page, star(48, 36.5, 33), { color: ORANGE });
+  drawPath(page, star(30, 48, 43), { color: SEAL.gold });
+  page.drawCircle({ x, y, size: 41, color: SEAL.light });
+  page.drawCircle({ x, y, size: 38, borderColor: SEAL.dark, borderWidth: 0.8 });
+  drawPath(page, star(48, 36.5, 33), { color: SEAL.gold });
   page.drawImage(logo, { x: x - 29, y: y - 28.7, width: 58, height: 57.4 });
 }
 
