@@ -622,3 +622,250 @@
     transform: translateY(-3px);
   }
 }
+
+/*
+ * Service page illustrations (components/services/ServiceIllustration.tsx).
+ * --sv-t is the loop length, --sv-d the delay, both set per element. The
+ * drawings are complete without any of this, so reduced motion turns it off.
+ */
+.sv-art [class^="sv-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--sv-t, 4s) ease-in-out var(--sv-d, 0s) infinite backwards;
+}
+.sv-art .sv-spin,
+.sv-art .sv-pan,
+.sv-art .sv-swing,
+.sv-art .sv-aperture {
+  /* these turn around a point given in the drawing's own coordinates */
+  transform-box: view-box;
+}
+.sv-art .sv-spin {
+  animation-name: sv-spin;
+  animation-timing-function: linear;
+}
+.sv-art .sv-float {
+  animation-name: sv-float;
+}
+.sv-art .sv-drift {
+  animation-name: sv-drift;
+}
+.sv-art .sv-swing {
+  animation-name: sv-swing;
+}
+.sv-art .sv-pan {
+  animation-name: sv-pan;
+}
+.sv-art .sv-flow {
+  stroke-dasharray: 9 91;
+  animation-name: sv-flow;
+  animation-timing-function: linear;
+}
+.sv-art .sv-draw {
+  stroke-dasharray: 100;
+  animation-name: sv-draw;
+}
+.sv-art .sv-ripple {
+  opacity: 0;
+  animation-name: sv-ripple;
+  animation-timing-function: ease-out;
+}
+.sv-art .sv-click {
+  opacity: 0;
+  animation-name: sv-click;
+}
+.sv-art .sv-flash {
+  opacity: 0;
+  animation-name: sv-flash;
+}
+.sv-art .sv-glint {
+  opacity: 0;
+  animation-name: sv-glint;
+}
+.sv-art .sv-lock {
+  animation-name: sv-lock;
+}
+.sv-art .sv-twinkle,
+.sv-art .sv-glow {
+  animation-name: sv-glow;
+}
+.sv-art .sv-blink {
+  animation-name: sv-blink;
+}
+.sv-art .sv-signal {
+  animation-name: sv-signal;
+}
+.sv-art .sv-window {
+  animation-name: sv-window;
+}
+.sv-art .sv-bar {
+  animation-name: sv-bar;
+}
+.sv-art .sv-type {
+  transform-origin: left;
+  animation-name: sv-type;
+}
+.sv-art .sv-fill {
+  transform-origin: left;
+  animation-name: sv-fill;
+  animation-timing-function: linear;
+}
+.sv-art .sv-pop {
+  animation-name: sv-pop;
+}
+.sv-art .sv-stamp {
+  animation-name: sv-stamp;
+}
+.sv-art .sv-press {
+  animation-name: sv-press;
+}
+.sv-art .sv-cursor {
+  animation-name: sv-cursor;
+}
+.sv-art .sv-scan {
+  animation-name: sv-scan;
+}
+.sv-art .sv-aperture {
+  animation-name: sv-aperture;
+}
+.sv-art .sv-print {
+  animation-name: sv-print;
+}
+.sv-art .sv-rise {
+  animation-name: sv-rise;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-art [class^="sv-"] {
+    animation: none !important;
+  }
+}
+
+@keyframes sv-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes sv-float {
+  50% { transform: translateY(-9px); }
+}
+@keyframes sv-drift {
+  0%, 100% { transform: translate(-5px, 3px); }
+  50% { transform: translate(7px, -4px); }
+}
+@keyframes sv-swing {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes sv-pan {
+  0%, 12%, 100% { transform: rotate(-7deg); }
+  45%, 62% { transform: rotate(9deg); }
+}
+@keyframes sv-flow {
+  to { stroke-dashoffset: -100; }
+}
+@keyframes sv-draw {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  4% { opacity: 1; }
+  30%, 90% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes sv-ripple {
+  0% { transform: scale(0.2); opacity: 0.95; }
+  55%, 100% { transform: scale(1.25); opacity: 0; }
+}
+@keyframes sv-click {
+  0%, 61% { transform: scale(0.2); opacity: 0; }
+  62% { opacity: 0.9; }
+  72%, 100% { transform: scale(1.3); opacity: 0; }
+}
+@keyframes sv-flash {
+  0%, 6%, 16%, 100% { transform: scale(0.3); opacity: 0; }
+  8% { transform: scale(1); opacity: 0.95; }
+}
+@keyframes sv-glint {
+  0%, 20% { transform: translateX(0); opacity: 1; }
+  50%, 99% { transform: translateX(330px); opacity: 1; }
+  100% { transform: translateX(330px); opacity: 0; }
+}
+@keyframes sv-lock {
+  0%, 8% { transform: translateY(-15px); }
+  15% { transform: translateY(2px); }
+  18%, 90% { transform: translateY(0); }
+  100% { transform: translateY(-15px); }
+}
+@keyframes sv-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes sv-blink {
+  0%, 55%, 100% { opacity: 1; }
+  65%, 90% { opacity: 0.15; }
+}
+@keyframes sv-signal {
+  0% { opacity: 0.12; }
+  25%, 60% { opacity: 1; }
+  100% { opacity: 0.12; }
+}
+@keyframes sv-window {
+  0%, 8% { opacity: 0.2; }
+  16%, 88% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+@keyframes sv-bar {
+  50% { transform: scaleY(0.4); }
+}
+@keyframes sv-type {
+  0% { transform: scaleX(0); opacity: 1; }
+  7%, 84% { transform: scaleX(1); opacity: 1; }
+  89% { transform: scaleX(1); opacity: 0; }
+  90%, 100% { transform: scaleX(0); opacity: 0; }
+}
+@keyframes sv-fill {
+  0% { transform: scaleX(0); }
+  88%, 100% { transform: scaleX(1); }
+}
+@keyframes sv-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  4% { transform: scale(1.08); opacity: 1; }
+  7%, 82% { transform: scale(1); opacity: 1; }
+  88%, 100% { transform: scale(0.9); opacity: 0; }
+}
+@keyframes sv-stamp {
+  0% { transform: scale(1.9); opacity: 0; }
+  5% { transform: scale(0.92); opacity: 1; }
+  8%, 85% { transform: scale(1); opacity: 1; }
+  92%, 100% { transform: scale(1); opacity: 0; }
+}
+@keyframes sv-press {
+  0%, 60%, 66%, 100% { transform: scale(1); }
+  62% { transform: scale(0.92); }
+}
+@keyframes sv-cursor {
+  0%, 36% { transform: translate(84px, 36px); }
+  56%, 78% { transform: translate(0, 0); }
+  100% { transform: translate(84px, 36px); }
+}
+@keyframes sv-scan {
+  0%, 100% { transform: translateY(-34px); }
+  50% { transform: translateY(38px); }
+}
+@keyframes sv-aperture {
+  0%, 4%, 14%, 100% { transform: rotate(0) scale(1); }
+  8% { transform: rotate(50deg) scale(0.62); }
+}
+@keyframes sv-print {
+  0%, 10% { transform: translateY(120px); opacity: 0; }
+  14% { opacity: 1; }
+  32%, 90% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-12px); opacity: 0; }
+}
+@keyframes sv-rise {
+  0% { transform: translateY(34px) scale(0.4); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-46px) scale(1.1); opacity: 0; }
+}
+
+/* Service page text, entering once beside the illustration */
+.sv-enter {
+  animation: st-fade-up 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
