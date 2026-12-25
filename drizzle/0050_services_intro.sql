@@ -1,0 +1,3 @@
+-- Services page intro, covering all six blocks. No row means the site already
+-- uses the default in lib/content/blocks.ts.
+UPDATE "content_blocks" SET "fr" = "fr" || '{"subtitle": "Cyber PolCo accompagne les entreprises, institutions et particuliers en cybersécurité, formation, logiciels, connectivité, équipements informatiques et production média."}'::jsonb, "en" = "en" || '{"subtitle": "Cyber PolCo supports businesses, institutions, and individuals with cybersecurity, training, software, connectivity, IT equipment, and media production."}'::jsonb, "updated_at" = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE "key" = 'services.intro';

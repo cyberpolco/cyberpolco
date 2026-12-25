@@ -165,11 +165,11 @@ export const blockDefaults = {
   "services.intro": {
     fr: {
       subtitle:
-        "Cyber PolCo propose des services professionnels de cybersécurité ainsi que du consulting spécialisé pour les entreprises, institutions et particuliers.",
+        "Cyber PolCo accompagne les entreprises, institutions et particuliers en cybersécurité, formation, logiciels, connectivité, équipements informatiques et production média.",
     },
     en: {
       subtitle:
-        "Cyber PolCo offers professional cybersecurity services and specialized consulting for businesses, institutions, and individuals.",
+        "Cyber PolCo supports businesses, institutions, and individuals with cybersecurity, training, software, connectivity, IT equipment, and media production.",
     },
   } satisfies Localized<SubtitleOnly>,
 
