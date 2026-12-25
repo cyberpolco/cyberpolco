@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import NumberInput from "./NumberInput";
 
 export default function VerifyForm({ locale, number = "" }: { locale: Locale; number?: string }) {
   const t = useTranslations("verify");
@@ -13,14 +14,7 @@ export default function VerifyForm({ locale, number = "" }: { locale: Locale; nu
 
   return (
     <form action={check} className="mt-8 flex flex-col gap-3 sm:flex-row">
-      <input
-        name="number"
-        defaultValue={number}
-        required
-        maxLength={40}
-        aria-label={t("numberLabel")}
-        className="w-full rounded-lg border border-black/10 px-4 py-3 font-mono uppercase"
-      />
+      <NumberInput label={t("numberLabel")} defaultValue={number} />
       <button type="submit" className="shrink-0 rounded-full bg-brand-red px-6 py-3 text-sm font-semibold text-white">
         {t("check")}
       </button>
