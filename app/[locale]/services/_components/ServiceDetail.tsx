@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { getServiceBySlug } from "@/lib/db/services";
 import { SERVICE_ICONS } from "@/lib/content/service-icons";
+import CourseCatalog from "@/components/services/CourseCatalog";
 import ServiceIllustration from "@/components/services/ServiceIllustration";
 import { topicForService } from "@/lib/inquiries-topic";
 import { notFound } from "next/navigation";
@@ -18,7 +19,6 @@ export default async function ServiceDetail({
   if (!service) notFound();
 
   const t = await getTranslations("services");
-  const tRegister = await getTranslations("academyRegister");
   const content = service[locale];
   const Icon = SERVICE_ICONS[service.icon];
 
@@ -73,17 +73,7 @@ export default async function ServiceDetail({
           </ul>
         </div>
 
-        {slug === "trainings" && (
-          <div className="mt-14 flex flex-col items-start gap-5 rounded-2xl border border-brand-blue/20 bg-brand-blue/5 p-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-lg font-semibold text-brand-dark">{tRegister("trainingsCtaBody")}</p>
-            <Link
-              href="/academy/register"
-              className="shrink-0 rounded-full bg-brand-blue px-6 py-3 text-sm font-semibold text-white"
-            >
-              {tRegister("trainingsCta")}
-            </Link>
-          </div>
-        )}
+        {slug === "trainings" && <CourseCatalog locale={locale} />}
 
         <div className="mt-14 flex flex-col items-start gap-5 rounded-2xl bg-brand-dark-2 p-8 text-white sm:flex-row sm:items-center sm:justify-between">
           <p className="text-lg font-semibold">

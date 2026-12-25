@@ -44,6 +44,7 @@ export async function approvePendingChangeAction(formData: FormData) {
     case "academy_course":
       await saveAcademyCourse(change.proposedData as AcademyCourse);
       revalidatePath("/admin/academy/courses");
+      revalidatePath("/[locale]/services/[slug]", "page"); // course catalog
       break;
     case "academy_enrollment": {
       // Only the staff-editable field is taken from the proposal — the

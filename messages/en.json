@@ -184,9 +184,8 @@
         "student": {
           "subtitle": "Sign in to access your Academy courses.",
           "identifierLabel": "Login ID",
-          "placeholder": "cpcacxxxxx@cyberpolco.com",
-          "errorInvalid": "Incorrect login ID or password. Your login ID was emailed to you (e.g. cpcacxxxxx@cyberpolco.com) — use \"Forgot password?\" or contact your instructor for help.",
-          "errorFormat": "Enter your login ID in the form cpcacxxxxx@cyberpolco.com — not your Student ID or personal email."
+          "errorInvalid": "Incorrect login ID or password. Your login ID was emailed to you — use \"Forgot password?\" or contact your instructor for help.",
+          "errorFormat": "Enter the login ID we emailed to you — not your Student ID or personal email."
         }
       },
       "forgotPassword": "Forgot password?",
@@ -265,6 +264,16 @@
       "provider_unreachable": "We couldn't reach the mobile money provider. Please try again in a moment.",
       "rejected": "Your mobile money provider declined the payment request."
     },
+    "catalogTitle": "Course catalog",
+    "catalogSubtitle": "The courses you can take with us today, and what they cost.",
+    "catalogModules": "{count, plural, one {# module} other {# modules}}",
+    "catalogHours": "{count, plural, one {# hour} other {# hours}}",
+    "catalogPrice": "Price",
+    "catalogMode": {
+      "self_paced": "Self-paced with a private tutor",
+      "classroom": "Classroom"
+    },
+    "catalogFeeNote": "A one-time {fee} registration fee applies, including for free courses.",
     "trainingsCta": "Register online",
     "trainingsCtaBody": "Create your Academy account in a few minutes and pay by mobile money."
   },

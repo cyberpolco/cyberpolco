@@ -66,6 +66,7 @@ export async function updateAcademyRegistrationFeeAction(formData: FormData) {
   await saveSettings({ ...current, academyRegistrationFeeCents: cents });
   revalidatePath(PAGE);
   revalidatePath("/[locale]/academy/register", "page");
+  revalidatePath("/[locale]/services/[slug]", "page"); // course catalog
   redirect(`${PAGE}?fee=1`);
 }
 

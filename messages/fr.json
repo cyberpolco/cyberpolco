@@ -184,9 +184,8 @@
         "student": {
           "subtitle": "Connectez-vous pour accéder à vos cours de l'Académie.",
           "identifierLabel": "Identifiant de connexion",
-          "placeholder": "cpcacxxxxx@cyberpolco.com",
-          "errorInvalid": "Identifiant ou mot de passe incorrect. Votre identifiant vous a été envoyé par e-mail (ex. cpcacxxxxx@cyberpolco.com) — utilisez « Mot de passe oublié ? » ou contactez votre formateur.",
-          "errorFormat": "Saisissez votre identifiant au format cpcacxxxxx@cyberpolco.com — pas votre matricule ni votre e-mail personnel."
+          "errorInvalid": "Identifiant ou mot de passe incorrect. Votre identifiant vous a été envoyé par e-mail — utilisez « Mot de passe oublié ? » ou contactez votre formateur.",
+          "errorFormat": "Saisissez l'identifiant que nous vous avons envoyé par e-mail — pas votre matricule ni votre e-mail personnel."
         }
       },
       "forgotPassword": "Mot de passe oublié ?",
@@ -265,6 +264,16 @@
       "provider_unreachable": "Impossible de joindre l'opérateur mobile money. Réessayez dans un instant.",
       "rejected": "Votre opérateur mobile money a refusé la demande de paiement."
     },
+    "catalogTitle": "Catalogue des cours",
+    "catalogSubtitle": "Les cours que vous pouvez suivre dès aujourd'hui, et leurs prix.",
+    "catalogModules": "{count, plural, one {# module} other {# modules}}",
+    "catalogHours": "{count, plural, one {# heure} other {# heures}}",
+    "catalogPrice": "Prix",
+    "catalogMode": {
+      "self_paced": "En autonomie, avec un tuteur privé",
+      "classroom": "En classe"
+    },
+    "catalogFeeNote": "Des frais d'inscription uniques de {fee} s'appliquent, y compris pour les cours gratuits.",
     "trainingsCta": "S'inscrire en ligne",
     "trainingsCtaBody": "Créez votre compte Academy en quelques minutes et payez par mobile money."
   },

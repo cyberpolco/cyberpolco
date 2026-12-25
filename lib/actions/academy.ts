@@ -262,6 +262,7 @@ export async function upsertAcademyCourseAction(formData: FormData) {
 
   await saveAcademyCourse(course);
   revalidatePath("/admin/academy/courses");
+  revalidatePath("/[locale]/services/[slug]", "page"); // course catalog
   redirect("/admin/academy/courses");
 }
 
@@ -272,6 +273,7 @@ export async function deleteAcademyCourseAction(formData: FormData) {
   await deleteAcademyCourse(id);
   await logActivity(session, "course.deleted", { targetId: id });
   revalidatePath("/admin/academy/courses");
+  revalidatePath("/[locale]/services/[slug]", "page"); // course catalog
 }
 
 // Manual enrollment is super-admin only, like marking a fee paid.
