@@ -24,13 +24,19 @@ export const DAY_NAMES: Record<PortalLocale, Record<WeekDay, string>> = {
   fr: { mon: "Lundi", tue: "Mardi", wed: "Mercredi", thu: "Jeudi", fri: "Vendredi", sat: "Samedi", sun: "Dimanche" },
 };
 
-/** "Monday, Friday · 14:00 – 18:00", or "" when no day is ticked. */
-export function availabilityText(
-  p: Pick<TeacherProfile, "availableDays" | "availableFrom" | "availableTo">,
-  locale: PortalLocale
-): string {
-  const days = WEEK_DAYS.filter((d) => p.availableDays.includes(d)).map((d) => DAY_NAMES[locale][d]);
-  return days.length ? `${days.join(", ")} · ${p.availableFrom} – ${p.availableTo}` : "";
+/** The days students can reach a teacher, each with its own time ("14:00"). */
+export type AvailableHours = Partial<Record<WeekDay, { from: string; to: string }>>;
+
+/** "Monday, Friday · 14:00 – 18:00", one line per different time, or "". */
+export function availabilityText(hours: AvailableHours, locale: PortalLocale): string {
+  const daysByTime = new Map<string, string[]>();
+  for (const day of WEEK_DAYS) {
+    const time = hours[day];
+    if (!time) continue;
+    const key = `${time.from} – ${time.to}`;
+    daysByTime.set(key, [...(daysByTime.get(key) ?? []), DAY_NAMES[locale][day]]);
+  }
+  return [...daysByTime].map(([time, days]) => `${days.join(", ")} · ${time}`).join("\n");
 }
 
 /**
@@ -48,10 +54,7 @@ export type TeacherProfile = {
   qualifications: string;
   bio: string;
   languages: string[];
-  availableDays: string[];
-  /** "14:00", or empty when no day is ticked. */
-  availableFrom: string;
-  availableTo: string;
+  availableHours: AvailableHours;
   sharePhone: boolean;
   /** The one-time details already used up. */
   ownChanges: string[];
@@ -62,9 +65,7 @@ export const EMPTY_TEACHER_PROFILE: TeacherProfile = {
   qualifications: "",
   bio: "",
   languages: [],
-  availableDays: [],
-  availableFrom: "",
-  availableTo: "",
+  availableHours: {},
   sharePhone: false,
   ownChanges: [],
 };
@@ -144,16 +145,17 @@ export function parseTeacherProfile(
     return { ok: false, message: "Choose at least one course you teach." };
   }
 
-  const availableDays = WEEK_DAYS.filter((d) => formData.getAll("availableDays").includes(d));
-  const availableFrom = field(formData, "availableFrom");
-  const availableTo = field(formData, "availableTo");
-  if (availableDays.length > 0) {
-    if (!TIME_PATTERN.test(availableFrom) || !TIME_PATTERN.test(availableTo)) {
-      return { ok: false, message: "Choose the time students can reach you, from and to." };
+  const availableHours: AvailableHours = {};
+  for (const day of WEEK_DAYS) {
+    // The times of a day that isn't ticked are ignored.
+    if (!formData.getAll("availableDays").includes(day)) continue;
+    const from = field(formData, `from_${day}`);
+    const to = field(formData, `to_${day}`);
+    if (!TIME_PATTERN.test(from) || !TIME_PATTERN.test(to)) {
+      return { ok: false, message: `${DAY_NAMES.en[day]}: choose a start and an end time.` };
     }
-    if (availableFrom >= availableTo) return { ok: false, message: "The end time must be after the start time." };
-  } else if (availableFrom || availableTo) {
-    return { ok: false, message: "Tick the days students can reach you." };
+    if (from >= to) return { ok: false, message: `${DAY_NAMES.en[day]}: the end time must be after the start time.` };
+    availableHours[day] = { from, to };
   }
 
   const { name, phone, qualifications } = parsed.details;
@@ -166,9 +168,7 @@ export function parseTeacherProfile(
     profile: {
       teaches,
       bio: bio.data,
-      availableDays,
-      availableFrom,
-      availableTo,
+      availableHours,
       qualifications,
       languages: TEACHER_LANGUAGES.filter((l) => chosen.includes(l)),
       sharePhone: phone !== null && formData.get("sharePhone") === "on",

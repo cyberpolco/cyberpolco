@@ -16,6 +16,8 @@ import { saveMyTeacherProfileAction } from "@/lib/actions/teacher-profile";
 const labelClass = "mb-1 block text-sm font-medium text-brand-dark dark:text-white";
 const inputClass =
   "w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white";
+const timeClass =
+  "rounded-lg border border-black/10 px-3 py-2 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white";
 const tickClass = "flex items-start gap-2 text-sm text-brand-dark dark:text-white";
 const hintClass = "mt-1 text-xs text-brand-gray dark:text-white/60";
 
@@ -90,25 +92,35 @@ export default function TeacherProfileForm({
 
       <fieldset>
         <legend className={labelClass}>When students can reach you</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <div className="space-y-2">
           {WEEK_DAYS.map((d) => (
-            <label key={d} className={tickClass}>
-              <input type="checkbox" name="availableDays" value={d} defaultChecked={profile.availableDays.includes(d)} className="mt-1" />
-              {DAY_NAMES.en[d]}
-            </label>
+            <div key={d} className="group flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-dark dark:text-white">
+              <label className="flex w-32 items-center gap-2">
+                <input type="checkbox" name="availableDays" value={d} defaultChecked={d in profile.availableHours} />
+                {DAY_NAMES.en[d]}
+              </label>
+              {/* Only shown once the day is ticked. */}
+              <span className="hidden items-center gap-2 group-has-[:checked]:flex">
+                <input
+                  type="time"
+                  name={`from_${d}`}
+                  aria-label={`${DAY_NAMES.en[d]}, from`}
+                  defaultValue={profile.availableHours[d]?.from}
+                  className={timeClass}
+                />
+                to
+                <input
+                  type="time"
+                  name={`to_${d}`}
+                  aria-label={`${DAY_NAMES.en[d]}, to`}
+                  defaultValue={profile.availableHours[d]?.to}
+                  className={timeClass}
+                />
+              </span>
+            </div>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-brand-dark dark:text-white">
-          <label className="flex items-center gap-2">
-            From
-            <input type="time" name="availableFrom" defaultValue={profile.availableFrom} className={`${inputClass} !w-auto`} />
-          </label>
-          <label className="flex items-center gap-2">
-            to
-            <input type="time" name="availableTo" defaultValue={profile.availableTo} className={`${inputClass} !w-auto`} />
-          </label>
-        </div>
-        <p className={hintClass}>The same time applies to every day you tick.</p>
+        <p className={hintClass}>Tick a day to set its time.</p>
       </fieldset>
 
       <div className="flex items-center gap-3">

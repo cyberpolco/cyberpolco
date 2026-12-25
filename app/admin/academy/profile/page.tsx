@@ -135,7 +135,7 @@ async function getCourseTeachers(studentId: string) {
 }
 
 const hasContent = (p: TeacherProfile) =>
-  Boolean(p.teaches.length || p.qualifications || p.bio || p.availableDays.length || p.languages.length || p.sharePhone);
+  Boolean(p.teaches.length || p.qualifications || p.bio || Object.keys(p.availableHours).length || p.languages.length || p.sharePhone);
 
 // Label above value, so long emails wrap instead of overflowing on phones.
 function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {

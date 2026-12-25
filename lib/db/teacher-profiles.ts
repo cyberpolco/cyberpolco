@@ -8,9 +8,7 @@ const columns = {
   qualifications: profilesTable.qualifications,
   bio: profilesTable.bio,
   languages: profilesTable.languages,
-  availableDays: profilesTable.availableDays,
-  availableFrom: profilesTable.availableFrom,
-  availableTo: profilesTable.availableTo,
+  availableHours: profilesTable.availableHours,
   sharePhone: profilesTable.sharePhone,
   ownChanges: profilesTable.ownChanges,
 };

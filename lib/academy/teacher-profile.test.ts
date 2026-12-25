@@ -47,16 +47,24 @@ describe("courses and availability", () => {
     expect(parse(form({}, { teaches: ["FAKE99"] }))).toMatchObject({ ok: false });
   });
 
-  it("takes days in week order, with a time", () => {
-    const result = parse(form({ availableFrom: "14:00", availableTo: "18:00" }, { days: ["fri", "mon", "xx"] }));
-    expect(result).toMatchObject({ profile: { availableDays: ["mon", "fri"], availableFrom: "14:00", availableTo: "18:00" } });
-    expect(result.ok && availabilityText(result.profile, "fr")).toBe("Lundi, Vendredi · 14:00 – 18:00");
+  it("takes a different time for each ticked day, and ignores the others", () => {
+    const result = parse(
+      form(
+        { from_mon: "14:00", to_mon: "18:00", from_wed: "14:00", to_wed: "18:00", from_sat: "09:00", to_sat: "12:00", from_sun: "10:00", to_sun: "" },
+        { days: ["sat", "wed", "mon", "xx"] }
+      )
+    );
+    const hours = { mon: { from: "14:00", to: "18:00" }, wed: { from: "14:00", to: "18:00" }, sat: { from: "09:00", to: "12:00" } };
+    expect(result.ok && result.profile.availableHours).toEqual(hours);
+    expect(availabilityText(hours, "fr")).toBe("Lundi, Mercredi · 14:00 – 18:00\nSamedi · 09:00 – 12:00");
+    expect(availabilityText({}, "fr")).toBe("");
   });
 
-  it("refuses days without a time, a time without days, and an end before the start", () => {
-    expect(parse(form({}, { days: ["mon"] })).ok).toBe(false);
-    expect(parse(form({ availableFrom: "14:00", availableTo: "18:00" })).ok).toBe(false);
-    expect(parse(form({ availableFrom: "18:00", availableTo: "14:00" }, { days: ["mon"] })).ok).toBe(false);
+  it("names the day whose time is missing or wrong", () => {
+    const missing = parse(form({ from_mon: "14:00", to_mon: "18:00", from_tue: "14:00" }, { days: ["mon", "tue"] }));
+    expect(missing).toMatchObject({ ok: false, message: expect.stringContaining("Tuesday") });
+    const backwards = parse(form({ from_fri: "18:00", to_fri: "14:00" }, { days: ["fri"] }));
+    expect(backwards).toMatchObject({ ok: false, message: expect.stringContaining("Friday") });
   });
 });
 

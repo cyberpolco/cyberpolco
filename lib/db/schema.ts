@@ -749,11 +749,13 @@ export const academyTeacherProfiles = pgTable("academy_teacher_profiles", {
   qualifications: text("qualifications").notNull(),
   bio: text("bio").notNull(),
   languages: jsonb("languages").$type<string[]>().notNull(),
-  // Free text, replaced by the three below. No longer read or written.
+  // Replaced by `availableHours`, like the three below. No longer read or written.
   availability: text("availability").notNull().default(""),
   availableDays: jsonb("available_days").$type<string[]>().notNull().default([]),
   availableFrom: text("available_from").notNull().default(""), // "14:00"
   availableTo: text("available_to").notNull().default(""),
+  // When students can reach them: { mon: { from: "14:00", to: "18:00" } }
+  availableHours: jsonb("available_hours").$type<Record<string, { from: string; to: string }>>().notNull().default({}),
   sharePhone: boolean("share_phone").notNull(),
   // Which one-time details (ONE_TIME_FIELDS) the teacher has already changed.
   ownChanges: jsonb("own_changes").$type<string[]>().notNull().default([]),

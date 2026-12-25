@@ -22,7 +22,7 @@ export default function TeacherAbout({
     [t.qualifications, profile.qualifications],
     [t.bio, profile.bio],
     [t.languages, languageNames(profile.languages, locale)],
-    [t.availability, availabilityText(profile, locale)],
+    [t.availability, availabilityText(profile.availableHours, locale)],
     [t.phone, phone],
   ].filter(([, value]) => value);
   if (rows.length === 0) return null;
