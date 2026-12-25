@@ -2,7 +2,7 @@
 // browser, so it only knows the group lengths: the format itself stays in
 // number.ts, on the server.
 const GROUPS = [3, 4, 2, 6, 2];
-// The last group is a rare suffix, so no dash is offered before it.
+// The last group is an ending only some older numbers have, so no dash is offered before it.
 const LAST_USUAL_GROUP = 3;
 
 const plain = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");

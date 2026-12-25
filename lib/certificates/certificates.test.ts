@@ -54,7 +54,7 @@ describe("certificateNumber", () => {
   it("is the same for the same details, and different otherwise", () => {
     expect(certificateNumber(about)).toBe(certificateNumber(about));
     expect(certificateNumber({ ...about, studentId: "S2" })).not.toBe(certificateNumber(about));
-    expect(certificateNumber(about, 2)).toBe(`${certificateNumber(about)}-2`);
+    expect(certificateNumber(about, 2)).not.toContain(certificateNumber(about));
   });
 
   it("uses the date in the DRC", () => {
@@ -64,6 +64,7 @@ describe("certificateNumber", () => {
   it("is accepted back as typed", () => {
     const number = certificateNumber(about, 2);
     expect(parseCertificateNumber(` ${number.toLowerCase()} `)).toBe(number);
+    expect(parseCertificateNumber("CPC-CERT-26-7K4QX9-2")).toBe("CPC-CERT-26-7K4QX9-2"); // older ones
     for (const bad of ["", "CPC-CERT-26-7K4QX", "CPC-CERT-26-7K4QX0", "' OR 1=1"]) {
       expect(parseCertificateNumber(bad)).toBeUndefined();
     }
@@ -90,10 +91,13 @@ describe("issueCertificate", () => {
     expect(pdf.getTitle()).toBe(number);
   });
 
-  it("adds a digit when the number is taken", async () => {
-    vi.mocked(certs.getCertificateByNumber).mockResolvedValueOnce({} as never);
+  it("takes a completely different number when the first is taken, as on a same-day replacement", async () => {
+    vi.mocked(certs.getCertificateByNumber).mockClear().mockResolvedValueOnce({ revokedAt: "2026-12-24" } as never);
     const result = await issueCertificate(ask);
-    expect(result.ok && result.certificate.number).toMatch(/-2$/);
+    if (!result.ok) throw new Error(result.message);
+    const taken = vi.mocked(certs.getCertificateByNumber).mock.calls[0][0];
+    expect(result.certificate.number).toMatch(/^CPC-CERT-\d{2}-[2-9A-HJ-NP-Z]{6}$/);
+    expect(result.certificate.number.slice(-6)).not.toBe(taken.slice(-6));
   });
 
   it("refuses when something is missing or it was already issued", async () => {

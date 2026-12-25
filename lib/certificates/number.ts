@@ -14,19 +14,22 @@ function key(): Buffer {
 
 /**
  * CPC-CERT-YY-XXXXXX, computed from the student, course and date. Without the
- * key it can't be worked out from those details. `attempt` above 1 adds a
- * final digit, for when the number is already taken.
+ * key it can't be worked out from those details. Each `attempt` gives an
+ * unrelated code, for when the number is already taken: a replacement must
+ * not look like the cancelled certificate it replaces.
  */
 export function certificateNumber(
   about: { studentId: string; courseId: string; issuedAt: Date },
   attempt = 1
 ): string {
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lubumbashi" }).format(about.issuedAt);
-  const digest = crypto.createHmac("sha256", key()).update(JSON.stringify([about.studentId, about.courseId, date])).digest();
+  const details = [about.studentId, about.courseId, date, ...(attempt > 1 ? [attempt] : [])];
+  const digest = crypto.createHmac("sha256", key()).update(JSON.stringify(details)).digest();
   const code = Array.from(digest.subarray(0, CODE_LENGTH), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
-  return `CPC-CERT-${date.slice(2, 4)}-${code}${attempt > 1 ? `-${attempt}` : ""}`;
+  return `CPC-CERT-${date.slice(2, 4)}-${code}`;
 }
 
+// The optional ending was used for taken numbers until December 2026.
 const NUMBER = /^CPC-CERT-\d{2}-[2-9A-HJ-NP-Z]{6}(-\d{1,2})?$/;
 
 /** Tidies a typed-in number; undefined if it can't be one. */
