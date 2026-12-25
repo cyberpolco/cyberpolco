@@ -260,7 +260,10 @@ export default async function StudentDetailPage({
         <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
           <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Receipts</h2>
           <ReceiptsList receipts={receipts} />
-          <ReceiptUploadForm referenceType="academy_fee" referenceId={enrollment.id} />
+          {/* Mobile money payments get their receipt automatically. */}
+          {enrollment.feePaid && enrollment.feePaidBy && (
+            <ReceiptUploadForm referenceType="academy_fee" referenceId={enrollment.id} />
+          )}
         </div>
       )}
     </div>
