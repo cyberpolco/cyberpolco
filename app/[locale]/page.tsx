@@ -19,6 +19,10 @@ import { localeAlternates } from "@/lib/seo";
 // ceiling so scheduled-publish articles still surface without an edit.
 export const revalidate = 60;
 
+// Only /fr and /en. Files that don't exist (/ads.txt) skip proxy.ts and land
+// here with the file name as the language: they get a 404, not a crash.
+export const dynamicParams = false;
+
 export async function generateMetadata({
   params,
 }: {
