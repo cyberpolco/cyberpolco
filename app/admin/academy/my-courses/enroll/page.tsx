@@ -12,12 +12,12 @@ import EnrollProfileForm from "./EnrollProfileForm";
 export default async function EnrollProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ course?: string | string[] }>;
+  searchParams: Promise<{ course?: string | string[]; intake?: string | string[] }>;
 }) {
   const session = await getSession();
   if (session?.role !== "viewer" || session.viewerType !== "academy_student") redirect("/admin/dashboard");
 
-  const { course: courseId } = await searchParams;
+  const { course: courseId, intake } = await searchParams;
   const [course, enrollment] = await Promise.all([
     typeof courseId === "string" ? getAcademyCourseById(courseId) : undefined,
     session.linkedId ? getAcademyEnrollmentById(session.linkedId) : undefined,
@@ -39,6 +39,7 @@ export default async function EnrollProfilePage({
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">{t.enrollProfile.intro}</p>
       <EnrollProfileForm
         courseId={course.id}
+        intakeId={typeof intake === "string" ? intake : ""}
         locale={locale}
         text={{
           required: t.enrollProfile.required,

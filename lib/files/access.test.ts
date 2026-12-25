@@ -9,6 +9,7 @@ vi.mock("@/lib/db/academy", () => ({
   getAcademyEnrollmentById: vi.fn(),
   getEnrollmentsByStudentId: vi.fn(),
 }));
+vi.mock("@/lib/db/intakes", () => ({ getIntakeById: vi.fn() }));
 vi.mock("@/lib/db/receipts", () => ({ getReceiptsByFileUrl: vi.fn() }));
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClientById: vi.fn() }));
 vi.mock("@/lib/db/starlink-invoices", () => ({ getInvoiceByFileUrl: vi.fn() }));

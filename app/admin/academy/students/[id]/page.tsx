@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { markEnrollmentPaidAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
-import { getAcademyEnrollmentById, getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getAcademyEnrollmentById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { getIntakes } from "@/lib/db/intakes";
+import { formatShortDate } from "@/lib/starlink/billing";
 import { getRegistrationLocale } from "@/lib/db/academy-applications";
 import { getCertificatesForEnrollment } from "@/lib/db/certificates";
 import { getSettings } from "@/lib/db/settings";
@@ -23,6 +26,7 @@ import { TeacherForm } from "@/app/admin/academy/_components/CertificateForms";
 import { possibleTeachers, teacherFor } from "@/lib/certificates/teacher";
 import CertificatePanel from "./CertificatePanel";
 import StudentLessonList from "./StudentLessonList";
+import IntakeSelect from "./IntakeSelect";
 import LessonAvailabilityForm, { type AvailabilityRow } from "./LessonAvailabilityForm";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -40,7 +44,7 @@ export default async function StudentDetailPage({
   const enrollment = await getAcademyEnrollmentById(id);
   if (!enrollment || !canOpenStudent(session, enrollment)) notFound();
 
-  const course = await getAcademyCourseById(enrollment.courseId);
+  const course = await getCourseForEnrollment(enrollment);
   const percent = progressPercent(enrollment, course);
 
   // Teachers see the profile only from a course that asks for it, and only
@@ -78,13 +82,20 @@ export default async function StudentDetailPage({
     }),
   }));
 
-  const [users, submissions, certificates, registrationLocale, settings] = await Promise.all([
+  const [users, submissions, certificates, registrationLocale, settings, allIntakes] = await Promise.all([
     getUsers(),
     getQuizSubmissionsForEnrollment(enrollment.id),
     getCertificatesForEnrollment(enrollment.id),
     getRegistrationLocale(enrollment.studentId),
     getSettings(),
+    getIntakes(),
   ]);
+  const intakes = allIntakes
+    .filter((i) => i.courseId === enrollment.courseId)
+    .map((i) => ({
+      id: i.id,
+      label: `${i.nameEn} (${formatShortDate(i.startDate, "en")} to ${formatShortDate(i.endDate, "en")})`,
+    }));
   const hasLinkedAccount = users.some((u) => u.linkedId === enrollment.id);
   const teachers = possibleTeachers(users);
   const assignedTeacher = teachers.find((u) => u.id === enrollment.teacherId);
@@ -153,6 +164,23 @@ export default async function StudentDetailPage({
           />
         )}
       </div>
+
+      {intakes.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Intake</h2>
+          <div className="mt-2">
+            {isSelfPaced && enrollment.feePaid ? (
+              <p className="text-sm text-brand-gray dark:text-white/60">Self-paced: no intake needed.</p>
+            ) : isSuperAdmin ? (
+              <IntakeSelect enrollmentId={enrollment.id} intakeId={enrollment.intakeId} intakes={intakes} />
+            ) : (
+              <p className="text-sm text-brand-gray dark:text-white/60">
+                {intakes.find((i) => i.id === enrollment.intakeId)?.label ?? "Not in an intake."}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {profileAnswers.length > 0 && (
         <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
@@ -251,7 +279,7 @@ export default async function StudentDetailPage({
         <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
           {isSelfPaced
             ? "Self-paced: every lesson is open by default. Override individual lessons for this student below."
-            : "Follows the class schedule set on the course by default. Override individual lessons for this student below."}
+            : "Follows the dates of the student's intake by default, or the course's own dates without one. Override individual lessons for this student below."}
         </p>
         <LessonAvailabilityForm enrollmentId={enrollment.id} modules={availabilityModules} />
       </div>

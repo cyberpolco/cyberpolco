@@ -12,11 +12,14 @@ type ExistingStudent = { studentId: string; studentName: string; email: string; 
 
 export default function EnrollmentForm({
   courses,
+  intakes,
   existingStudents,
   teachers,
   defaultStudentId,
 }: {
   courses: AcademyCourse[];
+  // Not the ones that ended.
+  intakes: { id: string; courseId: string; label: string }[];
   existingStudents: ExistingStudent[];
   teachers: { id: string; name: string }[];
   // Preselects "Existing student" with this Student ID (from a student's page).
@@ -25,6 +28,8 @@ export default function EnrollmentForm({
   const [mode, setMode] = useState<"new" | "existing">(defaultStudentId ? "existing" : "new");
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const offered = offeredLearningModes(courses.find((c) => c.id === courseId) ?? courses[0]);
+
+  const courseIntakes = intakes.filter((i) => i.courseId === courseId);
 
   return (
     <form
@@ -123,6 +128,28 @@ export default function EnrollmentForm({
         </select>
       </div>
 
+      {courseIntakes.length > 0 && (
+        <div>
+          <label htmlFor="enroll-intake" className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
+            Intake
+          </label>
+          <select
+            key={courseId}
+            id="enroll-intake"
+            name="intakeId"
+            defaultValue=""
+            className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-brand-dark-2 dark:text-white"
+          >
+            <option value="">No intake (self-paced, or decide later)</option>
+            {courseIntakes.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div>
         <label htmlFor="enroll-teacher" className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
           Teacher
@@ -133,7 +160,7 @@ export default function EnrollmentForm({
           defaultValue=""
           className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-brand-dark-2 dark:text-white"
         >
-          <option value="">{mode === "new" ? "Assign later" : "Same as their other courses, if they share one"}</option>
+          <option value="">{mode === "new" ? "The intake's teacher, or assign later" : "The intake's teacher, or the one of their other courses"}</option>
           {teachers.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

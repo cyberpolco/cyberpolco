@@ -12,6 +12,7 @@ vi.mock("@/lib/db/academy", () => ({
   getNextStudentId: vi.fn(),
   saveAcademyEnrollment: vi.fn(),
 }));
+vi.mock("@/lib/db/intakes", () => ({ getIntakeById: vi.fn() }));
 vi.mock("@/lib/db/login-ids", () => ({ nextLoginId: vi.fn() }));
 vi.mock("@/lib/db/users", () => ({ getUserById: vi.fn(), saveUser: vi.fn(), updateUserPassword: vi.fn() }));
 vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn(async () => ({ subject: "s", html: "h" })) }));
@@ -23,6 +24,7 @@ vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 
 const apps = await import("@/lib/db/academy-applications");
 const academy = await import("@/lib/db/academy");
+const { getIntakeById } = await import("@/lib/db/intakes");
 const { nextLoginId } = await import("@/lib/db/login-ids");
 const { getUserById, saveUser } = await import("@/lib/db/users");
 const { renderTemplate } = await import("@/lib/email/templates");
@@ -53,6 +55,7 @@ function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyAp
     phone: "+243991234567",
     referralCode: null,
     teacherId: null,
+    intakeIds: {},
     locale: "fr",
     courseIds: ["course-a", "course-b"],
     answers: {},
@@ -82,6 +85,27 @@ describe("activateAcademyApplicationFromPayment", () => {
     await activateAcademyApplicationFromPayment("app-1", TX);
     expect(academy.saveAcademyEnrollment).not.toHaveBeenCalled();
     expect(saveUser).not.toHaveBeenCalled();
+  });
+
+  it("puts the learner in the intake they picked; a teacher's link beats the intake's teacher", async () => {
+    vi.mocked(getIntakeById).mockResolvedValue({
+      id: "i1", courseId: "course-a", endDate: "2999-01-01", teacherId: "t-intake",
+    } as never);
+    const saved = () => vi.mocked(academy.saveAcademyEnrollment).mock.calls.map(([e]) => [e.intakeId, e.teacherId]);
+
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(
+      makeApplication({ intakeIds: { "course-a": "i1" } })
+    );
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(saved()).toEqual([["i1", "t-intake"], [null, null]]);
+
+    vi.mocked(academy.saveAcademyEnrollment).mockClear();
+    vi.mocked(getUserById).mockResolvedValue({ id: "t-link", name: "Link", role: "teacher" } as never);
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(
+      makeApplication({ intakeIds: { "course-a": "i1" }, teacherId: "t-link" })
+    );
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(saved()).toEqual([["i1", "t-link"], [null, "t-link"]]);
   });
 
   it("credits the referrer when the friend's account is created", async () => {

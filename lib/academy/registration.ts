@@ -15,6 +15,8 @@ import {
   saveAcademyEnrollment,
 } from "@/lib/db/academy";
 import { possibleTeachers } from "@/lib/certificates/teacher";
+import { getIntakeById } from "@/lib/db/intakes";
+import { todayIso } from "@/lib/starlink/billing";
 import { nextLoginId } from "@/lib/db/login-ids";
 import { saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { creditReferral } from "@/lib/db/referrals";
@@ -94,6 +96,9 @@ async function activate(
   const enrolledCourseIds = new Set(existing.map((e) => e.courseId));
   for (const courseId of application.courseIds) {
     if (enrolledCourseIds.has(courseId)) continue;
+    // Dropped if it was deleted or ended since: they pick another when paying.
+    const picked = application.intakeIds[courseId] ? await getIntakeById(application.intakeIds[courseId]) : undefined;
+    const intake = picked && picked.courseId === courseId && todayIso() <= picked.endDate ? picked : undefined;
     await saveAcademyEnrollment({
       id: crypto.randomUUID(),
       studentId,
@@ -109,7 +114,9 @@ async function activate(
       feePaidBy: null,
       learningMode: null,
       lessonAvailability: {},
-      teacherId,
+      // A teacher's own link comes before the intake's teacher.
+      teacherId: teacherId ?? intake?.teacherId ?? null,
+      intakeId: intake?.id ?? null,
       createdAt: new Date().toISOString(),
       createdBy: actorId,
     });

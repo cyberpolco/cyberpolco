@@ -3,6 +3,7 @@ import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
   academyEnrollments as academyEnrollmentsTable,
+  academyIntakes as academyIntakesTable,
   academyQuizQuestions as academyQuizQuestionsTable,
   academyQuizAnswers as academyQuizAnswersTable,
   academyQuizSubmissions as academyQuizSubmissionsTable,
@@ -135,6 +136,8 @@ export type AcademyEnrollment = {
   lessonAvailability: Record<string, string | null>;
   // Who teaches this student; null = the course creator, if a teacher.
   teacherId: string | null;
+  // The run of the course they joined; null = self-paced or no intakes.
+  intakeId: string | null;
   createdAt: string;
   createdBy: string | null;
 };
@@ -286,6 +289,7 @@ export async function saveAcademyCourse(course: AcademyCourse): Promise<void> {
 
 export async function deleteAcademyCourse(id: string): Promise<void> {
   await db.delete(academyCoursesTable).where(eq(academyCoursesTable.id, id));
+  await db.delete(academyIntakesTable).where(eq(academyIntakesTable.courseId, id));
 }
 
 export async function getAcademyEnrollments(): Promise<AcademyEnrollment[]> {
@@ -354,7 +358,7 @@ export async function saveAcademyEnrollment(enrollment: AcademyEnrollment): Prom
 
 // learningMode is passed when an admin marks the fee paid by hand (cash,
 // bank transfer…) — the PawaPay path records the mode when the deposit
-// starts (setEnrollmentLearningMode), so it omits it.
+// starts (setEnrollmentChoice), so it omits it.
 export async function markEnrollmentFeePaid(
   id: string,
   manual?: { learningMode: LearningMode; paidBy: string }
@@ -365,14 +369,19 @@ export async function markEnrollmentFeePaid(
       feePaid: true,
       feePaidAt: new Date().toISOString(),
       ...(manual ? { learningMode: manual.learningMode, feePaidBy: manual.paidBy } : {}),
+      // Self-paced learners follow no intake.
+      ...(manual?.learningMode === "self_paced" ? { intakeId: null } : {}),
     })
     .where(eq(academyEnrollmentsTable.id, id));
 }
 
 // A targeted update rather than saveAcademyEnrollment's full-row upsert, so
-// recording the chosen mode can't clobber a concurrent progress write.
-export async function setEnrollmentLearningMode(id: string, learningMode: LearningMode): Promise<void> {
-  await db.update(academyEnrollmentsTable).set({ learningMode }).where(eq(academyEnrollmentsTable.id, id));
+// recording the choice can't clobber a concurrent progress write.
+export async function setEnrollmentChoice(
+  id: string,
+  choice: Partial<Pick<AcademyEnrollment, "learningMode" | "intakeId" | "teacherId">>
+): Promise<void> {
+  await db.update(academyEnrollmentsTable).set(choice).where(eq(academyEnrollmentsTable.id, id));
 }
 
 // Targeted, so a lesson ticked off can't undo a certificate issued meanwhile.

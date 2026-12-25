@@ -16,6 +16,7 @@ const STUDENT_ID_LENGTH = 12;
 export default function StudentsTable({
   enrollments,
   rows,
+  intakes,
   pendingTargetIds,
   readyIds,
   teachers,
@@ -25,6 +26,7 @@ export default function StudentsTable({
   enrollments: AcademyEnrollment[];
   // By enrollment id. Never pass whole courses here: they hold test answers.
   rows: Record<string, { course: string; progress: number }>;
+  intakes: { id: string; name: string; course: string }[];
   pendingTargetIds: Set<string>;
   // Everything done, certificate not issued yet.
   readyIds: Set<string>;
@@ -36,6 +38,9 @@ export default function StudentsTable({
   const [query, setQuery] = useState("");
   // "" = everyone, "none" = no teacher, otherwise a teacher's id.
   const [teacherFilter, setTeacherFilter] = useState("");
+  // Same values, for intakes.
+  const [intakeFilter, setIntakeFilter] = useState("");
+  const intakeName = new Map(intakes.map((i) => [i.id, i.name]));
   const teacherName = new Map(teachers.map((t) => [t.id, t.name]));
   const nameOfTeacher = (e: AcademyEnrollment) => (e.teacherId ? teacherName.get(e.teacherId) : undefined);
 
@@ -43,6 +48,7 @@ export default function StudentsTable({
   const filtered = enrollments.filter(
     (e) =>
       e.studentId.toUpperCase().includes(q) &&
+      (!intakeFilter || (intakeFilter === "none" ? !e.intakeId : e.intakeId === intakeFilter)) &&
       (!teacherFilter || (teacherFilter === "none" ? !nameOfTeacher(e) : e.teacherId === teacherFilter))
   );
   const showFormatHint = q.length >= STUDENT_ID_LENGTH && !isValidStudentId(q);
@@ -60,6 +66,22 @@ export default function StudentsTable({
             className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
+        {intakes.length > 0 && (
+          <select
+            aria-label="Filter by intake"
+            value={intakeFilter}
+            onChange={(e) => setIntakeFilter(e.target.value)}
+            className="max-w-full rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+          >
+            <option value="">All intakes</option>
+            <option value="none">No intake</option>
+            {intakes.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name} · {i.course}
+              </option>
+            ))}
+          </select>
+        )}
         {showTeachers && (
           <select
             aria-label="Filter by teacher"
@@ -109,7 +131,10 @@ export default function StudentsTable({
                       )}
                     </td>
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{e.studentName}</td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{row?.course}</td>
+                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">
+                      {row?.course}
+                      {e.intakeId && <span className="block text-xs">{intakeName.get(e.intakeId)}</span>}
+                    </td>
                     {showTeachers && (
                       <td className="px-5 py-3 text-brand-gray dark:text-white/60">
                         {nameOfTeacher(e) ?? <span className="text-status-warning">Not assigned</span>}

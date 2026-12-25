@@ -15,6 +15,8 @@ export default function LearningModePayment({
   enrollmentId,
   options,
   initialMode,
+  intakes,
+  initialIntakeId,
   defaultPhone,
   pendingDeposit,
   paymentInFlight,
@@ -25,6 +27,9 @@ export default function LearningModePayment({
   enrollmentId: string;
   options: { mode: LearningMode; feeCents: number }[];
   initialMode: LearningMode | null;
+  // The intakes a classroom learner can join; null = this course has none.
+  intakes: { id: string; label: string }[] | null;
+  initialIntakeId: string | null;
   defaultPhone: string;
   pendingDeposit: { pawapayId: string; status: string } | null;
   // While a deposit awaits approval the mode it was started with is locked
@@ -42,6 +47,10 @@ export default function LearningModePayment({
     options.find((o) => o.mode === initialMode)?.mode ?? options[0].mode
   );
   const selected = options.find((o) => o.mode === mode) ?? options[0];
+  const [intakeId, setIntakeId] = useState(intakes?.find((i) => i.id === initialIntakeId)?.id ?? "");
+  const asksIntake = selected.mode === "classroom" && intakes !== null;
+  // A payment already on their phone keeps its button, to follow its status.
+  const canPay = !asksIntake || !!intakeId || paymentInFlight;
 
   return (
     <div className="w-full">
@@ -85,11 +94,35 @@ export default function LearningModePayment({
         ))}
       </div>
 
-      <div className="flex justify-end">
+      {asksIntake && intakes.length === 0 && !paymentInFlight && (
+        <p className="mt-4 text-sm font-medium text-brand-dark dark:text-white">{t.intakes.noneOpen}</p>
+      )}
+      {asksIntake && intakes.length > 0 && (
+        <label className="mt-4 block text-sm font-medium text-brand-dark dark:text-white">
+          {t.intakes.label}
+          <select
+            value={intakeId}
+            disabled={paymentInFlight}
+            onChange={(e) => setIntakeId(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-black/10 bg-white px-4 py-2.5 font-normal disabled:opacity-60 dark:border-white/15 dark:bg-brand-dark-2"
+          >
+            <option value="" disabled>
+              {t.intakes.choose}
+            </option>
+            {intakes.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className={canPay ? "flex justify-end" : "hidden"}>
         <PayWithMobileMoneyButton
           fieldName="enrollmentId"
           fieldValue={enrollmentId}
-          extraFields={{ learningMode: selected.mode }}
+          extraFields={{ learningMode: selected.mode, intakeId: asksIntake ? intakeId : "" }}
           priceLabel={formatUsdCents(charge(selected.feeCents))}
           defaultPhone={defaultPhone}
           pendingDeposit={pendingDeposit}

@@ -7,6 +7,9 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 import { getAcademyCourses, hasEnrollmentWithEmail } from "@/lib/db/academy";
+import { getIntakes } from "@/lib/db/intakes";
+import { answerIntakeQuestion, intakeQuestion } from "@/lib/academy/intakes";
+import { todayIso } from "@/lib/starlink/billing";
 import { getSettings } from "@/lib/db/settings";
 import {
   createAcademyApplication,
@@ -31,6 +34,7 @@ export type RegistrationError =
   | "captcha"
   | "rate_limited"
   | "existing_student"
+  | "intake_unavailable"
   | "not_found"
   | "already_pending";
 
@@ -81,6 +85,18 @@ export async function submitAcademyRegistrationAction(
   const courseIds = [...new Set(input.courseIds)].filter((id) => knownIds.has(id));
   if (courseIds.length === 0) return { ok: false, error: "invalid" };
 
+  // Which intake of each course; the form may be older than the list.
+  const intakes = await getIntakes();
+  const intakeIds: Record<string, string> = {};
+  for (const course of courses.filter((c) => courseIds.includes(c.id))) {
+    const intake = answerIntakeQuestion(
+      intakeQuestion(course, intakes, todayIso()),
+      String(formData.get(`intake_${course.id}`) ?? "")
+    );
+    if (intake === undefined) return { ok: false, error: "intake_unavailable" };
+    if (intake) intakeIds[course.id] = intake.id;
+  }
+
   // Only ask for (and store) profile answers when a chosen course needs them.
   const needsProfile = courses.some((c) => c.collectsLearnerProfile && courseIds.includes(c.id));
   const answers = parseRegistrationAnswers(formData, needsProfile ? undefined : []);
@@ -106,6 +122,7 @@ export async function submitAcademyRegistrationAction(
       phone: input.phone,
       locale: input.locale,
       courseIds,
+      intakeIds,
       answers: answers.answers,
       // Keep the first referral; only fill it in if they had none.
       ...(!open.referralCode && (await isKnownReferralCode(input.ref)) ? { referralCode: input.ref.toUpperCase() } : {}),
@@ -139,6 +156,7 @@ export async function submitAcademyRegistrationAction(
     reviewNote: null,
     referralCode: (await isKnownReferralCode(input.ref)) ? input.ref.toUpperCase() : null,
     teacherId: teacher?.id ?? null,
+    intakeIds,
   };
   await createAcademyApplication(application);
 

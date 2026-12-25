@@ -475,10 +475,33 @@ export const academyEnrollments = pgTable("academy_enrollments", {
   // users.id of who teaches this student, named on the certificate. Null =
   // the course's creator, if they are a teacher.
   teacherId: text("teacher_id"),
+  // Which run of the course they joined (academyIntakes). Null = self-paced,
+  // or a course without intakes: the course's own dates apply.
+  intakeId: text("intake_id"),
   createdAt: text("created_at").notNull(),
   // Nullable — see starlinkClients.createdBy above; same reasoning.
   createdBy: text("created_by"),
 });
+
+// One run of a course ("session" in French). Lessons, tests and prices stay on
+// the course; only the dates, the places and the teacher belong to the intake.
+// Rules: lib/academy/intakes.ts.
+export const academyIntakes = pgTable("academy_intakes", {
+  id: text("id").primaryKey(),
+  courseId: text("course_id").notNull(),
+  nameFr: text("name_fr").notNull(),
+  nameEn: text("name_en").notNull(),
+  startDate: text("start_date").notNull(), // "2027-01-18", like the two below
+  endDate: text("end_date").notNull(),
+  registrationDeadline: text("registration_deadline").notNull(), // last day to join
+  maxPlaces: integer("max_places"), // null = no limit
+  teacherId: text("teacher_id"),
+  // Lesson or test id -> when it opens (ISO datetime). No key: a lesson opens
+  // on the start date, a test stays closed.
+  openingDates: jsonb("opening_dates").$type<Record<string, string>>().notNull().default({}),
+  createdAt: text("created_at").notNull(),
+  createdBy: text("created_by"),
+}, (t) => [index("academy_intakes_course").on(t.courseId)]);
 
 // Certificates the site issued. Names, titles and score are copies from the
 // day it was issued: later edits elsewhere must not change what was certified.
@@ -708,6 +731,8 @@ export const academyApplications = pgTable("academy_applications", {
   // users.id of the teacher whose registration link they came through (see
   // academyTeacherLinks). Copied to their enrollments on activation.
   teacherId: text("teacher_id"),
+  // Course id -> the intake they picked, for the courses that have intakes.
+  intakeIds: jsonb("intake_ids").$type<Record<string, string>>().notNull().default({}),
 });
 
 // Answers to the learner-profile questions, one row per student (not on

@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { CircleCheckBig, Lock, ChevronRight, FileText } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
-import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import BackLink from "@/app/admin/_components/BackLink";
 import QuizStatusCard from "@/app/admin/academy/_components/QuizStatusCard";
 import { courseHasFee } from "@/lib/academy/pricing";
@@ -21,7 +22,7 @@ export default async function ModuleDetailPage({
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
   const [course, submissions] = await Promise.all([
-    getAcademyCourseById(enrollment.courseId),
+    getCourseForEnrollment(enrollment),
     getQuizSubmissionsForEnrollment(enrollment.id),
   ]);
   if (!course) notFound();

@@ -1,5 +1,8 @@
 import { getAcademyCourses, getDistinctStudents } from "@/lib/db/academy";
 import { possibleTeachers } from "@/lib/certificates/teacher";
+import { getIntakes } from "@/lib/db/intakes";
+import { intakeStatus } from "@/lib/academy/intakes";
+import { todayIso } from "@/lib/starlink/billing";
 import { getUsers } from "@/lib/db/users";
 import { requireRole } from "@/lib/auth/rbac";
 import EnrollmentForm from "@/app/admin/academy/students/_components/EnrollmentForm";
@@ -13,11 +16,13 @@ export default async function NewEnrollmentPage({
   await requireRole(["super_admin"]);
   const { student } = await searchParams;
 
-  const [courses, existingStudents, users] = await Promise.all([
+  const [courses, existingStudents, users, intakes] = await Promise.all([
     getAcademyCourses(),
     getDistinctStudents(),
     getUsers(),
+    getIntakes(),
   ]);
+  const today = todayIso();
 
   return (
     <div>
@@ -32,6 +37,11 @@ export default async function NewEnrollmentPage({
         <div className="mt-6 max-w-lg">
           <EnrollmentForm
             courses={courses}
+            intakes={intakes.flatMap((i) => {
+              const status = intakeStatus(i, today);
+              if (status === "ended") return [];
+              return { id: i.id, courseId: i.courseId, label: status === "open" ? i.nameEn : `${i.nameEn} (${status})` };
+            })}
             teachers={possibleTeachers(users).map((u) => ({ id: u.id, name: u.name! }))}
             existingStudents={existingStudents}
             defaultStudentId={existingStudents.some((s) => s.studentId === student) ? student : undefined}

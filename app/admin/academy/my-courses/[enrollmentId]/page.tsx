@@ -3,8 +3,12 @@ import { notFound } from "next/navigation";
 import { Lock, PlayCircle, CircleCheckBig, ChevronRight, Receipt, Award } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
-import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/db/payments";
+import { getIntakes } from "@/lib/db/intakes";
+import { choosableIntakes, intakeName } from "@/lib/academy/intakes";
+import { formatLongDate, formatShortDate, todayIso } from "@/lib/starlink/billing";
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { getAvailableReferralReward } from "@/lib/db/referrals";
 import { progressPercent, totalLessons } from "@/lib/academy/progress";
@@ -32,9 +36,10 @@ export default async function CourseDetailPage({
   const { enrollmentId } = await params;
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
-  const [course, submissions] = await Promise.all([
-    getAcademyCourseById(enrollment.courseId),
+  const [course, submissions, allIntakes] = await Promise.all([
+    getCourseForEnrollment(enrollment),
     getQuizSubmissionsForEnrollment(enrollment.id),
+    getIntakes(),
   ]);
   if (!course) notFound();
 
@@ -46,6 +51,13 @@ export default async function CourseDetailPage({
   const resume = locked ? null : resumeTarget(enrollment, course, new Date());
   const completed = new Set(enrollment.completedLessonIds);
   const standing = courseStanding(enrollment, course, submissions, new Date());
+
+  const intake = allIntakes.find((i) => i.id === enrollment.intakeId);
+  const hasIntakes = allIntakes.some((i) => i.courseId === course.id);
+  const intakeOptions = choosableIntakes(allIntakes, course.id, todayIso(), enrollment.intakeId).map((i) => ({
+    id: i.id,
+    label: `${intakeName(i, locale)} (${t.intakes.dates(formatShortDate(i.startDate, locale), formatShortDate(i.endDate, locale))})`,
+  }));
 
   // Fetched whenever this course has a fee at all (not just while locked),
   // so a student can still see past payments after unlocking.
@@ -75,6 +87,12 @@ export default async function CourseDetailPage({
                 {t.course.summary(course.modules.length, enrollment.completedLessonIds.length, totalLessons(course))}
                 {hasFee && enrollment.feePaid && enrollment.learningMode && <> · {t.modes[enrollment.learningMode]}</>}
               </p>
+              {intake && (
+                <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+                  {t.intakes.label}: {intakeName(intake, locale)} (
+                  {t.intakes.dates(formatLongDate(intake.startDate, locale), formatLongDate(intake.endDate, locale))})
+                </p>
+              )}
             </div>
             <ProgressRing percent={percent} size={60} />
           </div>
@@ -150,6 +168,8 @@ export default async function CourseDetailPage({
             enrollmentId={enrollment.id}
             options={offeredLearningModes(course)}
             initialMode={enrollment.learningMode}
+            intakes={hasIntakes ? intakeOptions : null}
+            initialIntakeId={enrollment.intakeId}
             defaultPhone={enrollment.phone}
             pendingDeposit={pendingDeposit}
             paymentInFlight={paymentHistory.some((t) => IN_PROGRESS_STATUSES.has(t.status))}

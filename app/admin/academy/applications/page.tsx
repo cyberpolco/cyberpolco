@@ -4,6 +4,7 @@ import { getAcademyApplications, type AcademyApplicationStatus } from "@/lib/db/
 import { getAcademyCourses, getAcademyEnrollments } from "@/lib/db/academy";
 import { getReferralsForAdmin, getReferralCodeOwners, type ReferralStatus } from "@/lib/db/referrals";
 import { REFERRAL_PAY_PERCENT } from "@/lib/academy/pricing";
+import { getIntakes } from "@/lib/db/intakes";
 import { getUsers } from "@/lib/db/users";
 import { getSettings } from "@/lib/db/settings";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -84,7 +85,7 @@ export default async function AcademyApplicationsPage({
   const showReferrals = params.status === "referrals";
   const filter = (FILTERS.some((f) => f.value === params.status) ? params.status : "attention") as Filter;
 
-  const [applications, courses, users, settings, referrals, codeOwners, enrollments] = await Promise.all([
+  const [applications, courses, users, settings, referrals, codeOwners, enrollments, intakes] = await Promise.all([
     getAcademyApplications(),
     getAcademyCourses(),
     getUsers(),
@@ -92,7 +93,9 @@ export default async function AcademyApplicationsPage({
     getReferralsForAdmin(),
     getReferralCodeOwners(),
     getAcademyEnrollments(),
+    getIntakes(),
   ]);
+  const intakeName = new Map(intakes.map((i) => [i.id, i.nameEn]));
   const studentName = new Map(enrollments.map((e) => [e.studentId, e.studentName]));
   const courseIdByEnrollment = new Map(enrollments.map((e) => [e.id, e.courseId]));
   const referralByApplication = new Map(referrals.map((r) => [r.referredApplicationId, r]));
@@ -313,7 +316,13 @@ export default async function AcademyApplicationsPage({
               )}
               <p className="mt-3 text-sm text-brand-dark dark:text-white">
                 <span className="text-brand-gray dark:text-white/60">Courses: </span>
-                {a.courseIds.map((id) => courseTitle.get(id) ?? "(deleted course)").join(", ")}
+                {a.courseIds
+                  .map((id) => {
+                    const title = courseTitle.get(id) ?? "(deleted course)";
+                    const intake = intakeName.get(a.intakeIds[id]);
+                    return intake ? `${title} (${intake})` : title;
+                  })
+                  .join(", ")}
               </p>
               {Object.keys(a.answers).length > 0 && (
                 <AnswersList answers={describeAnswers(a.answers, "en", "super_admin")} />

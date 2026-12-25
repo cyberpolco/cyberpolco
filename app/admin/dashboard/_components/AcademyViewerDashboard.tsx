@@ -7,6 +7,8 @@ import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
 import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
+import { getIntakes } from "@/lib/db/intakes";
+import { withIntakeDates } from "@/lib/academy/intakes";
 import { getPortalI18n } from "@/lib/i18n/portal";
 
 // The learner's home: a greeting, one big "pick up where you left off"
@@ -41,9 +43,11 @@ export default async function AcademyViewerDashboard({
   }
 
   const now = new Date();
+  const intakes = await getIntakes();
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const rows = enrollments.map((e) => {
-    const course = courseById.get(e.courseId);
+    const ownCourse = courseById.get(e.courseId);
+    const course = ownCourse && withIntakeDates(ownCourse, intakes.find((i) => i.id === e.intakeId));
     const locked = courseHasFee(course) && !e.feePaid;
     return {
       enrollment: e,

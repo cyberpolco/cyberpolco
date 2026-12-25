@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, ArrowRight, CircleCheckBig, RotateCcw, X } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
-import { getAcademyCourseById } from "@/lib/db/academy";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { nextStepAfterLesson, type NextStep } from "@/lib/academy/sequence";
 import { updateOwnProgressAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -23,7 +23,7 @@ export default async function LessonDetailPage({
   const { enrollmentId, moduleId, lessonId } = await params;
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
-  const course = await getAcademyCourseById(enrollment.courseId);
+  const course = await getCourseForEnrollment(enrollment);
   if (!course) notFound();
 
   // Fee lock is enforced at the course level (my-courses/[enrollmentId]) —

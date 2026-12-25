@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
-import { getAcademyCourseById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
 import { findQuizById, isQuizAvailable } from "@/lib/academy/quiz";
 import { canShowAnswers, courseStanding } from "@/lib/academy/standing";
@@ -54,7 +55,7 @@ export default async function QuizPage({
   const { enrollmentId, quizId } = await params;
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
-  const course = await getAcademyCourseById(enrollment.courseId);
+  const course = await getCourseForEnrollment(enrollment);
   const quiz = course ? findQuizById(course, quizId) : undefined;
   if (!course || !quiz) notFound();
 

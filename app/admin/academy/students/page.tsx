@@ -5,6 +5,7 @@ import { getPendingChanges } from "@/lib/db/pending-changes";
 import { progressPercent } from "@/lib/academy/progress";
 import { courseStanding } from "@/lib/academy/standing";
 import { possibleTeachers } from "@/lib/certificates/teacher";
+import { getIntakes } from "@/lib/db/intakes";
 import { getUsers } from "@/lib/db/users";
 import { canOpenStudent } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
@@ -19,12 +20,13 @@ export default async function AcademyStudentsPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [allEnrollments, courses, pendingChanges, submissions, users] = await Promise.all([
+  const [allEnrollments, courses, pendingChanges, submissions, users, intakes] = await Promise.all([
     getAcademyEnrollments(),
     getAcademyCourses(),
     getPendingChanges("pending"),
     getLatestSubmissionResults(),
     getUsers(),
+    getIntakes(),
   ]);
   const enrollments = allEnrollments.filter((e) => canOpenStudent(session, e));
   const courseById = new Map(courses.map((c) => [c.id, c]));
@@ -73,6 +75,10 @@ export default async function AcademyStudentsPage({
               return [e.id, { course: course?.en.title ?? "—", progress: progressPercent(e, course) }];
             })
           )}
+          // Only those with students here: a teacher sees their own groups.
+          intakes={intakes
+            .filter((i) => enrollments.some((e) => e.intakeId === i.id))
+            .map((i) => ({ id: i.id, name: i.nameEn, course: courseById.get(i.courseId)?.en.title ?? "—" }))}
           pendingTargetIds={pendingTargetIds}
           readyIds={readyIds}
           teachers={possibleTeachers(users).map((u) => ({ id: u.id, name: u.name! }))}

@@ -25,6 +25,8 @@ export type AcademyApplication = {
   reviewNote: string | null;
   referralCode: string | null;
   teacherId: string | null;
+  // Course id -> intake id, for the courses that have intakes.
+  intakeIds: Record<string, string>;
 };
 
 export async function createAcademyApplication(application: AcademyApplication): Promise<void> {
@@ -94,7 +96,7 @@ export async function getOpenAcademyApplicationByEmail(email: string): Promise<A
 // application (see getOpenAcademyApplicationByEmail).
 export async function updateAcademyApplicationDetails(
   id: string,
-  details: Pick<AcademyApplication, "firstName" | "lastName" | "phone" | "locale" | "courseIds" | "answers"> &
+  details: Pick<AcademyApplication, "firstName" | "lastName" | "phone" | "locale" | "courseIds" | "intakeIds" | "answers"> &
     Partial<Pick<AcademyApplication, "referralCode" | "teacherId">>
 ): Promise<void> {
   await db

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, BookOpen, Users, ClipboardList, GraduationCap, UserPlus } from "lucide-react";
+import { Award, BookOpen, CalendarDays, Users, ClipboardList, GraduationCap, UserPlus } from "lucide-react";
 import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import { getOrCreateTeacherCode, getTeacherByCode } from "@/lib/db/teacher-links";
@@ -13,6 +13,13 @@ const sections = [
     label: "Courses",
     description: "Build courses with modules and lessons.",
     icon: BookOpen,
+  },
+  {
+    href: "/admin/academy/intakes",
+    label: "Intakes",
+    description: "Run a course several times, each with its own dates, places and teacher.",
+    icon: CalendarDays,
+    superAdminOnly: true,
   },
   {
     href: "/admin/academy/students",

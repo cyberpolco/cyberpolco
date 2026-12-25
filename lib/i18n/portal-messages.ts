@@ -203,6 +203,14 @@ const en = {
     privacy: "We use this information to manage your registration and classes.",
     privacyLink: "Read our privacy policy",
   },
+  intakes: {
+    label: "Intake",
+    choose: "Choose an intake",
+    dates: (start: string, end: string) => `${start} to ${end}`,
+    selfPaced: "Self-paced: start any time",
+    noneOpen: "No intake is open for registration right now.",
+    unavailable: "That intake is full or closed. Please choose another one.",
+  },
   payment: {
     referralReward: (percent: number) => `Referral reward: you pay only ${percent}% for this course.`,
     pay: (price: string) => `Pay ${price}`,
@@ -226,6 +234,7 @@ const en = {
     // Staff see PawaPay's own status codes, unchanged.
     status: (status: string) => status,
     errors: {
+      intakeUnavailable: "Choose an intake that is still open.",
       chooseOption: "Choose one of this course's pricing options.",
       invalidPhone: "Enter a valid phone number with country code, e.g. +243991234567.",
       verifyFailed: "Couldn't verify that phone number. Double-check it and try again.",
@@ -566,6 +575,14 @@ const fr: PortalMessages = {
     privacy: "Nous utilisons ces informations pour gérer votre inscription et vos cours.",
     privacyLink: "Lire notre politique de confidentialité",
   },
+  intakes: {
+    label: "Session",
+    choose: "Choisissez une session",
+    dates: (start: string, end: string) => `du ${start} au ${end}`,
+    selfPaced: "À votre rythme : commencez quand vous voulez",
+    noneOpen: "Aucune session n'est ouverte aux inscriptions pour le moment.",
+    unavailable: "Cette session est complète ou fermée. Veuillez en choisir une autre.",
+  },
   payment: {
     referralReward: (percent: number) => `Récompense de parrainage : vous ne payez que ${percent} % de ce cours.`,
     pay: (price: string) => `Payer ${price}`,
@@ -595,6 +612,7 @@ const fr: PortalMessages = {
             ? "Refusé"
             : "En cours",
     errors: {
+      intakeUnavailable: "Choisissez une session encore ouverte.",
       chooseOption: "Choisissez l'une des formules proposées pour ce cours.",
       invalidPhone: "Saisissez un numéro valide avec l'indicatif pays. Ex. : +243991234567.",
       verifyFailed: "Impossible de vérifier ce numéro. Vérifiez-le et réessayez.",

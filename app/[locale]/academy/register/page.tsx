@@ -5,6 +5,9 @@ import { Link } from "@/i18n/navigation";
 import { getAcademyCourses, getEnrollmentByStudentId } from "@/lib/db/academy";
 import { getReferrerByCode } from "@/lib/db/referrals";
 import { getTeacherByCode } from "@/lib/db/teacher-links";
+import { getIntakes } from "@/lib/db/intakes";
+import { intakeName, intakeQuestion } from "@/lib/academy/intakes";
+import { formatShortDate, todayIso } from "@/lib/starlink/billing";
 import { getSettings } from "@/lib/db/settings";
 import { formatUsdCents } from "@/lib/content/money";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
@@ -32,7 +35,11 @@ export default async function AcademyRegisterPage({
   const { ref, teacher: teacherParam } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("academyRegister");
-  const [courses, { academyRegistrationFeeCents }] = await Promise.all([getAcademyCourses(), getSettings()]);
+  const [courses, { academyRegistrationFeeCents }, intakes] = await Promise.all([
+    getAcademyCourses(),
+    getSettings(),
+    getIntakes(),
+  ]);
   const feeLabel = formatUsdCents(academyRegistrationFeeCents);
 
   // Refer-a-friend link: show who invited them (first name only) and carry
@@ -45,6 +52,24 @@ export default async function AcademyRegisterPage({
   const teacherCode = typeof teacherParam === "string" ? teacherParam.trim().toUpperCase().slice(0, 32) : "";
   const teacher = await getTeacherByCode(teacherCode);
 
+  const today = todayIso();
+  const intakeChoice = (course: (typeof courses)[number]): RegistrationCourseOption["intake"] => {
+    const question = intakeQuestion(course, intakes, today);
+    return (
+      question && {
+        selfPaced: question.selfPaced,
+        options: question.options.map((i) => ({
+          id: i.id,
+          label: t("intakeDates", {
+            name: intakeName(i, locale),
+            start: formatShortDate(i.startDate, locale),
+            end: formatShortDate(i.endDate, locale),
+          }),
+        })),
+      }
+    );
+  };
+
   const options: RegistrationCourseOption[] = courses
     .map((c) => ({
       id: c.id,
@@ -52,6 +77,7 @@ export default async function AcademyRegisterPage({
       description: c[locale].description,
       priceLabel: courseHasFee(c) ? formatCoursePricing(c) : t("free"),
       asksProfile: c.collectsLearnerProfile,
+      intake: intakeChoice(c),
     }))
     .sort((a, b) => a.title.localeCompare(b.title, locale));
 

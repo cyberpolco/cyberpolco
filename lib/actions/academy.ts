@@ -27,7 +27,7 @@ import {
   updateQuizAnswerReview,
   recomputeSubmissionScore,
   setEnrollmentCompletedLessons,
-  setEnrollmentLearningMode,
+  setEnrollmentChoice,
   markEnrollmentFeePaid,
   type AcademyCourse,
   type AcademyEnrollment,
@@ -47,6 +47,10 @@ import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { deleteLearnerProfile, getLearnerProfile, saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { lessonAvailability } from "@/lib/academy/availability";
+import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { answerIntakeQuestion, choosableIntakes, intakeQuestion, teacherAfterIntake } from "@/lib/academy/intakes";
+import { getIntakeById, getIntakes } from "@/lib/db/intakes";
+import { todayIso } from "@/lib/starlink/billing";
 import {
   isQuizAvailable,
   scoreMultipleChoice,
@@ -324,6 +328,11 @@ export async function createEnrollmentAction(formData: FormData) {
     learningModeFeeCents(course, paidMode) !== null;
   const now = new Date().toISOString();
 
+  // Staff may pick any intake, even a full or closed one.
+  const intakeId = field(formData, "intakeId");
+  const intake = intakeId && !(markPaid && paidMode === "self_paced") ? await getIntakeById(intakeId) : undefined;
+  if (intake && intake.courseId !== courseId) throw new Error("Choose one of this course's intakes.");
+
   const enrollment: AcademyEnrollment = {
     id: crypto.randomUUID(),
     ...identity,
@@ -336,7 +345,8 @@ export async function createEnrollmentAction(formData: FormData) {
     feePaidBy: markPaid ? session.userId : null,
     learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
-    teacherId: chosenTeacherId || sharedTeacherId(otherEnrollments),
+    teacherId: chosenTeacherId || intake?.teacherId || sharedTeacherId(otherEnrollments),
+    intakeId: intake?.id ?? null,
     createdAt: now,
     createdBy: session.userId,
   };
@@ -496,6 +506,13 @@ export async function initiateAcademyDepositAction(
     learningMode === "self_paced" || learningMode === "classroom" ? learningModeFeeCents(course, learningMode) : null;
   if (!feeCents) return { ok: false, message: t.payment.errors.chooseOption };
 
+  // A classroom learner joins one of the course's intakes, if it has any.
+  const intakes = learningMode === "classroom" ? (await getIntakes()).filter((i) => i.courseId === course.id) : [];
+  const intake = choosableIntakes(intakes, course.id, todayIso(), enrollment.intakeId).find(
+    (i) => i.id === field(formData, "intakeId")
+  );
+  if (intakes.length > 0 && !intake) return { ok: false, message: t.payment.errors.intakeUnavailable };
+
   const phoneNumber = field(formData, "phoneNumber").trim();
   if (!PHONE_REGEX.test(phoneNumber)) {
     return { ok: false, message: t.payment.errors.invalidPhone };
@@ -520,7 +537,15 @@ export async function initiateAcademyDepositAction(
   if (history.some((t) => IN_PROGRESS_STATUSES.has(t.status))) {
     return { ok: false, message: t.payment.errors.alreadyPending };
   }
-  await setEnrollmentLearningMode(enrollment.id, learningMode);
+  await setEnrollmentChoice(enrollment.id, {
+    learningMode,
+    intakeId: intake?.id ?? null,
+    teacherId: teacherAfterIntake(
+      enrollment.teacherId,
+      intakes.find((i) => i.id === enrollment.intakeId),
+      intake ?? null
+    ),
+  });
 
   // Refer-a-friend: an unused reward lowers this payment. It's
   // reserved for this deposit below and only used up when it completes.
@@ -618,7 +643,7 @@ export async function updateOwnProgressAction(formData: FormData) {
   const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
   if (!enrollment || enrollment.studentId !== studentId) redirect("/admin/academy/my-courses");
 
-  const course = await getAcademyCourseById(enrollment.courseId);
+  const course = await getCourseForEnrollment(enrollment);
   if (courseHasFee(course) && !enrollment.feePaid) redirect("/admin/academy/my-courses");
 
   const lessonId = field(formData, "lessonId");
@@ -659,7 +684,10 @@ export async function selfEnrollAction(formData: FormData) {
   // without (valid) answers is sent to the questions page, which posts back.
   if (course.collectsLearnerProfile && !(await getLearnerProfile(identity.studentId))) {
     const parsed = parseRegistrationAnswers(formData);
-    if (!parsed.ok) redirect(`/admin/academy/my-courses/enroll?course=${encodeURIComponent(courseId)}`);
+    if (!parsed.ok) {
+      const query = new URLSearchParams({ course: courseId, intake: field(formData, "intakeId") });
+      redirect(`/admin/academy/my-courses/enroll?${query}`);
+    }
     await saveLearnerProfile(identity.studentId, parsed.answers);
     revalidatePath("/admin/academy/profile");
     revalidatePath("/admin/dashboard");
@@ -668,6 +696,12 @@ export async function selfEnrollAction(formData: FormData) {
   // Already enrolled: they only came to complete their profile (ProfilePrompt).
   const existing = await getEnrollmentsByStudentId(identity.studentId);
   if (existing.some((e) => e.courseId === courseId)) redirect("/admin/academy/my-courses");
+
+  const intake = answerIntakeQuestion(
+    intakeQuestion(course, await getIntakes(), todayIso()),
+    field(formData, "intakeId")
+  );
+  if (intake === undefined) redirect("/admin/academy/my-courses?intake=unavailable");
 
   const enrollment: AcademyEnrollment = {
     id: crypto.randomUUID(),
@@ -684,7 +718,8 @@ export async function selfEnrollAction(formData: FormData) {
     feePaidBy: null,
     learningMode: null,
     lessonAvailability: {},
-    teacherId: sharedTeacherId(existing),
+    teacherId: intake?.teacherId ?? sharedTeacherId(existing),
+    intakeId: intake?.id ?? null,
     createdAt: new Date().toISOString(),
     createdBy: session.userId,
   };
@@ -707,7 +742,7 @@ export async function submitQuizAction(formData: FormData) {
   const enrollment = await getAcademyEnrollmentById(field(formData, "enrollmentId"));
   if (!enrollment || enrollment.studentId !== studentId) redirect("/admin/academy/my-courses");
 
-  const course = await getAcademyCourseById(enrollment.courseId);
+  const course = await getCourseForEnrollment(enrollment);
   const quizId = field(formData, "quizId");
   const quiz = findQuizById(course, quizId);
   const resultPath = `/admin/academy/my-courses/${enrollment.id}/quiz/${quizId}`;

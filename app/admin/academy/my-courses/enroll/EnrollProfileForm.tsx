@@ -8,10 +8,13 @@ import SubmitButton from "@/app/admin/_components/SubmitButton";
 
 export default function EnrollProfileForm({
   courseId,
+  intakeId,
   locale,
   text,
 }: {
   courseId: string;
+  // Picked on My Courses, checked again when this is sent.
+  intakeId: string;
   locale: "fr" | "en";
   text: {
     required: string;
@@ -42,6 +45,7 @@ export default function EnrollProfileForm({
       className="mt-6 space-y-5"
     >
       <input type="hidden" name="courseId" value={courseId} />
+      <input type="hidden" name="intakeId" value={intakeId} />
       <ProfileQuestionFields
         locale={locale}
         errors={errors}

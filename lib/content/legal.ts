@@ -242,7 +242,7 @@ export const legalContent = {
         },
         {
           heading: "2. Frais de cours de l'Academy",
-          body: "Les frais d'un cours sont remboursables si vous en faites la demande avant le début du cours. Aucun remboursement n'est possible une fois le cours commencé. Si nous annulons un cours ou en reportons le début, vous pouvez choisir un remboursement ou un transfert vers une autre session.",
+          body: "Les frais d'un cours sont remboursables si vous en faites la demande avant le début du cours. Pour un cours organisé en sessions, il s'agit de la date de début de votre session. Aucun remboursement n'est possible une fois le cours commencé. Si nous annulons un cours ou en reportons le début, vous pouvez choisir un remboursement ou un transfert vers une autre session.",
         },
         {
           heading: "3. Abonnements Starlink",
@@ -286,7 +286,7 @@ export const legalContent = {
         },
         {
           heading: "2. Academy course fees",
-          body: "A course fee is refundable if you request it before the course starts. No refund is possible once the course has started. If we cancel a course or postpone its start, you can choose a refund or a transfer to another session.",
+          body: "A course fee is refundable if you request it before the course starts. For a course taught in intakes, that is the start date of your intake. No refund is possible once the course has started. If we cancel a course or postpone its start, you can choose a refund or a transfer to another intake.",
         },
         {
           heading: "3. Starlink subscriptions",
@@ -459,7 +459,7 @@ export const legalContent = {
             "Course access is personal and non-transferable. Course materials (videos, documents, quizzes) are for your personal use only: you may not copy, record, resell or share them.",
             "Quiz and assessment answers must be your own work. Some written answers may receive an automatically suggested grade; a teacher always approves or adjusts the final grade.",
             "A certificate is issued when the course completion requirements are met. We may withdraw a certificate obtained through fraud or plagiarism.",
-            "Schedules, teachers and content may change. If we cancel a course or postpone its start, you can choose a refund or a transfer to another session.",
+            "Schedules, teachers and content may change. If we cancel a course or postpone its start, you can choose a refund or a transfer to another intake.",
             "Registering a minor requires the consent of a parent or guardian, who accepts these terms on the minor's behalf.",
           ],
         },

@@ -9,9 +9,18 @@ import ProfileQuestionFields from "@/components/academy/ProfileQuestionFields";
 import TurnstileWidget from "@/components/forms/TurnstileWidget";
 import { submitAcademyRegistrationAction } from "@/lib/actions/registration";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
+import { NO_INTAKE } from "@/lib/academy/intakes";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 
-export type RegistrationCourseOption = { id: string; title: string; description: string; priceLabel: string; asksProfile: boolean };
+export type RegistrationCourseOption = {
+  id: string;
+  title: string;
+  description: string;
+  priceLabel: string;
+  asksProfile: boolean;
+  // Null = nothing to choose. No options and not self-paced = nothing open.
+  intake: { options: { id: string; label: string }[]; selfPaced: boolean } | null;
+};
 
 type FieldName = "firstName" | "lastName" | "email" | "phone" | "courseIds" | (string & {});
 
@@ -66,6 +75,10 @@ export default function RegistrationForm({
     if (!EMAIL_PATTERN.test(String(formData.get("email") ?? "").trim())) next.email = t("invalidEmail");
     if (!PHONE_REGEX.test(phone)) next.phone = t("invalidPhone");
     if (formData.getAll("courseIds").length === 0) next.courseIds = t("chooseCourse");
+    for (const c of courses) {
+      const name = `intake_${c.id}`;
+      if (c.intake && chosenCourseIds.includes(c.id) && !formData.get(name)) next[name] = t("required");
+    }
     const answers = parseRegistrationAnswers(formData, asksProfile ? undefined : []);
     if (!answers.ok) {
       for (const id of answers.questionIds) {
@@ -185,31 +198,67 @@ export default function RegistrationForm({
         <legend className={labelClass}>{t("courses")}</legend>
         <p className="mb-3 text-xs text-brand-gray">{t("coursesHint")}</p>
         <div className="space-y-2">
-          {courses.map((course) => (
-            <label
-              key={course.id}
-              className="flex cursor-pointer items-start gap-3 rounded-lg border border-black/10 p-4 hover:border-brand-blue has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5"
-            >
-              <input
-                type="checkbox"
-                name="courseIds"
-                value={course.id}
-                onChange={(e) => {
-                  const { checked } = e.currentTarget;
-                  setChosenCourseIds((ids) => (checked ? [...ids, course.id] : ids.filter((id) => id !== course.id)));
-                  clearError("courseIds");
-                }}
-                className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
-              />
-              <span className="min-w-0">
-                <span className="block font-semibold text-brand-dark">{course.title}</span>
-                {course.description && (
-                  <span className="mt-0.5 block text-sm text-brand-gray line-clamp-2">{course.description}</span>
+          {courses.map((course) => {
+            const { intake } = course;
+            const closed = !!intake && intake.options.length === 0 && !intake.selfPaced;
+            const intakeField = `intake_${course.id}`;
+            return (
+              <div
+                key={course.id}
+                className="rounded-lg border border-black/10 hover:border-brand-blue has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5"
+              >
+                <label
+                  className={`flex items-start gap-3 p-4 ${closed ? "opacity-60" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="checkbox"
+                    name="courseIds"
+                    value={course.id}
+                    disabled={closed}
+                    onChange={(e) => {
+                      const { checked } = e.currentTarget;
+                      setChosenCourseIds((ids) => (checked ? [...ids, course.id] : ids.filter((id) => id !== course.id)));
+                      clearError("courseIds");
+                    }}
+                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-brand-dark">{course.title}</span>
+                    {course.description && (
+                      <span className="mt-0.5 block text-sm text-brand-gray line-clamp-2">{course.description}</span>
+                    )}
+                    <span className="mt-1 block text-xs font-medium text-brand-blue">{course.priceLabel}</span>
+                  </span>
+                </label>
+                {closed && <p className="px-4 pb-4 text-sm text-brand-gray">{t("intakeNoneOpen")}</p>}
+                {intake && !closed && chosenCourseIds.includes(course.id) && (
+                  <div className="px-4 pb-4 sm:pl-11">
+                    <label htmlFor={intakeField} className={labelClass}>
+                      {t("intakeLabel")}
+                    </label>
+                    <select
+                      id={intakeField}
+                      name={intakeField}
+                      defaultValue=""
+                      onChange={() => clearError(intakeField)}
+                      className={`${inputClass(intakeField)} bg-white`}
+                    >
+                      <option value="" disabled>
+                        {t("intakeChoose")}
+                      </option>
+                      {intake.options.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                      {intake.selfPaced && <option value={NO_INTAKE}>{t("intakeSelfPaced")}</option>}
+                    </select>
+                    {errorText(intakeField)}
+                  </div>
                 )}
-                <span className="mt-1 block text-xs font-medium text-brand-blue">{course.priceLabel}</span>
-              </span>
-            </label>
-          ))}
+              </div>
+            );
+          })}
         </div>
         {errorText("courseIds")}
       </fieldset>
