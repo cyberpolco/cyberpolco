@@ -35,7 +35,7 @@ export default function MobileNav({
       <header
         className={`flex items-center justify-between gap-3 px-4 py-3 ${
           branded
-            ? "dark logo-surface border-b-4 border-brand-dark-2"
+            ? "border-b-4 border-brand-dark-2 bg-white dark:border-white/10 dark:bg-brand-dark-2"
             : "border-b border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
         }`}
       >
@@ -53,11 +53,7 @@ export default function MobileNav({
       {open && (
         <div className="fixed inset-0 z-50 flex">
           <div className="flex-1 bg-black/40" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div
-            className={`flex w-72 max-w-[80vw] flex-col overflow-y-auto p-5 ${
-              branded ? "dark logo-surface" : "bg-white dark:bg-brand-dark-2"
-            }`}
-          >
+          <div className="flex w-72 max-w-[80vw] flex-col overflow-y-auto bg-white p-5 dark:bg-brand-dark-2">
             <div className="mb-8 flex items-center justify-between gap-3">
               <PortalWordmark roleBadge={roleBadge} branded={branded} />
               <button

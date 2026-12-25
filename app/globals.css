@@ -149,7 +149,7 @@
 
 /*
  * The logo's own background: black with its solid and outlined triangles.
- * Used by the learner and teacher portals (menu and highlight cards).
+ * Used by the learner and teacher portals (highlight cards).
  */
 .logo-surface {
   background-color: var(--color-brand-black);
