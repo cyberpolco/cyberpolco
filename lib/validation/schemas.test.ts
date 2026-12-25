@@ -47,7 +47,8 @@ describe("applicationSchema", () => {
   const validApplication = {
     jobSlug: "security-analyst",
     jobTitle: "Security Analyst",
-    name: "Jane Doe",
+    firstName: "Jane",
+    lastName: "Doe",
     email: "jane@example.com",
     phone: "+264 81 123 4567",
     website: "",
@@ -67,9 +68,9 @@ describe("applicationSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects a missing name/email/phone", () => {
-    const withoutName: Partial<typeof validApplication> = { ...validApplication };
-    delete withoutName.name;
-    expect(applicationSchema.safeParse(withoutName).success).toBe(false);
+  it("needs a first name and a surname", () => {
+    for (const field of ["firstName", "lastName"]) {
+      expect(applicationSchema.safeParse({ ...validApplication, [field]: " " }).success).toBe(false);
+    }
   });
 });

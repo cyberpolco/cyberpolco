@@ -22,7 +22,9 @@ const { POST } = await import("./route");
 const validFields: Record<string, string> = {
   jobSlug: "soc-analyst",
   jobTitle: "SOC Analyst",
-  name: "Ada Lovelace",
+  firstName: "Ada",
+  lastName: "Lovelace",
+  middleName: "",
   email: "ada@example.com",
   phone: "+1 555 0100",
   message: "I'd love to join the team.",
@@ -102,6 +104,12 @@ describe("POST /api/apply", () => {
         subject: "Your application has been received",
       })
     );
+  });
+
+  it("joins the three names in the order of the form", async () => {
+    await POST(makeRequest({ ...validFields, firstName: "Léon", lastName: "Kabongo", middleName: "Mwamba" }));
+
+    expect(addApplication).toHaveBeenCalledWith(expect.objectContaining({ name: "Léon Kabongo Mwamba" }));
   });
 
   it("sends the French acknowledgement subject for locale=fr", async () => {

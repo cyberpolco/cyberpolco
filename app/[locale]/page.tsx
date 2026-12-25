@@ -317,7 +317,7 @@ export default async function HomePage({
             <h2 className="relative mt-5 text-3xl font-bold text-brand-dark">{vision.title}</h2>
             <p className="relative mt-3 text-base text-brand-gray">{vision.body}</p>
           </div>
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-brand-dark bg-[radial-gradient(circle_at_45%_28%,rgba(98,111,218,0.75),transparent_50%),radial-gradient(circle_at_100%_75%,rgba(227,72,79,0.8),transparent_60%),linear-gradient(135deg,#1a2252,#0f1220_60%,#3a1226)]">
+          <div className="relative aspect-square overflow-hidden rounded-2xl brand-glow">
             <Image
               src="/images/cofounder-portrait.webp"
               alt=""

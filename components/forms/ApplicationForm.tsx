@@ -80,14 +80,43 @@ export default function ApplicationForm({
       {/* Honeypot */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" />
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="apply-firstName" className="mb-1 block text-sm font-medium text-brand-dark">
+            {locale === "fr" ? "Prénom" : "First name"}
+          </label>
+          <input
+            id="apply-firstName"
+            name="firstName"
+            required
+            maxLength={60}
+            autoComplete="given-name"
+            className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue"
+          />
+        </div>
+        <div>
+          <label htmlFor="apply-lastName" className="mb-1 block text-sm font-medium text-brand-dark">
+            {locale === "fr" ? "Nom" : "Surname (last name)"}
+          </label>
+          <input
+            id="apply-lastName"
+            name="lastName"
+            required
+            maxLength={60}
+            autoComplete="family-name"
+            className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue"
+          />
+        </div>
+      </div>
       <div>
-        <label htmlFor="apply-name" className="mb-1 block text-sm font-medium text-brand-dark">
-          {locale === "fr" ? "Nom complet" : "Full name"}
+        <label htmlFor="apply-middleName" className="mb-1 block text-sm font-medium text-brand-dark">
+          {locale === "fr" ? "Postnom (optionnel)" : "Middle name (optional)"}
         </label>
         <input
-          id="apply-name"
-          name="name"
-          required
+          id="apply-middleName"
+          name="middleName"
+          maxLength={60}
+          autoComplete="additional-name"
           className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue"
         />
       </div>

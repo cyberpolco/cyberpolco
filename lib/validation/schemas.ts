@@ -32,7 +32,10 @@ export const articleSubscribeSchema = z.object({
 export const applicationSchema = z.object({
   jobSlug: z.string().min(1),
   jobTitle: z.string().min(1),
-  name: z.string().trim().min(2).max(120),
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().min(1).max(60),
+  // "Postnom" in French. Optional: not everyone has one.
+  middleName: z.string().trim().max(60).optional().default(""),
   email: z.string().trim().email().max(200),
   phone: z.string().trim().min(5).max(40),
   message: z.string().trim().max(5000).optional().default(""),

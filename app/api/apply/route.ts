@@ -59,7 +59,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "A CV file is required." }, { status: 400 });
   }
 
-  const { jobSlug, jobTitle, name, email, phone, message, locale } = parsed.data;
+  const { jobSlug, jobTitle, firstName, lastName, middleName, email, phone, message, locale } = parsed.data;
+  // Stored as one name, in the order of the form.
+  const name = [firstName, lastName, middleName].filter(Boolean).join(" ");
 
   let application;
   try {

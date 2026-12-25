@@ -48,20 +48,20 @@ export default async function CareersPage({
             <Link
               key={job.id}
               href={`/careers/${job.slug}`}
-              className="flex flex-col justify-between gap-2 rounded-2xl border border-black/5 p-6 transition-shadow hover:shadow-lg sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-2 brand-glow rounded-2xl p-6 transition-shadow hover:shadow-xl sm:flex-row sm:items-center"
             >
               <div>
-                <h2 className="text-lg font-semibold text-brand-dark">{job[locale].title}</h2>
-                <p className="mt-1 flex items-center gap-1 text-sm text-brand-gray">
+                <h2 className="text-lg font-semibold text-white">{job[locale].title}</h2>
+                <p className="mt-1 flex items-center gap-1 text-sm text-white/90">
                   <MapPin size={14} /> {job[locale].location} · {job[locale].type}
                 </p>
                 {job.closeAt && (
-                  <p className="mt-1 text-xs text-brand-gray">
+                  <p className="mt-1 text-xs text-white/90">
                     {t("closesOn", { date: new Date(job.closeAt).toLocaleDateString(locale) })}
                   </p>
                 )}
               </div>
-              <span className="text-sm font-semibold text-brand-red">
+              <span className="shrink-0 text-sm font-semibold text-white">
                 {locale === "fr" ? "Voir l'offre →" : "View role →"}
               </span>
             </Link>
