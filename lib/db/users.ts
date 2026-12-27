@@ -1,6 +1,7 @@
-import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "./client";
-import { users as usersTable } from "./schema";
+import { academyEnrollments, users as usersTable } from "./schema";
+import type { OwnNumbers } from "@/lib/messaging/own-numbers";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 
 export type { Role };
@@ -21,7 +22,7 @@ export type User = {
   phone: string | null;
   phoneUpdatedAt: string | null;
   sessionVersion: number;
-};
+} & OwnNumbers;
 
 /**
  * A user as Client Components may receive it: whatever they are given is sent
@@ -123,9 +124,12 @@ const SESSION_VERSION_AFTER_SAVE = sql`${usersTable.sessionVersion} + case when
   is distinct from (excluded.password_hash, excluded.role, excluded.viewer_type, excluded.linked_id)
   then 1 else 0 end`;
 
-export async function saveUser(user: Omit<User, "sessionVersion">): Promise<void> {
+/** Numbers left out are kept as they are. */
+export async function saveUser(
+  user: Omit<User, "sessionVersion" | keyof OwnNumbers> & Partial<OwnNumbers>
+): Promise<void> {
   // A sessionVersion spread in from a loaded user may be out of date.
-  const values: Omit<User, "sessionVersion"> & { sessionVersion?: number } = {
+  const values: typeof user & { sessionVersion?: number } = {
     ...user,
     email: normalizeEmail(user.email),
   };
@@ -190,19 +194,49 @@ export async function getTechnicianEmails(): Promise<string[]> {
   return rows.map((r) => r.email);
 }
 
-/** Saved numbers of staff, by role or for one person. */
+/** WhatsApp numbers of staff, by role or for one person. */
 export async function getStaffPhones(who: { roles: Exclude<Role, "viewer">[] } | { userId: string }): Promise<string[]> {
   const rows = await db
-    .select({ phone: usersTable.phone })
+    .select({ phone: usersTable.phone, whatsappPhone: usersTable.whatsappPhone })
     .from(usersTable)
     .where(
       and(
         "roles" in who ? inArray(usersTable.role, who.roles) : eq(usersTable.id, who.userId),
-        ne(usersTable.role, "viewer"),
-        isNotNull(usersTable.phone)
+        ne(usersTable.role, "viewer")
       )
     );
-  return [...new Set(rows.flatMap((r) => (r.phone ? [r.phone] : [])))];
+  return [...new Set(rows.flatMap((r) => r.whatsappPhone ?? r.phone ?? []))];
+}
+
+const OWN_NUMBERS = {
+  momoPhone: usersTable.momoPhone,
+  smsPhone: usersTable.smsPhone,
+  whatsappPhone: usersTable.whatsappPhone,
+};
+
+export type NumbersOwner = { starlinkClientId: string } | { studentId: string };
+
+/** What a client or student set in their account; undefined without an account. */
+export async function getOwnNumbers(owner: NumbersOwner): Promise<OwnNumbers | undefined> {
+  const [row] =
+    "studentId" in owner
+      ? // The account is linked to any one of the student's courses.
+        await db
+          .select(OWN_NUMBERS)
+          .from(usersTable)
+          .innerJoin(academyEnrollments, eq(academyEnrollments.id, usersTable.linkedId))
+          .where(and(eq(usersTable.viewerType, "academy_student"), eq(academyEnrollments.studentId, owner.studentId)))
+          .limit(1)
+      : await db
+          .select(OWN_NUMBERS)
+          .from(usersTable)
+          .where(and(eq(usersTable.viewerType, "starlink_client"), eq(usersTable.linkedId, owner.starlinkClientId)))
+          .limit(1);
+  return row;
+}
+
+export async function saveOwnNumbers(userId: string, numbers: OwnNumbers): Promise<void> {
+  await db.update(usersTable).set(numbers).where(eq(usersTable.id, userId));
 }
 
 export async function getSuperAdminEmails(): Promise<string[]> {

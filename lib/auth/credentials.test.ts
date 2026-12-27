@@ -35,6 +35,9 @@ const adminUser = {
   linkedId: null,
   phone: null,
   phoneUpdatedAt: null,
+  momoPhone: null,
+  smsPhone: null,
+  whatsappPhone: null,
   sessionVersion: 1,
 };
 

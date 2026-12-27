@@ -9,6 +9,7 @@ import { getReceiptsForReference } from "@/lib/db/receipts";
 import { formatUsdCents } from "@/lib/content/money";
 import { isSubscriptionPayable } from "@/lib/starlink/subscription";
 import { initiateStarlinkDepositAction, refreshStarlinkDepositStatusAction } from "@/lib/actions/starlink";
+import MyNumbers from "@/app/admin/_components/MyNumbers";
 import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import RevealText from "@/app/admin/_components/RevealText";
 import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoneyButton";
@@ -17,16 +18,18 @@ import ReceiptsList from "@/app/admin/_components/ReceiptsList";
 import { getInvoicesForClient } from "@/lib/db/starlink-invoices";
 import { kitMonthlyPriceCents, kitPaymentStatus, kitRenewal, formatLongDate } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { myNumbers } from "@/lib/messaging/my-phone";
 import { fileHref } from "@/lib/files/href";
 
 export default async function MyInfoPage() {
   const session = await getSession();
   if (session?.role !== "viewer" || session.viewerType !== "starlink_client") redirect("/admin/dashboard");
 
-  const [client, settings, { locale, t }] = await Promise.all([
+  const [client, settings, { locale, t }, mine] = await Promise.all([
     session.linkedId ? getStarlinkClientById(session.linkedId) : Promise.resolve(undefined),
     getSettings(),
     getPortalI18n(),
+    myNumbers(session),
   ]);
   const m = t.starlink.myInfo;
   const opt = t.starlink.options;
@@ -82,6 +85,7 @@ export default async function MyInfoPage() {
             </dl>
           </section>
 
+          <MyNumbers />
           <WhatsappCard />
 
           {/* One wide card per kit */}
@@ -184,7 +188,7 @@ export default async function MyInfoPage() {
                             fieldName="siteId"
                             fieldValue={site.id}
                             priceLabel={formatUsdCents(priceCents)}
-                            defaultPhone={client.phone}
+                            defaultPhone={mine?.numbers.momo ?? client.phone}
                             pendingDeposit={pendingDepositsBySiteId.get(site.id) ?? null}
                             action={initiateStarlinkDepositAction}
                             refreshAction={refreshStarlinkDepositStatusAction}

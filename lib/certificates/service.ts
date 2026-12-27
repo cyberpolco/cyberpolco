@@ -137,6 +137,7 @@ export async function issueCertificate(
       await emailCertificate(certificate, enrollment.email);
       await notifyByPhone({
         phone: enrollment.phone,
+        owner: { studentId: enrollment.studentId },
         template: "certificate_ready_text",
         dedupeKey: `certificate:${certificate.id}`,
         vars: (locale) => ({

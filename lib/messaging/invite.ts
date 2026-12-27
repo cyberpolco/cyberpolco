@@ -7,7 +7,7 @@ import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { renderTemplate } from "@/lib/email/templates";
 import { BASE_URL } from "@/lib/seo";
-import { canonicalPhone } from "./notify";
+import { effectiveNumbers } from "./own-numbers";
 
 type Invitee = { phone: string; name: string; email: string; locale: "fr" | "en" };
 
@@ -32,7 +32,7 @@ export async function getWhatsappInvitees(): Promise<Invitee[]> {
     if (user.role !== "viewer" || !user.linkedId) continue;
     const client = user.viewerType === "starlink_client" ? clientById.get(user.linkedId) : undefined;
     const student = user.viewerType === "academy_student" ? enrollmentById.get(user.linkedId) : undefined;
-    const phone = canonicalPhone(client?.phone ?? student?.phone);
+    const phone = effectiveNumbers(user, client?.phone ?? student?.phone).whatsapp;
     const email = client?.email ?? student?.email;
     if (!phone || !email || asked.has(phone) || byPhone.has(phone)) continue;
     byPhone.set(phone, {

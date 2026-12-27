@@ -28,6 +28,9 @@ function user(overrides: Partial<User>): User {
     linkedId: "enr-1",
     phone: null,
     phoneUpdatedAt: null,
+    momoPhone: null,
+    smsPhone: null,
+    whatsappPhone: null,
     sessionVersion: 1,
     ...overrides,
   };

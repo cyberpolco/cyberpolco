@@ -45,3 +45,10 @@ export function splitPhone(phone: string | null): { countryCode: string; localNu
   const match = phone.match(/^\+(\d{1,3})([1-9]\d{8})$/);
   return match ? { countryCode: match[1], localNumber: match[2] } : { countryCode: "243", localNumber: "" };
 }
+
+/** "+243 99 123 45 67" → "+243991234567"; undefined if it isn't a usable number. */
+export function canonicalPhone(phone: string | null | undefined): string | undefined {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  // No country code starts with 0: "0991234567" was saved without one.
+  return !digits.startsWith("0") && PHONE_REGEX.test(`+${digits}`) ? `+${digits}` : undefined;
+}

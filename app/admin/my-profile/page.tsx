@@ -4,6 +4,7 @@ import { getUserById } from "@/lib/db/users";
 import { canUpdatePhone, nextPhoneUpdateDate } from "@/lib/auth/phone-cooldown";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/utils/date-format";
+import MyNumbers from "@/app/admin/_components/MyNumbers";
 import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import { ProfileHeader, ProfileRow, ProfileRows } from "@/app/admin/academy/_components/ProfileParts";
 import UpdatePhoneForm from "./_components/UpdatePhoneForm";
@@ -32,6 +33,7 @@ export default async function MyProfilePage({
         <ProfileRow icon={<KeyRound size={16} />} label="Sign-in email" value={user.email} />
         <ProfileRow icon={<Phone size={16} />} label="Phone number" value={user.phone ?? "Not set yet"} />
       </ProfileRows>
+      <MyNumbers />
       <WhatsappCard />
 
       <h2 className="mt-8 text-lg font-semibold text-brand-dark dark:text-white">Change my phone number</h2>

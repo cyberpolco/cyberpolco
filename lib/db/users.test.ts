@@ -17,6 +17,9 @@ function makeUser(role: Role, overrides: Partial<User> = {}): User {
     linkedId: null,
     phone: null,
     phoneUpdatedAt: null,
+    momoPhone: null,
+    smsPhone: null,
+    whatsappPhone: null,
     sessionVersion: 1,
     ...overrides,
   };

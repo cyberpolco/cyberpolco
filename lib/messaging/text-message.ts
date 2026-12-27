@@ -68,6 +68,19 @@ export async function queueWhatsapp(message: {
   }
 }
 
+/** Undefined when the service can't tell right now. */
+export async function isOnWhatsapp(phone: string): Promise<boolean | undefined> {
+  if (!whatsappConfigured()) return undefined;
+  try {
+    const res = await callWhatsappGateway("/check", { method: "POST", body: { phone } });
+    if (!res.ok) return undefined;
+    const { exists } = (await res.json()) as { exists?: unknown };
+    return typeof exists === "boolean" ? exists : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 type AfricasTalkingResponse = { SMSMessageData?: { Recipients?: { statusCode?: number }[] } };
 
 /** True once Africa's Talking has accepted the SMS (100-102 = accepted). */

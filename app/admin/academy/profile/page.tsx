@@ -12,6 +12,7 @@ import { getPortalI18n } from "@/lib/i18n/portal";
 import { describeAnswers } from "@/lib/academy/registration-questions";
 import AnswersList from "@/app/admin/academy/_components/AnswersList";
 import { ProfileHeader, ProfileRow, ProfileRows } from "@/app/admin/academy/_components/ProfileParts";
+import MyNumbers from "@/app/admin/_components/MyNumbers";
 import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import LanguageToggle from "@/app/admin/_components/LanguageToggle";
 
@@ -84,6 +85,7 @@ export default async function MyInformationPage() {
             {t.profile.contactAdmin}
           </p>
 
+          <MyNumbers />
           <WhatsappCard />
 
           <div className="mt-6 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2">

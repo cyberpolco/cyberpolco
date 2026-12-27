@@ -25,6 +25,8 @@ import { nextLoginId } from "@/lib/db/login-ids";
 import { getAcademyEnrollmentById, getEnrollmentsByStudentId } from "@/lib/db/academy";
 import { sendLearnerAccountEmail } from "@/lib/academy/registration";
 import { assignStudentLoginId } from "@/lib/academy/login-migration";
+import { OWN_NUMBER_FIELDS, parseOwnNumbers, type OwnNumbers } from "@/lib/messaging/own-numbers";
+import { isOnWhatsapp } from "@/lib/messaging/text-message";
 import { reportProblem } from "@/lib/problems/report";
 
 const MIN_PASSWORD_LENGTH = 10;
@@ -48,6 +50,25 @@ function parseViewerLink(
   return { viewerType: viewerType as ViewerType, linkedId };
 }
 
+/** The optional mobile money, SMS and WhatsApp numbers, or an error code for the form. */
+async function readOwnNumbers(formData: FormData, current?: OwnNumbers): Promise<OwnNumbers | "numbers" | "not-on-whatsapp"> {
+  const parsed = parseOwnNumbers(formData);
+  if (!parsed.ok) return "numbers";
+  const { whatsappPhone } = parsed.numbers;
+  if (whatsappPhone && whatsappPhone !== current?.whatsappPhone && (await isOnWhatsapp(whatsappPhone)) === false) {
+    return "not-on-whatsapp";
+  }
+  return parsed.numbers;
+}
+
+/** Null when the number was left empty (the country code is prefilled). */
+function readMainPhone(formData: FormData): { phone: string | null } | "phone" {
+  const localNumber = String(formData.get("localNumber") || "").trim();
+  if (!localNumber) return { phone: null };
+  const parsed = phoneInputSchema.safeParse({ countryCode: String(formData.get("countryCode") || "").trim(), localNumber });
+  return parsed.success ? { phone: composePhone(parsed.data.countryCode, parsed.data.localNumber) } : "phone";
+}
+
 export async function createUserAction(formData: FormData) {
   const session = await requireRole(["super_admin"]);
 
@@ -63,6 +84,10 @@ export async function createUserAction(formData: FormData) {
   if (!viewerLink) {
     redirect("/admin/users/new?error=viewer-link");
   }
+  const mainPhone = readMainPhone(formData);
+  if (mainPhone === "phone") redirect("/admin/users/new?error=phone");
+  const numbers = await readOwnNumbers(formData);
+  if (typeof numbers === "string") redirect(`/admin/users/new?error=${numbers}`);
   const isStudent = viewerLink.viewerType === "academy_student";
 
   // Students never get a hand-typed login: they're given the next
@@ -89,8 +114,9 @@ export async function createUserAction(formData: FormData) {
     lastLoginAt: null,
     viewerType: viewerLink.viewerType,
     linkedId: viewerLink.linkedId,
-    phone: null,
+    phone: mainPhone.phone,
     phoneUpdatedAt: null,
+    ...numbers,
   });
 
   await logActivity(session, "user.created", { target: loginEmail, targetId: userId, details: ROLE_LABELS[role] });
@@ -148,8 +174,6 @@ export async function updateUserAction(formData: FormData) {
   const role = parseRole(formData.get("role"));
   const name = String(formData.get("name") || "").trim() || null;
   const tempPassword = String(formData.get("tempPassword") || "");
-  const countryCode = String(formData.get("countryCode") || "").trim();
-  const localNumber = String(formData.get("localNumber") || "").trim();
 
   const existingUser = await getUserById(id);
   if (!existingUser) redirect("/admin/users");
@@ -192,23 +216,16 @@ export async function updateUserAction(formData: FormData) {
     mustChangePassword = true;
   }
 
-  // Admin phone edit — optional (leave both fields blank to not touch the
-  // phone at all) and never subject to the technician's self-service
-  // cooldown. Any actual change still bumps phoneUpdatedAt, resetting that
-  // cooldown clock — see lib/auth/phone-cooldown.ts.
-  let phone = existingUser.phone;
-  let phoneUpdatedAt = existingUser.phoneUpdatedAt;
-  if (countryCode || localNumber) {
-    const parsed = phoneInputSchema.safeParse({ countryCode, localNumber });
-    if (!parsed.success) {
-      redirect(`/admin/users/${id}/edit?error=phone`);
-    }
-    const composed = composePhone(parsed.data.countryCode, parsed.data.localNumber);
-    if (composed !== existingUser.phone) {
-      phone = composed;
-      phoneUpdatedAt = new Date().toISOString();
-    }
-  }
+  // Admin phone edit — optional (leave the number empty to not touch it) and
+  // never subject to the self-service cooldown. Any actual change still bumps
+  // phoneUpdatedAt, resetting that cooldown clock — see
+  // lib/auth/phone-cooldown.ts.
+  const mainPhone = readMainPhone(formData);
+  if (mainPhone === "phone") redirect(`/admin/users/${id}/edit?error=phone`);
+  const phone = mainPhone.phone ?? existingUser.phone;
+  const phoneUpdatedAt = phone === existingUser.phone ? existingUser.phoneUpdatedAt : new Date().toISOString();
+  const numbers = await readOwnNumbers(formData, existingUser);
+  if (typeof numbers === "string") redirect(`/admin/users/${id}/edit?error=${numbers}`);
 
   await saveUser({
     ...existingUser,
@@ -221,6 +238,7 @@ export async function updateUserAction(formData: FormData) {
     linkedId: viewerLink.linkedId,
     phone,
     phoneUpdatedAt,
+    ...numbers,
   });
   if (tempPassword) await clearLoginAttempts(id);
 
@@ -236,6 +254,7 @@ export async function updateUserAction(formData: FormData) {
     loginEmail !== existingUser.email && "login",
     name !== existingUser.name && "name",
     phone !== existingUser.phone && "phone",
+    OWN_NUMBER_FIELDS.some((f) => numbers[f] !== existingUser[f]) && "other numbers",
     (viewerLink.viewerType !== existingUser.viewerType || viewerLink.linkedId !== existingUser.linkedId) &&
       "linked record",
   ].filter(Boolean);

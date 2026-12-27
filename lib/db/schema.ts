@@ -166,6 +166,12 @@ export const users = pgTable("users", {
   // PHONE_UPDATE_COOLDOWN_DAYS via lib/auth/phone-cooldown.ts; admin writes
   // bypass that check but still bump this timestamp, resetting the clock.
   phoneUpdatedAt: text("phone_updated_at"),
+  // Numbers this person set for one use each. Null = their main number: the
+  // one above for staff, the one on the linked record for clients and
+  // students. momoPhone only fills in the pay window: they can change it there.
+  momoPhone: text("momo_phone"),
+  smsPhone: text("sms_phone"),
+  whatsappPhone: text("whatsapp_phone"),
   // Copied into every session cookie; a cookie carrying an older number no
   // longer works. Raised in lib/db/users.ts to log an account out everywhere.
   sessionVersion: integer("session_version").notNull().default(1),
@@ -898,6 +904,8 @@ export const phoneMessages = pgTable(
     id: text("id").primaryKey(),
     dedupeKey: text("dedupe_key").notNull().unique(),
     phone: text("phone").notNull(),
+    // Where the SMS backup goes, if not to the same number.
+    smsPhone: text("sms_phone"),
     template: text("template").notNull(),
     // Without the "reply STOP" line. Emptied after 90 days.
     body: text("body").notNull(),

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
+import { canonicalPhone,
   composePhone,
   countryCodeSchema,
   localNumberSchema,
   phoneInputSchema,
   phoneSchema,
-  splitPhone,
-} from "./phone";
+  splitPhone } from "./phone";
 
 describe("countryCodeSchema", () => {
   it("accepts 1 to 3 digit codes", () => {
@@ -67,5 +66,12 @@ describe("splitPhone", () => {
   it("round-trips a composed phone", () => {
     expect(splitPhone("+243991234567")).toEqual({ countryCode: "243", localNumber: "991234567" });
     expect(composePhone("243", "991234567")).toBe("+243991234567");
+  });
+});
+
+describe("canonicalPhone", () => {
+  it("accepts spaces and refuses numbers that can't work", () => {
+    expect(canonicalPhone("+243 99 123 45 67")).toBe("+243991234567");
+    for (const bad of [null, "", "0991234567", "+2430991234567"]) expect(canonicalPhone(bad)).toBeUndefined();
   });
 });

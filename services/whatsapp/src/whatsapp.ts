@@ -161,6 +161,12 @@ export class WhatsApp {
     return this.connected && Date.now() >= this.blockedUntil;
   }
 
+  /** Whether this number has WhatsApp. */
+  async exists(phone: string): Promise<boolean> {
+    const [found] = (await this.sock.onWhatsApp(phone)) ?? [];
+    return Boolean(found?.exists);
+  }
+
   async send(message: Message, sending: (waId: string) => void): Promise<SendResult> {
     const [found] = (await this.sock.onWhatsApp(message.to)) ?? [];
     if (!found?.exists) return "not_on_whatsapp";

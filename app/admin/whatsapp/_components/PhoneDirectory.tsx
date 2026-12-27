@@ -61,8 +61,10 @@ export default function PhoneDirectory({
             <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
               <tr>
                 <th className="px-5 py-3">Name</th>
-                <th className="px-5 py-3">Phone</th>
-                <th className="px-5 py-3">WhatsApp</th>
+                <th className="px-5 py-3">WhatsApp number</th>
+                <th className="px-5 py-3">SMS</th>
+                <th className="px-5 py-3">Mobile money</th>
+                <th className="px-5 py-3">Answer</th>
                 <th className="px-5 py-3">Since</th>
               </tr>
             </thead>
@@ -74,6 +76,8 @@ export default function PhoneDirectory({
                 >
                   <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">{e.name || "—"}</td>
                   <td className="whitespace-nowrap px-5 py-3 tabular-nums">{e.phone || "—"}</td>
+                  <td className="whitespace-nowrap px-5 py-3 tabular-nums">{e.sms || "—"}</td>
+                  <td className="whitespace-nowrap px-5 py-3 tabular-nums">{e.momo || "—"}</td>
                   <td className="px-5 py-3">
                     <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${ANSWERS[e.answer].className}`}>
                       {ANSWERS[e.answer].label}

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import PasswordField from "@/app/admin/_components/PasswordField";
+import NumberFields from "@/app/admin/_components/NumberFields";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import ViewerLinkFields from "@/app/admin/users/_components/ViewerLinkFields";
 import { createUserAction, updateUserAction } from "@/lib/actions/users";
@@ -16,6 +17,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   "last-super-admin": "You can't remove the last remaining Super Admin.",
   "viewer-link": "Select a viewer type and a linked record.",
   phone: "Invalid phone number.",
+  numbers: "Mobile money, SMS and WhatsApp numbers must be complete, e.g. +243991234567.",
+  "not-on-whatsapp": "That WhatsApp number isn't on WhatsApp.",
+};
+
+const NUMBER_LABELS = {
+  momoPhone: "Mobile money",
+  momoPhoneHint: "Clients and students: filled in first when they pay. They can change it at each payment.",
+  smsPhone: "SMS",
+  smsPhoneHint: "For urgent messages by SMS.",
+  whatsappPhone: "WhatsApp",
+  whatsappPhoneHint: "They still have to turn WhatsApp notifications on themselves.",
 };
 
 export default function UserForm({
@@ -62,31 +74,38 @@ export default function UserForm({
         />
       </div>
 
-      {user && (
-        <div>
-          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Phone number</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              name="countryCode"
-              defaultValue={countryCode}
-              inputMode="numeric"
-              className="w-20 rounded-lg border border-black/10 dark:border-white/15 px-3 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
-            />
-            <input
-              type="text"
-              name="localNumber"
-              defaultValue={localNumber}
-              placeholder="991234567"
-              inputMode="numeric"
-              className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
-            />
-          </div>
-          <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-            Leave both blank to leave the phone number unchanged.
-          </p>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Phone number</label>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            name="countryCode"
+            defaultValue={countryCode}
+            inputMode="numeric"
+            className="w-20 rounded-lg border border-black/10 dark:border-white/15 px-3 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
+          />
+          <input
+            type="text"
+            name="localNumber"
+            defaultValue={localNumber}
+            placeholder="991234567"
+            inputMode="numeric"
+            className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
+          />
         </div>
-      )}
+        <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
+          9 digits, without the leading 0. {user ? "Leave it empty to keep the current number. " : ""}
+          Clients and students: the number in their client or student record is used instead.
+        </p>
+      </div>
+
+      <fieldset className="space-y-4 rounded-xl border border-black/10 p-4 dark:border-white/15">
+        <legend className="px-1 text-sm font-semibold text-brand-dark dark:text-white">Other numbers (optional)</legend>
+        <p className="text-xs text-brand-gray dark:text-white/60">
+          With the country code. Leave a box empty to use the main number.
+        </p>
+        <NumberFields numbers={user} main={user?.phone} labels={NUMBER_LABELS} />
+      </fieldset>
 
       <ViewerLinkFields
         defaultRole={user?.role ?? "viewer"}

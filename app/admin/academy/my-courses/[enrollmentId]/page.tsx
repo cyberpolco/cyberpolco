@@ -1,3 +1,4 @@
+import { myNumbers } from "@/lib/messaging/my-phone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Lock, PlayCircle, CircleCheckBig, ChevronRight, Receipt, Award } from "lucide-react";
@@ -65,6 +66,7 @@ export default async function CourseDetailPage({
     ? await getPawaPayTransactionsForReference("academy_fee", enrollment.id)
     : [];
   const receipts = await getReceiptsForReference("academy_fee", enrollment.id);
+  const momoPhone = locked && session ? (await myNumbers(session))?.numbers.momo : undefined;
   const referralReward = locked ? await getAvailableReferralReward(enrollment.studentId) : undefined;
   // paymentHistory is ordered newest-first, so the latest transaction is paymentHistory[0].
   const pendingDeposit = paymentHistory[0]
@@ -170,7 +172,7 @@ export default async function CourseDetailPage({
             initialMode={enrollment.learningMode}
             intakes={hasIntakes ? intakeOptions : null}
             initialIntakeId={enrollment.intakeId}
-            defaultPhone={enrollment.phone}
+            defaultPhone={momoPhone ?? enrollment.phone}
             pendingDeposit={pendingDeposit}
             paymentInFlight={paymentHistory.some((t) => IN_PROGRESS_STATUSES.has(t.status))}
             action={initiateAcademyDepositAction}

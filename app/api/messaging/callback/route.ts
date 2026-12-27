@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { stopPhone } from "@/lib/db/phone-consents";
 import { settlePhoneMessage } from "@/lib/db/phone-messages";
-import { canonicalPhone, phoneMessageFailed } from "@/lib/messaging/notify";
+import { phoneMessageFailed } from "@/lib/messaging/notify";
+import { canonicalPhone } from "@/lib/validation/phone";
 import { isValidGatewayReport } from "@/lib/messaging/signature";
 import { reportProblem } from "@/lib/problems/report";
 

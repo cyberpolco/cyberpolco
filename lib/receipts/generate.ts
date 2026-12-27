@@ -19,9 +19,10 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "./pdf-kit";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 import { notifyByPhone } from "@/lib/messaging/notify";
+import type { NumbersOwner } from "@/lib/db/users";
 import { reportProblem } from "@/lib/problems/report";
 
-type Payer = { name: string; email: string; phone: string };
+type Payer = { name: string; email: string; phone: string; owner?: NumbersOwner };
 type ReceiptContext = { payer: Payer; productLabel: string };
 
 async function resolveStarlinkContext(siteId: string): Promise<ReceiptContext | undefined> {
@@ -30,7 +31,7 @@ async function resolveStarlinkContext(siteId: string): Promise<ReceiptContext | 
   if (!client || !site) return undefined;
   const plan = STARLINK_OPTION_LABELS.subscriptionType[site.subscriptionType] ?? "Starlink";
   return {
-    payer: { name: client.name, email: client.email, phone: client.phone },
+    payer: { name: client.name, email: client.email, phone: client.phone, owner: { starlinkClientId: client.id } },
     productLabel: `Starlink subscription (${plan}) — ${site.siteName}`,
   };
 }
@@ -41,7 +42,12 @@ async function resolveAcademyContext(enrollmentId: string): Promise<ReceiptConte
   const course = await getAcademyCourseById(enrollment.courseId);
   const title = course?.en.title ?? "Academy enrollment";
   return {
-    payer: { name: enrollment.studentName, email: enrollment.email, phone: enrollment.phone },
+    payer: {
+      name: enrollment.studentName,
+      email: enrollment.email,
+      phone: enrollment.phone,
+      owner: { studentId: enrollment.studentId },
+    },
     productLabel: enrollment.learningMode ? `${title} — ${LEARNING_MODE_LABELS[enrollment.learningMode]}` : title,
   };
 }
@@ -333,6 +339,7 @@ export async function generateReceiptForDeposit(transaction: DepositTransaction)
 
   await notifyByPhone({
     phone: context.payer.phone,
+    owner: context.payer.owner,
     template: "payment_receipt_text",
     dedupeKey: `receipt:${receiptNumber}`,
     vars: {

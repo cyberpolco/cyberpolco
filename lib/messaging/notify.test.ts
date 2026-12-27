@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db/settings", () => ({ getSettings: vi.fn() }));
 vi.mock("@/lib/db/phone-consents", () => ({ getPhoneConsent: vi.fn() }));
 vi.mock("@/lib/db/phone-messages", () => ({ createPhoneMessage: vi.fn(), settlePhoneMessage: vi.fn(), markSentBySms: vi.fn() }));
+vi.mock("@/lib/db/users", () => ({ getOwnNumbers: vi.fn() }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateRow: vi.fn(async () => undefined) }));
 vi.mock("./text-message", async (original) => ({
   toPlainText: (await original<typeof import("./text-message")>()).toPlainText,
@@ -14,10 +15,11 @@ vi.mock("./text-message", async (original) => ({
 
 const { getSettings } = await import("@/lib/db/settings");
 const { getPhoneConsent } = await import("@/lib/db/phone-consents");
+const { getOwnNumbers } = await import("@/lib/db/users");
 const { createPhoneMessage, settlePhoneMessage, markSentBySms } = await import("@/lib/db/phone-messages");
 const { queueWhatsapp, sendSms, smsConfigured, whatsappConfigured } = await import("./text-message");
 const { reportProblem } = await import("@/lib/problems/report");
-const { canonicalPhone, notifyByPhone, phoneMessageFailed } = await import("./notify");
+const { notifyByPhone, phoneMessageFailed } = await import("./notify");
 
 const PHONE = "+243991234567";
 const due = {
@@ -90,6 +92,18 @@ describe("notifyByPhone", () => {
     expect(queueWhatsapp).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the numbers they set in their account, and saves where the SMS backup goes", async () => {
+    vi.mocked(getOwnNumbers).mockResolvedValueOnce({
+      momoPhone: "+243990000001",
+      smsPhone: "+243990000002",
+      whatsappPhone: "+264812314352",
+    });
+    await notifyByPhone({ ...due, owner: { starlinkClientId: "c1" } });
+    expect(getPhoneConsent).toHaveBeenCalledWith("+264812314352");
+    expect(vi.mocked(queueWhatsapp).mock.calls[0][0].to).toBe("+264812314352");
+    expect(vi.mocked(createPhoneMessage).mock.calls[0][0].smsPhone).toBe("+243990000002");
+  });
+
   it("sends the same event once", async () => {
     vi.mocked(createPhoneMessage).mockResolvedValue(undefined);
     await notifyByPhone(due);
@@ -122,6 +136,12 @@ describe("phoneMessageFailed", () => {
     expect(reportProblem).not.toHaveBeenCalled();
   });
 
+  it("sends the SMS to their SMS number", async () => {
+    vi.mocked(settlePhoneMessage).mockResolvedValue({ id: "m1", phone: PHONE, smsPhone: "+243990000002", body: "text", urgent: true } as never);
+    await phoneMessageFailed("m1", "expired");
+    expect(sendSms).toHaveBeenCalledExactlyOnceWith({ to: "+243990000002", body: "text" });
+  });
+
   it("never sends an SMS for messages that aren't urgent", async () => {
     vi.mocked(settlePhoneMessage).mockResolvedValue({ id: "m1", urgent: false } as never);
     await phoneMessageFailed("m1", "expired");
@@ -135,12 +155,5 @@ describe("phoneMessageFailed", () => {
     await phoneMessageFailed("m1", "no_report", false);
     expect(sendSms).toHaveBeenCalledTimes(1);
     expect(reportProblem).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("canonicalPhone", () => {
-  it("accepts spaces and refuses numbers that can't work", () => {
-    expect(canonicalPhone("+243 99 123 45 67")).toBe(PHONE);
-    for (const bad of [null, "", "0991234567", "+2430991234567"]) expect(canonicalPhone(bad)).toBeUndefined();
   });
 });

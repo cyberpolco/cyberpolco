@@ -31,7 +31,8 @@ import { mergePdfs } from "@/lib/receipts/pdf-kit";
 import { buildRegistrationProofPdf } from "./registration-proof";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 import { grantPhoneConsentFromRegistration } from "@/lib/db/phone-consents";
-import { canonicalPhone, notifyByPhone } from "@/lib/messaging/notify";
+import { notifyByPhone } from "@/lib/messaging/notify";
+import { canonicalPhone } from "@/lib/validation/phone";
 import { reportProblem } from "@/lib/problems/report";
 
 // No 0/O/1/l/I — the password is typed by hand from an email, often on a phone.

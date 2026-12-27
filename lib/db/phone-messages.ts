@@ -9,7 +9,7 @@ const BODY_RETENTION_DAYS = 90;
 
 /** Saves the message as queued; undefined if this event was already handled. */
 export async function createPhoneMessage(
-  input: Pick<PhoneMessage, "dedupeKey" | "phone" | "template" | "body" | "urgent">
+  input: Pick<PhoneMessage, "dedupeKey" | "phone" | "smsPhone" | "template" | "body" | "urgent">
 ): Promise<PhoneMessage | undefined> {
   const now = new Date().toISOString();
   const [row] = await db

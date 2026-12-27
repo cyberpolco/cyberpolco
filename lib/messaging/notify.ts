@@ -4,14 +4,18 @@ import { getSettings, type WhatsappMode } from "@/lib/db/settings";
 import { renderTemplate } from "@/lib/email/templates";
 import type { TemplateKey } from "@/lib/email/template-registry";
 import { reportProblem } from "@/lib/problems/report";
-import { PHONE_REGEX } from "@/lib/validation/phone";
+import { getOwnNumbers, type NumbersOwner } from "@/lib/db/users";
+import { effectiveNumbers } from "./own-numbers";
 import { queueWhatsapp, sendSms, smsConfigured, toPlainText, whatsappConfigured } from "./text-message";
 
 type Locale = "fr" | "en";
 type Audience = "staff" | "client";
 
 export type PhoneNotification = {
+  /** Their main number: used unless `owner` chose another one. */
   phone: string | null | undefined;
+  /** Whose WhatsApp and SMS numbers to use, if they set them in their account. */
+  owner?: NumbersOwner;
   template: Extract<TemplateKey, `${string}_text`>;
   /** Plain text, not HTML-escaped. A function when dates or amounts depend on the language. */
   vars: Record<string, string> | ((locale: Locale) => Record<string, string>);
@@ -29,13 +33,6 @@ const STOP_LINE: Record<Locale, string> = {
   en: "Reply STOP to stop these messages.",
 };
 
-/** "+243 99 123 45 67" → "+243991234567"; undefined if it isn't a usable number. */
-export function canonicalPhone(phone: string | null | undefined): string | undefined {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  // No country code starts with 0: "0991234567" was saved without one.
-  return !digits.startsWith("0") && PHONE_REGEX.test(`+${digits}`) ? `+${digits}` : undefined;
-}
-
 function modeAllows(mode: WhatsappMode, audience: Audience): boolean {
   return mode === "all" || (mode === "staff" && audience === "staff");
 }
@@ -52,8 +49,10 @@ export async function whatsappOffered(audience: Audience): Promise<boolean> {
  */
 export async function notifyByPhone(input: PhoneNotification): Promise<void> {
   try {
-    const phone = canonicalPhone(input.phone);
-    if (!phone || !(await whatsappOffered(input.audience ?? "client"))) return;
+    if (!(await whatsappOffered(input.audience ?? "client"))) return;
+    const numbers = effectiveNumbers(input.owner && (await getOwnNumbers(input.owner)), input.phone);
+    const phone = numbers.whatsapp;
+    if (!phone) return;
 
     const consent = await getPhoneConsent(phone);
     if (consent?.status === "off") return;
@@ -66,6 +65,7 @@ export async function notifyByPhone(input: PhoneNotification): Promise<void> {
     const message = await createPhoneMessage({
       dedupeKey: input.dedupeKey,
       phone,
+      smsPhone: numbers.sms ?? null,
       template: input.template,
       body,
       urgent: input.urgent ?? false,
@@ -90,7 +90,7 @@ export async function phoneMessageFailed(id: string, reason: string, smsAllowed 
 
   if (smsAllowed && smsConfigured()) {
     try {
-      if (await sendSms({ to: message.phone, body: message.body })) return await markSentBySms(message.id);
+      if (await sendSms({ to: message.smsPhone ?? message.phone, body: message.body })) return await markSentBySms(message.id);
     } catch (err) {
       console.error(`SMS backup failed for phone message ${message.id}:`, err);
     }

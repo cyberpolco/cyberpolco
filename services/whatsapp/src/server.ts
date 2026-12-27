@@ -18,6 +18,7 @@ const PORT = Number(process.env.PORT ?? 8080);
 
 const SEND_EVERY_MS = 5_000;
 const REPORT_EVERY_MS = 3_000;
+const PHONE = /^\+\d{10,15}$/;
 const MAX_REQUEST_BYTES = 10_000;
 
 const outbox = new Outbox(new DatabaseSync(`${DATA_DIR}/outbox.db`));
@@ -93,9 +94,15 @@ async function handle(req: IncomingMessage): Promise<{ status: number; body: unk
     await whatsapp.unlink();
     return { status: 200, body: { ok: true } };
   }
+  if (route === "POST /check") {
+    const { phone } = ((await readJson(req)) ?? {}) as Record<string, unknown>;
+    if (typeof phone !== "string" || !PHONE.test(phone)) return { status: 400, body: { error: "Invalid number" } };
+    if (!whatsapp.canSend()) return { status: 503, body: { error: "Not connected" } };
+    return { status: 200, body: { exists: await whatsapp.exists(phone) } };
+  }
   if (route === "POST /send") {
     const { id, to, body } = ((await readJson(req)) ?? {}) as Record<string, unknown>;
-    if (typeof id !== "string" || typeof to !== "string" || typeof body !== "string" || !/^\+\d{10,15}$/.test(to) || !body) {
+    if (typeof id !== "string" || typeof to !== "string" || typeof body !== "string" || !PHONE.test(to) || !body) {
       return { status: 400, body: { error: "Invalid message" } };
     }
     // A short drop is fine, the message waits. Without a linked phone it never goes out.

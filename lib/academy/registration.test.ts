@@ -21,10 +21,7 @@ vi.mock("@/lib/receipts/generate", () => ({ issueRegistrationReceipt: vi.fn() })
 vi.mock("@/lib/db/receipts", () => ({ getReceiptsForReference: vi.fn(async () => []) }));
 vi.mock("@/lib/db/learner-profiles", () => ({ saveLearnerProfile: vi.fn() }));
 vi.mock("@/lib/db/phone-consents", () => ({ grantPhoneConsentFromRegistration: vi.fn() }));
-vi.mock("@/lib/messaging/notify", async (original) => ({
-  canonicalPhone: (await original<typeof import("@/lib/messaging/notify")>()).canonicalPhone,
-  notifyByPhone: vi.fn(),
-}));
+vi.mock("@/lib/messaging/notify", () => ({ notifyByPhone: vi.fn() }));
 vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 
 const apps = await import("@/lib/db/academy-applications");

@@ -98,6 +98,7 @@ export async function emailInvoice(
   if (invoice.status === "unpaid" && !invoice.proforma) {
     await notifyByPhone({
       phone: client.phone,
+      owner: { starlinkClientId: client.id },
       template: "starlink_invoice_text",
       dedupeKey: `invoice:${invoice.id}`,
       vars: (locale) => ({

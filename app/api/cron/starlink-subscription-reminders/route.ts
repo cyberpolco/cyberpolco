@@ -69,6 +69,7 @@ async function runJob() {
         }
         phoneNotifications.push({
           phone: client.phone,
+          owner: { starlinkClientId: client.id },
           template: "starlink_reminder_text",
           dedupeKey: `reminder:${site.id}:${renewal.renewsOn}`,
           vars: (locale) => ({
@@ -128,6 +129,7 @@ async function sendPaymentEmail(
 
   phoneNotifications.push({
     phone: client.phone,
+    owner: { starlinkClientId: client.id },
     template: `${template}_text`,
     dedupeKey: `${template}:${site.id}:${dueOn}`,
     urgent: true,

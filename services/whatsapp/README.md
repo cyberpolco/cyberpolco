@@ -6,7 +6,7 @@ library. **WhatsApp doesn't allow this and can ban the number.** Emails never
 depend on it.
 
 It runs on Fly.io as exactly one always-on machine. The site calls `POST /send`,
-`GET /status` and `POST /logout`; the service reports back to
+`POST /check` (is this number on WhatsApp?), `GET /status` and `POST /logout`; the service reports back to
 `/api/messaging/callback`.
 
 It receives all chats of the number. It stores and logs none of them: incoming

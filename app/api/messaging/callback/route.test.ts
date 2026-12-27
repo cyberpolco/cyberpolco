@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db/phone-consents", () => ({ stopPhone: vi.fn() }));
 vi.mock("@/lib/db/phone-messages", () => ({ settlePhoneMessage: vi.fn() }));
-vi.mock("@/lib/messaging/notify", () => ({ canonicalPhone: (p: string) => p, phoneMessageFailed: vi.fn() }));
+vi.mock("@/lib/messaging/notify", () => ({ phoneMessageFailed: vi.fn() }));
 
 const { stopPhone } = await import("@/lib/db/phone-consents");
 const { settlePhoneMessage } = await import("@/lib/db/phone-messages");
