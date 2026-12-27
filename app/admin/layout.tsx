@@ -43,7 +43,7 @@ import ThemeToggle from "@/app/admin/_components/ThemeToggle";
 import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
 import PortalNav from "@/app/admin/_components/PortalNav";
-import { groupNavItems } from "@/app/admin/_components/nav-entries";
+import { groupNavItems, navItemAccess } from "@/app/admin/_components/nav-entries";
 import PortalWordmark from "@/app/admin/_components/PortalWordmark";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
@@ -262,11 +262,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/starlink/get-help": t.starlink.nav.getHelp,
   };
   const visibleNavItems = session
-    ? navItems.filter(
-        (item) =>
-          item.roles.includes(session.role) &&
-          (!item.viewerTypes || (session.viewerType && item.viewerTypes.includes(session.viewerType)))
-      )
+    ? navItems
+        .map((item) => ({ ...item, access: navItemAccess(item, session) }))
+        .filter((item) => item.access !== "hidden")
     : [];
   const roleBadge = await getRoleBadge(session);
 
@@ -306,6 +304,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label,
       icon: <item.icon size={18} />,
       badge: count > 0 ? count : undefined,
+      locked: item.access === "locked",
       group: item.group,
     };
   });

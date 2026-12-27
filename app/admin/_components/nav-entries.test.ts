@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupNavItems, isNavItemActive } from "./nav-entries";
+import { groupNavItems, isNavItemActive, navItemAccess } from "./nav-entries";
 
 const item = (href: string, group?: string) => ({ href, label: href, icon: null, group });
 const groups = { finance: { label: "Finance", icon: null } };
@@ -16,6 +16,30 @@ describe("groupNavItems", () => {
 
   it("shows a plain link when a role only has one item of the group", () => {
     expect(groupNavItems([item("/tx", "finance")], groups)).toMatchObject([{ href: "/tx" }]);
+  });
+});
+
+describe("navItemAccess", () => {
+  const donations = { roles: ["super_admin" as const] };
+  const myProfile = { roles: ["technician" as const] };
+
+  it("locks for staff what they can't open, instead of hiding it", () => {
+    expect(navItemAccess(donations, { role: "super_admin" })).toBe("open");
+    for (const role of ["hr_recruiter", "content_editor", "technician"] as const) {
+      expect(navItemAccess(donations, { role })).toBe("locked");
+    }
+  });
+
+  it("shows teachers, learners and clients only their own entries", () => {
+    expect(navItemAccess(donations, { role: "teacher" })).toBe("hidden");
+    expect(navItemAccess(donations, { role: "viewer", viewerType: "academy_student" })).toBe("hidden");
+    const speedTest = { roles: ["viewer" as const], viewerTypes: ["starlink_client" as const] };
+    expect(navItemAccess(speedTest, { role: "viewer", viewerType: "starlink_client" })).toBe("open");
+    expect(navItemAccess(speedTest, { role: "viewer", viewerType: "academy_student" })).toBe("hidden");
+  });
+
+  it("never shows someone else's personal pages", () => {
+    expect(navItemAccess(myProfile, { role: "super_admin" })).toBe("hidden");
   });
 });
 

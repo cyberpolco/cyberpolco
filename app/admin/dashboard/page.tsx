@@ -15,6 +15,7 @@ import { getUsersStats } from "@/lib/db/users";
 import { getPaymentsStats } from "@/lib/db/payments";
 import { getOpenProblems } from "@/lib/db/problems";
 import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
+import { ROLE_LABELS } from "@/lib/auth/roles";
 import OpenProblems from "./_components/OpenProblems";
 import RankedBarList from "./_components/RankedBarList";
 import StarlinkViewerDashboard from "./_components/StarlinkViewerDashboard";
@@ -119,7 +120,11 @@ export default async function DashboardPage() {
       ) : (
         <>
           <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Dashboard</h1>
-          <p className="mt-1 text-brand-gray dark:text-white/60">The key numbers across Cyber PolCo, at a glance.</p>
+          <p className="mt-1 text-brand-gray dark:text-white/60">
+            {role === "super_admin"
+              ? "The key numbers across Cyber PolCo, at a glance."
+              : `The key numbers for your role: ${ROLE_LABELS[role]}.`}
+          </p>
         </>
       )}
 

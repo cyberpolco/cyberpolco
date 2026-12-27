@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
+import AccessRestricted from "./AccessRestricted";
 import AdminNavLink from "./AdminNavLink";
-import { navLinkClass } from "./nav-link-class";
-import { isNavItemActive, type NavEntry, type NavGroup } from "./nav-entries";
+import { lockedNavClass, navLinkClass } from "./nav-link-class";
+import { isNavItemActive, type NavEntry, type NavGroup, type NavItem } from "./nav-entries";
 
 // Quick start, soft landing.
 const EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";
@@ -21,24 +22,51 @@ export default function PortalNav({
   branded: boolean;
   onNavigate?: () => void;
 }) {
+  const [denied, setDenied] = useState<string | null>(null);
+  const closeDenied = useCallback(() => setDenied(null), []);
+  const shared = { branded, onNavigate, onDenied: setDenied };
+
   return (
     <nav className="flex-1 space-y-1">
-      {entries.map((entry) =>
-        "items" in entry ? (
-          <Submenu key={entry.id} group={entry} branded={branded} onNavigate={onNavigate} />
+      {entries.map((entry) => {
+        if (!("items" in entry)) return <Entry key={entry.href} item={entry} {...shared} />;
+        // Nothing to open in it: the whole menu is locked.
+        return entry.items.every((item) => item.locked) ? (
+          <LockedEntry key={entry.id} icon={entry.icon} label={entry.label} onDenied={setDenied} />
         ) : (
-          <AdminNavLink key={entry.href} href={entry.href} onClick={onNavigate} className={navLinkClass(branded)}>
-            {entry.icon}
-            {entry.label}
-            <Badge count={entry.badge} />
-          </AdminNavLink>
-        )
-      )}
+          <Submenu key={entry.id} group={entry} {...shared} />
+        );
+      })}
+      {denied && <AccessRestricted section={denied} onClose={closeDenied} />}
     </nav>
   );
 }
 
-function Submenu({ group, branded, onNavigate }: { group: NavGroup; branded: boolean; onNavigate?: () => void }) {
+type Shared = { branded: boolean; onNavigate?: () => void; onDenied: (label: string) => void };
+
+function Entry({ item, branded, onNavigate, onDenied }: { item: NavItem } & Shared) {
+  if (item.locked) return <LockedEntry icon={item.icon} label={item.label} onDenied={onDenied} />;
+  return (
+    <AdminNavLink href={item.href} onClick={onNavigate} className={navLinkClass(branded)}>
+      {item.icon}
+      {item.label}
+      <Badge count={item.badge} />
+    </AdminNavLink>
+  );
+}
+
+function LockedEntry({ icon, label, onDenied }: Pick<NavItem, "icon" | "label"> & Pick<Shared, "onDenied">) {
+  return (
+    <button type="button" onClick={() => onDenied(label)} aria-haspopup="dialog" className={lockedNavClass}>
+      {icon}
+      {label}
+      <span className="sr-only">(restricted)</span>
+      <Lock size={14} aria-hidden className="ml-auto" />
+    </button>
+  );
+}
+
+function Submenu({ group, ...shared }: { group: NavGroup } & Shared) {
   const pathname = usePathname();
   const panelId = useId();
   const hasCurrent = group.items.some((item) => isNavItemActive(pathname, item.href));
@@ -59,7 +87,7 @@ function Submenu({ group, branded, onNavigate }: { group: NavGroup; branded: boo
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={`w-full text-left ${navLinkClass(branded)} ${
+        className={`w-full text-left ${navLinkClass(shared.branded)} ${
           hasCurrent ? "font-semibold text-brand-blue dark:text-white" : ""
         }`}
       >
@@ -97,11 +125,7 @@ function Submenu({ group, branded, onNavigate }: { group: NavGroup; branded: boo
                     open ? "translate-y-0 opacity-100 duration-[380ms]" : "-translate-y-2 opacity-0 duration-150"
                   }`}
                 >
-                  <AdminNavLink href={item.href} onClick={onNavigate} className={navLinkClass(branded)}>
-                    {item.icon}
-                    {item.label}
-                    <Badge count={item.badge} />
-                  </AdminNavLink>
+                  <Entry item={item} {...shared} />
                 </li>
               ))}
             </ul>
