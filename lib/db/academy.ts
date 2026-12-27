@@ -10,6 +10,7 @@ import {
 } from "./schema";
 import { getCourseIdsTaughtBy } from "./course-teachers";
 import type { LessonMedia } from "@/lib/academy/lesson-media";
+import { studentIdInitial } from "@/lib/content/academy-options";
 import { progressPercent } from "@/lib/academy/progress";
 import { computeSubmissionScore, isSubmissionFullyGraded } from "@/lib/academy/quiz";
 
@@ -559,16 +560,16 @@ export async function recomputeSubmissionScore(submissionId: string): Promise<Qu
 
 /**
  * CPCYYFDDLNNN — YY/DD are the registration year/day (today), F/L are the
- * first letters of the student's first/last name, and NNN is the next
+ * first letters of the student's first/last name without accents, and NNN is the next
  * available multiple of 3 among existing students sharing that exact
  * YY+F+DD+L combination (see docs/student-id-spec).
  */
 export async function getNextStudentId(firstName: string, lastName: string): Promise<string> {
   const now = new Date();
   const yy = String(now.getFullYear() % 100).padStart(2, "0");
-  const f = firstName.trim().charAt(0).toUpperCase();
+  const f = studentIdInitial(firstName);
   const dd = String(now.getDate()).padStart(2, "0");
-  const l = lastName.trim().charAt(0).toUpperCase();
+  const l = studentIdInitial(lastName);
   const prefix = `CPC${yy}${f}${dd}${l}`;
 
   const rows = await db.select({ studentId: academyEnrollmentsTable.studentId }).from(academyEnrollmentsTable);

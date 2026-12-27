@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidCourseId, isValidCourseIdPrefix, isValidStudentId } from "./academy-options";
+import { isValidCourseId, isValidCourseIdPrefix, isValidStudentId, studentIdInitial } from "./academy-options";
 
 describe("isValidStudentId", () => {
   it("accepts the documented format: CPC + YY + F + DD + L + NNN", () => {
@@ -30,6 +30,22 @@ describe("isValidStudentId", () => {
 
   it("rejects an empty string", () => {
     expect(isValidStudentId("")).toBe(false);
+  });
+});
+
+describe("studentIdInitial", () => {
+  it.each([
+    ["Émilie", "E"],
+    ["E\u0301milie", "E"],
+    ["élodie", "E"],
+    ["Çelik", "C"],
+    ["Œuvrard", "O"],
+    [" Ngoma", "N"],
+    ["'Ilunga", "I"],
+    ["李", "X"],
+  ])("%s gives %s", (name, initial) => {
+    expect(studentIdInitial(name)).toBe(initial);
+    expect(isValidStudentId(`CPC26${initial}18${initial}003`)).toBe(true);
   });
 });
 
