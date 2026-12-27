@@ -428,6 +428,13 @@
       "when": 1798377571306,
       "tag": "0060_walkthrough",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798379063707,
+      "tag": "0061_walkthrough_again",
+      "breakpoints": true
     }
   ]
 }
