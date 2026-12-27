@@ -11,6 +11,7 @@ export default function StudentBottomNav({ tabs }: { tabs: Tab[] }) {
   const { t } = usePortalI18n();
   return (
     <nav
+      data-tour-menu
       aria-label={t.nav.navigation}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2 pb-[env(safe-area-inset-bottom)] md:hidden"
     >

@@ -18,7 +18,7 @@ export default function TeacherLinkCard({ links }: { links: { label: string; url
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2">
+    <section data-tour="teacher-link" className="mt-8 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2">
       <h2 className="text-lg font-semibold text-brand-dark dark:text-white">Your registration link</h2>
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
         Learners who register through it are assigned to you once their account is created.

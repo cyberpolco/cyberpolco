@@ -45,7 +45,7 @@ import ThemeToggle from "@/app/admin/_components/ThemeToggle";
 import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
 import PortalNav from "@/app/admin/_components/PortalNav";
-import { groupNavItems, navItemAccess, navPlaceLabel } from "@/app/admin/_components/nav-entries";
+import { groupNavItems, navItemAccess } from "@/app/admin/_components/nav-entries";
 import Walkthrough from "@/app/admin/_components/Walkthrough";
 import { walkthroughSteps } from "@/lib/onboarding/steps";
 import PortalWordmark from "@/app/admin/_components/PortalWordmark";
@@ -314,14 +314,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const navEntries = groupNavItems(labelledNavItems, NAV_GROUPS);
 
   // First login only: covers the portal until they reach the last step.
-  const walkthrough =
-    showChrome && session!.walkthroughDue
-      ? walkthroughSteps(session!, locale).map(({ title, body, places = [] }) => ({
-          title,
-          body,
-          places: places.flatMap((place) => navPlaceLabel(navEntries, place) ?? []),
-        }))
-      : [];
+  const walkthrough = showChrome && session!.walkthroughDue ? walkthroughSteps(session!, locale) : [];
   const inWalkthrough = walkthrough.length > 0;
 
   // Refer-a-friend card on every learner page. A failure here must never
@@ -349,7 +342,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {showChrome ? (
             <NavProgressProvider>
               <AdminProgressBar />
-              {inWalkthrough && <Walkthrough steps={walkthrough} showLanguage={showLanguage} />}
               <div inert={inWalkthrough} className="flex min-h-screen flex-col md:flex-row">
                 <MobileNav
                   entries={navEntries}
@@ -397,6 +389,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   />
                 )}
               </div>
+              {/* After the portal, so that the phone menu is listening by the time it starts. */}
+              {inWalkthrough && (
+                <Walkthrough steps={walkthrough} showLanguage={showLanguage} hasBottomNav={isStudent} />
+              )}
             </NavProgressProvider>
           ) : (
             children

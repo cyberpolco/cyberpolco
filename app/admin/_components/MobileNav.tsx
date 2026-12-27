@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import LogoutButton from "./LogoutButton";
@@ -12,6 +12,13 @@ import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/version";
 import LanguageToggle from "./LanguageToggle";
 import { usePortalI18n } from "./PortalI18n";
+
+const PHONE_MENU_EVENT = "portal:phone-menu";
+
+/** Opens or closes the phone menu from elsewhere: the walkthrough points at its entries. */
+export function setPhoneMenu(open: boolean) {
+  window.dispatchEvent(new CustomEvent(PHONE_MENU_EVENT, { detail: open }));
+}
 
 export default function MobileNav({
   entries,
@@ -28,6 +35,12 @@ export default function MobileNav({
 }) {
   const [open, setOpen] = useState(false);
   const { t } = usePortalI18n();
+
+  useEffect(() => {
+    const onSet = (e: Event) => setOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener(PHONE_MENU_EVENT, onSet);
+    return () => window.removeEventListener(PHONE_MENU_EVENT, onSet);
+  }, []);
 
   return (
     <div className="md:hidden">

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
 import { markOnboarded } from "@/lib/db/users";
 
@@ -10,4 +11,5 @@ export async function finishWalkthroughAction(): Promise<void> {
   if (!session) return leaveEndedSession();
   await markOnboarded(session.userId);
   revalidatePath("/admin", "layout");
+  redirect("/admin/dashboard");
 }

@@ -426,11 +426,9 @@ const en = {
   },
   walkthrough: {
     step: (n: number, total: number) => `Step ${n} of ${total}`,
-    where: "In the menu:",
     back: "Back",
     next: "Next",
     finish: "Start using the portal",
-    saving: "Saving...",
     failed: "That didn't save. Check your connection and try again.",
   },
 };
@@ -864,11 +862,9 @@ const fr: PortalMessages = {
   },
   walkthrough: {
     step: (n: number, total: number) => `Étape ${n} sur ${total}`,
-    where: "Dans le menu :",
     back: "Retour",
     next: "Suivant",
-    finish: "Commencer à utiliser le portail",
-    saving: "Enregistrement...",
+    finish: "Commencer",
     failed: "L'enregistrement a échoué. Vérifiez votre connexion et réessayez.",
   },
 };

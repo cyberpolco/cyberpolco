@@ -25,7 +25,7 @@ export default function PortalNav({
   const shared = { onNavigate, onDenied: setDenied };
 
   return (
-    <nav className="flex-1 space-y-1">
+    <nav data-tour-menu className="flex-1 space-y-1">
       {entries.map((entry) => {
         if (!("items" in entry)) return <Entry key={entry.href} item={entry} {...shared} />;
         // Nothing to open in it: the whole menu is locked.
@@ -79,7 +79,7 @@ function Submenu({ group, ...shared }: { group: NavGroup } & Shared) {
   const badge = group.items.reduce((sum, item) => sum + (item.badge ?? 0), 0);
 
   return (
-    <div>
+    <div data-tour={group.id}>
       <button
         type="button"
         onClick={() => setOpen(!open)}

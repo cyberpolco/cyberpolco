@@ -54,17 +54,3 @@ export function groupNavItems(
   }
   return entries;
 }
-
-/** Where something is in this person's menu, e.g. "Messages › Inquiries". `place` is a page's href or a group's id. */
-export function navPlaceLabel(entries: NavEntry[], place: string): string | null {
-  for (const entry of entries) {
-    if (!("items" in entry)) {
-      if (entry.href === place) return entry.label;
-      continue;
-    }
-    if (entry.id === place) return entry.label;
-    const item = entry.items.find((i) => i.href === place);
-    if (item) return `${entry.label} › ${item.label}`;
-  }
-  return null;
-}

@@ -48,6 +48,7 @@ export default function ReferFriendCard({
 
   return (
     <section
+      data-tour="refer-friend"
       aria-labelledby="refer-friend-title"
       className="mx-auto mt-10 max-w-6xl overflow-hidden rounded-3xl border border-brand-red/15 bg-gradient-to-br from-brand-red/10 via-brand-yellow/10 to-transparent p-5 sm:p-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8"
     >
