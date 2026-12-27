@@ -23,6 +23,8 @@ import {
   Home,
   HandHeart,
   ScrollText,
+  Landmark,
+  UserSearch,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { logoutAction } from "@/lib/actions/auth";
@@ -37,9 +39,9 @@ import { getUserById } from "@/lib/db/users";
 import ThemeToggle from "@/app/admin/_components/ThemeToggle";
 import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
-import AdminNavLink from "@/app/admin/_components/AdminNavLink";
+import PortalNav from "@/app/admin/_components/PortalNav";
+import { groupNavItems } from "@/app/admin/_components/nav-entries";
 import PortalWordmark from "@/app/admin/_components/PortalWordmark";
-import { navLinkClass } from "@/app/admin/_components/nav-link-class";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
 import AdminProgressBar from "@/app/admin/_components/AdminProgressBar";
@@ -61,6 +63,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Submenus. Items join one with `group`.
+const NAV_GROUPS = {
+  finance: { label: "Finance", icon: <Landmark size={18} /> },
+  hr: { label: "HR", icon: <UserSearch size={18} /> },
+};
+
 const navItems: {
   href: string;
   label: string;
@@ -70,6 +78,7 @@ const navItems: {
   // viewerType — e.g. the academy_student self-service pages shouldn't show
   // up for starlink_client viewers.
   viewerTypes?: ViewerType[];
+  group?: keyof typeof NAV_GROUPS;
 }[] = [
   {
     href: "/admin/dashboard",
@@ -82,11 +91,12 @@ const navItems: {
     label: "Financial Transactions",
     icon: Wallet,
     roles: ["super_admin", "technician", "teacher"],
+    group: "finance",
   },
-  { href: "/admin/donations", label: "Donations", icon: HandHeart, roles: ["super_admin"] },
+  { href: "/admin/donations", label: "Donations", icon: HandHeart, roles: ["super_admin"], group: "finance" },
   { href: "/admin/articles", label: "Articles", icon: Newspaper, roles: ["super_admin", "content_editor"] },
   { href: "/admin/cms", label: "CMS", icon: FileStack, roles: ["super_admin", "content_editor"] },
-  { href: "/admin/jobs", label: "Jobs", icon: Briefcase, roles: ["super_admin", "hr_recruiter"] },
+  { href: "/admin/jobs", label: "Jobs", icon: Briefcase, roles: ["super_admin", "hr_recruiter"], group: "hr" },
   {
     href: "/admin/inquiries",
     label: "Inquiries",
@@ -98,6 +108,7 @@ const navItems: {
     label: "Applications",
     icon: FileText,
     roles: ["super_admin", "hr_recruiter"],
+    group: "hr",
   },
   { href: "/admin/users", label: "Users", icon: Users, roles: ["super_admin"] },
   { href: "/admin/activity-log", label: "Activity log", icon: ScrollText, roles: ["super_admin"] },
@@ -274,15 +285,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/pending-changes": pendingChangesCount,
     "/admin/starlink": openHelpRequestCount,
   };
-  const navItemsWithBadges = visibleNavItems.map((item) => {
+  const labelledNavItems = visibleNavItems.map((item) => {
     const count = BADGE_COUNTS_BY_HREF[item.href];
     const label = isStudent
       ? (LEARNER_LABELS[item.href] ?? item.label)
       : isStarlinkClient
         ? (STARLINK_CLIENT_LABELS[item.href] ?? item.label)
         : item.label;
-    return { ...item, label, badge: count > 0 ? count : undefined };
+    return {
+      href: item.href,
+      label,
+      icon: <item.icon size={18} />,
+      badge: count > 0 ? count : undefined,
+      group: item.group,
+    };
   });
+  const navEntries = groupNavItems(labelledNavItems, NAV_GROUPS);
 
   // Refer-a-friend card on every learner page. A failure here must never
   // take the learner's pages down, so it just hides the card.
@@ -311,12 +329,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <AdminProgressBar />
               <div className="flex min-h-screen flex-col md:flex-row">
                 <MobileNav
-                  navItems={navItemsWithBadges.map((item) => ({
-                    href: item.href,
-                    label: item.label,
-                    icon: <item.icon size={18} />,
-                    badge: item.badge,
-                  }))}
+                  entries={navEntries}
                   roleBadge={roleBadge}
                   isDark={isDark}
                   showLanguage={showLanguage}
@@ -332,26 +345,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   <div className="mb-8">
                     <PortalWordmark roleBadge={roleBadge} branded={branded} />
                   </div>
-                  <nav className="flex-1 space-y-1">
-                    {navItemsWithBadges.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <AdminNavLink
-                          key={item.href}
-                          href={item.href}
-                          className={navLinkClass(branded)}
-                        >
-                          <Icon size={18} />
-                          {item.label}
-                          {item.badge !== undefined && (
-                            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-red px-1.5 text-xs font-semibold text-white">
-                              {item.badge}
-                            </span>
-                          )}
-                        </AdminNavLink>
-                      );
-                    })}
-                  </nav>
+                  <PortalNav entries={navEntries} branded={branded} />
                   {showLanguage && <LanguageToggle className="mb-3 px-1" />}
                   <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
                   <ThemeToggle initialTheme={isDark ? "dark" : "light"} />

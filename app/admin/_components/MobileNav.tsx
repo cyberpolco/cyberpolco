@@ -3,25 +3,23 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
-import AdminNavLink from "./AdminNavLink";
 import LogoutButton from "./LogoutButton";
 import PortalWordmark from "./PortalWordmark";
-import { navLinkClass } from "./nav-link-class";
+import PortalNav from "./PortalNav";
+import type { NavEntry } from "./nav-entries";
 import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/version";
 import LanguageToggle from "./LanguageToggle";
 import { usePortalI18n } from "./PortalI18n";
 
-type NavItem = { href: string; label: string; icon: React.ReactNode; badge?: number };
-
 export default function MobileNav({
-  navItems,
+  entries,
   roleBadge,
   isDark,
   showLanguage = false,
   branded = false,
 }: {
-  navItems: NavItem[];
+  entries: NavEntry[];
   roleBadge: string;
   isDark: boolean;
   showLanguage?: boolean;
@@ -65,24 +63,7 @@ export default function MobileNav({
                 <X size={20} />
               </button>
             </div>
-            <nav className="flex-1 space-y-1">
-              {navItems.map((item) => (
-                <AdminNavLink
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={navLinkClass(branded)}
-                >
-                  {item.icon}
-                  {item.label}
-                  {item.badge !== undefined && (
-                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-red px-1.5 text-xs font-semibold text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                </AdminNavLink>
-              ))}
-            </nav>
+            <PortalNav entries={entries} branded={branded} onNavigate={() => setOpen(false)} />
             {showLanguage && <LanguageToggle className="mb-3 px-1" />}
             <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
             <ThemeToggle initialTheme={isDark ? "dark" : "light"} />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId } from "react";
+import { isNavItemActive } from "./nav-entries";
 import { useNavProgress } from "./NavProgressContext";
 
 function StatusReporter() {
@@ -31,9 +32,7 @@ export default function AdminNavLink({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  // My Profile sits under /admin/academy but has its own menu entry.
-  const ownEntry = href === "/admin/academy" && pathname.startsWith("/admin/academy/my-profile");
-  const isActive = pathname === href || (pathname.startsWith(`${href}/`) && !ownEntry);
+  const isActive = isNavItemActive(pathname, href);
 
   return (
     <Link href={href} aria-current={isActive ? "page" : undefined} className={className} onClick={onClick}>
