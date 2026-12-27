@@ -25,6 +25,9 @@ import {
   ScrollText,
   Landmark,
   UserSearch,
+  Globe,
+  MessagesSquare,
+  ShieldCheck,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { logoutAction } from "@/lib/actions/auth";
@@ -66,7 +69,10 @@ export const metadata: Metadata = {
 // Submenus. Items join one with `group`.
 const NAV_GROUPS = {
   finance: { label: "Finance", icon: <Landmark size={18} /> },
+  website: { label: "Website", icon: <Globe size={18} /> },
   hr: { label: "HR", icon: <UserSearch size={18} /> },
+  messages: { label: "Messages", icon: <MessagesSquare size={18} /> },
+  admin: { label: "Admin", icon: <ShieldCheck size={18} /> },
 };
 
 const navItems: {
@@ -94,14 +100,15 @@ const navItems: {
     group: "finance",
   },
   { href: "/admin/donations", label: "Donations", icon: HandHeart, roles: ["super_admin"], group: "finance" },
-  { href: "/admin/articles", label: "Articles", icon: Newspaper, roles: ["super_admin", "content_editor"] },
-  { href: "/admin/cms", label: "CMS", icon: FileStack, roles: ["super_admin", "content_editor"] },
+  { href: "/admin/articles", label: "Articles", icon: Newspaper, roles: ["super_admin", "content_editor"], group: "website" },
+  { href: "/admin/cms", label: "CMS", icon: FileStack, roles: ["super_admin", "content_editor"], group: "website" },
   { href: "/admin/jobs", label: "Jobs", icon: Briefcase, roles: ["super_admin", "hr_recruiter"], group: "hr" },
   {
     href: "/admin/inquiries",
     label: "Inquiries",
     icon: Inbox,
     roles: ["super_admin", "hr_recruiter", "technician", "teacher"],
+    group: "messages",
   },
   {
     href: "/admin/applications",
@@ -110,8 +117,7 @@ const navItems: {
     roles: ["super_admin", "hr_recruiter"],
     group: "hr",
   },
-  { href: "/admin/users", label: "Users", icon: Users, roles: ["super_admin"] },
-  { href: "/admin/activity-log", label: "Activity log", icon: ScrollText, roles: ["super_admin"] },
+  { href: "/admin/users", label: "Users", icon: Users, roles: ["super_admin"], group: "admin" },
   {
     href: "/admin/starlink",
     label: "Starlink Management",
@@ -177,12 +183,16 @@ const navItems: {
     label: "Pending changes",
     icon: ClipboardCheck,
     roles: ["super_admin"],
+    group: "admin",
   },
+  { href: "/admin/activity-log", label: "Activity log", icon: ScrollText, roles: ["super_admin"], group: "admin" },
+  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["super_admin"], group: "messages" },
   {
     href: "/admin/templates",
     label: "Templates",
     icon: Mail,
     roles: ["super_admin", "hr_recruiter"],
+    group: "messages",
   },
   {
     href: "/admin/my-submissions",
@@ -196,7 +206,6 @@ const navItems: {
     icon: UserCircle,
     roles: ["technician", "hr_recruiter", "content_editor"],
   },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["super_admin"] },
 ];
 
 const ROLE_BADGES: Record<Exclude<Role, "viewer">, string> = {
