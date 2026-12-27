@@ -10,6 +10,7 @@ export default function BlobFileField({
   value,
   onChange,
   onFileNameChange,
+  onUploadingChange,
   className,
 }: {
   kind: UploadKind;
@@ -18,6 +19,7 @@ export default function BlobFileField({
   value: string;
   onChange: (url: string) => void;
   onFileNameChange?: (fileName: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   className?: string;
 }) {
   const [uploading, setUploading] = useState(false);
@@ -28,6 +30,7 @@ export default function BlobFileField({
     if (!file) return;
 
     setUploading(true);
+    onUploadingChange?.(true);
     setError("");
     try {
       const uploaded = await uploadFileToBlob(kind, file);
@@ -38,6 +41,7 @@ export default function BlobFileField({
       e.target.value = "";
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   }
 

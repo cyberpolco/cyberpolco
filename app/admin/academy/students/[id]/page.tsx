@@ -281,7 +281,7 @@ export default async function StudentDetailPage({
 
             <StudentLessonList
               modules={(course?.modules ?? []).map((m) =>
-                mayOpenCourse ? m : { ...m, lessons: m.lessons.map((l) => ({ ...l, materialUrl: null })) }
+                mayOpenCourse ? m : { ...m, lessons: m.lessons.map((l) => ({ ...l, materialUrl: null, media: undefined })) }
               )}
               completedLessonIds={enrollment.completedLessonIds}
             />

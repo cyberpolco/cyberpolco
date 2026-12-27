@@ -12,7 +12,8 @@ const SHARED = [
   // Blob storage is in frame-src so files can show inline. Office Online is
   // how PPTX slides get a paged preview (see LessonMaterialViewer). blob: is
   // the invoice PDF preview, built in the browser from the server's bytes.
-  "frame-src blob: https://challenges.cloudflare.com https://*.public.blob.vercel-storage.com https://view.officeapps.live.com",
+  // youtube-nocookie.com plays lesson videos.
+  "frame-src blob: https://challenges.cloudflare.com https://*.public.blob.vercel-storage.com https://view.officeapps.live.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

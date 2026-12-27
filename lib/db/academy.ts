@@ -9,6 +9,7 @@ import {
   academyQuizSubmissions as academyQuizSubmissionsTable,
 } from "./schema";
 import { getCourseIdsTaughtBy } from "./course-teachers";
+import type { LessonMedia } from "@/lib/academy/lesson-media";
 import { progressPercent } from "@/lib/academy/progress";
 import { computeSubmissionScore, isSubmissionFullyGraded } from "@/lib/academy/quiz";
 
@@ -18,6 +19,8 @@ export type Lesson = {
   description: string;
   materialUrl: string | null;
   materialFileName: string | null;
+  // Videos and audios, in order. Absent on lessons saved before they existed.
+  media?: LessonMedia[];
   // Class schedule; see the schema comment and lib/academy/availability.ts.
   availableAt?: string | null;
 };

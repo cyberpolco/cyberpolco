@@ -2,6 +2,7 @@ import type { SessionPayload } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
 import { canOpenStudent, reachableCourseIds } from "@/lib/academy/teacher-access";
 import { courseHasFee } from "@/lib/academy/pricing";
+import { lessonUsesFile } from "@/lib/academy/lesson-media";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import {
@@ -24,6 +25,7 @@ const STAFF: Record<PrivateFolder, Role[]> = {
   invoices: ["super_admin", "technician"],
   certificates: ["super_admin"],
   "lesson-materials": ["super_admin"],
+  "lesson-audio": ["super_admin"],
 };
 
 export async function canOpenFile(session: SessionPayload, folder: PrivateFolder, url: string): Promise<boolean> {
@@ -47,6 +49,7 @@ export async function canOpenFile(session: SessionPayload, folder: PrivateFolder
       }
       return (await ownEnrollments(session)).some((e) => e.certificateIssued && e.certificateFileUrl === url);
     case "lesson-materials":
+    case "lesson-audio":
       return session.role === "teacher" ? teachesLesson(session, url) : canOpenLesson(session, url);
   }
 }
@@ -77,11 +80,11 @@ async function canOpenReceipt(session: SessionPayload, url: string): Promise<boo
   return receipts.some((r) => r.referenceType === "academy_fee" && enrollmentIds.includes(r.referenceId));
 }
 
-/** Lessons of the courses they teach. Only super admins upload new ones. */
+/** Files in the courses they teach, once a super admin has approved them. */
 async function teachesLesson(session: SessionPayload, url: string): Promise<boolean> {
   const taught = await reachableCourseIds(session);
   const using = (await getAcademyCourses()).filter((c) =>
-    c.modules.some((m) => m.lessons.some((l) => l.materialUrl === url))
+    c.modules.some((m) => m.lessons.some((l) => lessonUsesFile(l, url)))
   );
   return using.some((c) => taught === null || taught.has(c.id));
 }
@@ -92,7 +95,7 @@ async function canOpenLesson(session: SessionPayload, url: string): Promise<bool
   for (const enrollment of await ownEnrollments(session)) {
     const course = await getCourseForEnrollment(enrollment);
     if (!course || (courseHasFee(course) && !enrollment.feePaid)) continue;
-    const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.materialUrl === url);
+    const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => lessonUsesFile(l, url));
     if (lessons.some((l) => lessonAvailability(enrollment, l, now).available)) return true;
   }
   return false;

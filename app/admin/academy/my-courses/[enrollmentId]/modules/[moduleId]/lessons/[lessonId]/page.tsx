@@ -8,6 +8,7 @@ import { nextStepAfterLesson, type NextStep } from "@/lib/academy/sequence";
 import { updateOwnProgressAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import LessonMaterialViewer from "@/app/admin/academy/_components/LessonMaterialViewer";
+import LessonMediaList from "@/app/admin/academy/_components/LessonMediaList";
 import { courseHasFee } from "@/lib/academy/pricing";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { lessonPath } from "@/lib/academy/resume";
@@ -98,6 +99,8 @@ export default async function LessonDetailPage({
       {lesson.description && (
         <p className="mt-3 max-w-3xl whitespace-pre-line leading-relaxed text-brand-gray dark:text-white/70">{lesson.description}</p>
       )}
+
+      <LessonMediaList media={lesson.media} />
 
       {lesson.materialUrl && (
         <div className="-mx-4 mt-6 border-y border-black/5 bg-white p-3 dark:border-white/10 dark:bg-brand-dark-2 sm:mx-0 sm:rounded-2xl sm:border sm:p-5">

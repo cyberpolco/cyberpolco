@@ -24,11 +24,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   // Not allowed looks the same as not there.
   if (!folder || !(await canOpenFile(session, folder, privateFileUrl(pathname)))) return notFound();
 
+  const isAudio = folder === "lesson-audio";
   if (req.nextUrl.searchParams.get("link") === "1") {
+    // Audios only play on the lesson page: no link that works without logging in.
+    if (isAudio) return notFound();
     return NextResponse.json({ url: await temporaryLink(pathname) }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  const file = await openPrivateFile(pathname, req.headers.get("if-none-match") ?? undefined);
+  // Audio players ask for one part at a time: iPhones won't play without it,
+  // and it's how anyone skips ahead.
+  const asked = isAudio ? req.headers.get("range") : null;
+  const range = asked && /^bytes=(\d+-\d*|-\d+)$/.test(asked) ? asked : undefined;
+  let file;
+  try {
+    file = await openPrivateFile(pathname, range ? undefined : (req.headers.get("if-none-match") ?? undefined), range);
+  } catch (error) {
+    // The Blob library only reports the status in its message.
+    if (range && error instanceof Error && error.message.includes(": 416")) return new NextResponse(null, { status: 416 });
+    throw error;
+  }
   if (!file) return notFound();
   const headers = new Headers({ "Cache-Control": CACHE, ETag: file.blob.etag });
   if (file.statusCode === 304) return new NextResponse(null, { status: 304, headers });
@@ -40,9 +54,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   headers.set("Content-Length", String(size));
   headers.set(
     "Content-Disposition",
-    `${contentType === "application/pdf" ? "inline" : "attachment"}; filename="${fileName}"`
+    `${isAudio || contentType === "application/pdf" ? "inline" : "attachment"}; filename="${fileName}"`
   );
-  return new NextResponse(file.stream, { headers });
+  if (isAudio) headers.set("Accept-Ranges", "bytes");
+  const contentRange = file.headers.get("content-range");
+  if (contentRange) headers.set("Content-Range", contentRange);
+  return new NextResponse(file.stream, { status: contentRange ? 206 : 200, headers });
 }
 
 function notFound() {

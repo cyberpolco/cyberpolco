@@ -5,6 +5,9 @@ import { getUserById } from "@/lib/db/users";
 import { approvePendingChangeAction, rejectPendingChangeAction } from "@/lib/actions/pending-changes";
 import { TARGET_LABELS, getLiveRecord, getProposedRecord, diffFields } from "@/lib/pending-changes/review";
 import { formatDateTime } from "@/lib/utils/date-format";
+import LessonMediaList from "@/app/admin/academy/_components/LessonMediaList";
+import { mediaChanges } from "@/lib/academy/lesson-media";
+import type { AcademyCourse } from "@/lib/db/academy";
 import ExpandableDiff from "./_components/ExpandableDiff";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 
@@ -17,7 +20,11 @@ export default async function PendingChangesPage() {
     changes.map(async (change) => {
       const [live, proposer] = await Promise.all([getLiveRecord(change), getUserById(change.proposedBy)]);
       const diff = diffFields(live, getProposedRecord(change));
-      return { change, live, proposerEmail: proposer?.email ?? "Unknown", diff };
+      const media =
+        change.targetTable === "academy_course"
+          ? mediaChanges(live as AcademyCourse | undefined, change.proposedData as AcademyCourse)
+          : [];
+      return { change, live, proposerEmail: proposer?.email ?? "Unknown", diff, media };
     })
   );
 
@@ -29,7 +36,7 @@ export default async function PendingChangesPage() {
       </p>
 
       <div className={`mt-6 ${cardGrid}`}>
-        {rows.map(({ change, proposerEmail, diff }) => (
+        {rows.map(({ change, proposerEmail, diff, media }) => (
           <div
             key={change.id}
             className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6"
@@ -72,6 +79,18 @@ export default async function PendingChangesPage() {
                 </form>
               </div>
             </div>
+
+            {media.map((m) => (
+              <div key={m.media.id} className="mt-4 rounded-xl border border-black/10 p-3 dark:border-white/15">
+                <p className="text-sm text-brand-gray dark:text-white/60">
+                  <span className="font-semibold capitalize text-brand-dark dark:text-white">
+                    {m.media.kind} {m.change}
+                  </span>{" "}
+                  · {m.lessonTitle}
+                </p>
+                <LessonMediaList media={[m.media]} />
+              </div>
+            ))}
 
             <div className="mt-4 space-y-2 text-sm">
               {diff.changedFlat.map(({ key, before, after }) => (

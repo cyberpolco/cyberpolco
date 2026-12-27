@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CircleCheckBig, Lock, ChevronRight, FileText } from "lucide-react";
+import { CircleCheckBig, Lock, ChevronRight, FileText, Headphones, SquarePlay } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
@@ -116,6 +116,18 @@ export default async function ModuleDetailPage({
                       <span className="font-semibold text-brand-blue">{t.module.upNext}</span>
                     ) : (
                       t.module.notStarted
+                    )}
+                    {l.media?.some((m) => m.kind === "video") && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <SquarePlay size={11} /> {t.module.video}
+                      </>
+                    )}
+                    {l.media?.some((m) => m.kind === "audio") && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <Headphones size={11} /> {t.module.audio}
+                      </>
                     )}
                     {l.materialUrl && (
                       <>

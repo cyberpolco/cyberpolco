@@ -47,6 +47,9 @@ import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/refe
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { deleteLearnerProfile, getLearnerProfile, saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { parseLessonMedia } from "@/lib/academy/lesson-media";
+import { folderOf } from "@/lib/files/folders";
+import { privatePathname } from "@/lib/files/private-store";
 import { lessonAvailability } from "@/lib/academy/availability";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { answerIntakeQuestion, choosableIntakes, intakeQuestion, teacherAfterIntake } from "@/lib/academy/intakes";
@@ -163,6 +166,10 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
   };
 }
 
+function isLessonAudio(url: string): boolean {
+  return folderOf(privatePathname(url) ?? "") === "lesson-audio";
+}
+
 function parseModules(formData: FormData): Module[] {
   const moduleCount = Number(formData.get("moduleCount") || 0);
   const modules: Module[] = [];
@@ -178,6 +185,7 @@ function parseModules(formData: FormData): Module[] {
         description: field(formData, `module_${i}_lesson_${j}_description`),
         materialUrl: field(formData, `module_${i}_lesson_${j}_materialUrl`) || null,
         materialFileName: field(formData, `module_${i}_lesson_${j}_materialFileName`) || null,
+        media: parseLessonMedia(formData, `module_${i}_lesson_${j}`, isLessonAudio),
         availableAt: fromDatetimeLocalValue(field(formData, `module_${i}_lesson_${j}_availableAt`)),
       });
     }

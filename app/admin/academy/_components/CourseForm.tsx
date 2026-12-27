@@ -9,6 +9,7 @@ import { COURSE_ID_PREFIX_PATTERN } from "@/lib/content/academy-options";
 import { formatUsdCents } from "@/lib/content/money";
 import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pricing";
 import { toDatetimeLocalValue } from "@/lib/academy/quiz";
+import LessonMediaEditor from "./LessonMediaEditor";
 import QuizEditor from "./QuizEditor";
 import { DEFAULT_PASS_MARK } from "@/lib/academy/standing";
 import type { AcademyCourse, LearningMode, Lesson, Module } from "@/lib/db/academy";
@@ -356,6 +357,7 @@ export default function CourseForm({
                         className="mt-1 w-full text-xs text-brand-gray dark:text-white/60"
                       />
                     </div>
+                    <LessonMediaEditor namePrefix={`module_${i}_lesson_${j}`} media={lrow.lesson?.media} />
                     <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-brand-gray dark:text-white/60">
                       Classroom availability
                       <input

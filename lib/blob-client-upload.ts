@@ -9,6 +9,7 @@ export type UploadKind =
   | "client-logo"
   | "article-thumbnail"
   | "lesson-material"
+  | "lesson-audio"
   | "cv"
   | "receipt";
 
@@ -18,6 +19,7 @@ const PATH_PREFIXES: Record<UploadKind, string> = {
   "client-logo": "client-logos",
   "article-thumbnail": "article-thumbnails",
   "lesson-material": "lesson-materials",
+  "lesson-audio": "lesson-audio",
   cv: "cvs",
   receipt: "receipts",
 };

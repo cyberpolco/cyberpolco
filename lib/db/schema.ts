@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { JobSections } from "@/lib/jobs/sections";
 import { index, pgTable, pgSequence, primaryKey, text, boolean, jsonb, integer, uniqueIndex } from "drizzle-orm/pg-core";
+import type { LessonMedia } from "@/lib/academy/lesson-media";
 import type { TextAlign } from "@/lib/types/text-align";
 import type { StageDetails } from "@/lib/types/applications";
 import type { CertificateSettings } from "@/lib/certificates/settings";
@@ -324,6 +325,8 @@ type AcademyLesson = {
   description: string;
   materialUrl: string | null;
   materialFileName: string | null;
+  // Videos and audios, in order. Absent on lessons saved before they existed.
+  media?: LessonMedia[];
   // The class schedule — when this lesson opens for classroom (and
   // free-course) students. Null/absent = open, matching lessons' original
   // open-unless-gated default. Self-paced students ignore it; any student

@@ -10,6 +10,8 @@ import {
   MAX_IMAGE_SIZE_BYTES,
   ALLOWED_LESSON_MATERIAL_TYPES,
   MAX_LESSON_MATERIAL_SIZE_BYTES,
+  ALLOWED_LESSON_AUDIO_TYPES,
+  MAX_LESSON_AUDIO_SIZE_BYTES,
   ALLOWED_CV_TYPES,
   MAX_CV_SIZE_BYTES,
   ALLOWED_RECEIPT_TYPES,
@@ -54,6 +56,13 @@ const UPLOAD_KINDS = {
     allowedContentTypes: ALLOWED_LESSON_MATERIAL_TYPES,
     maximumSizeInBytes: MAX_LESSON_MATERIAL_SIZE_BYTES,
     allowedRoles: ["super_admin"] as Role[],
+  },
+  // Teachers too: a super admin approves their course edit before learners hear it.
+  "lesson-audio": {
+    prefix: "lesson-audio/",
+    allowedContentTypes: ALLOWED_LESSON_AUDIO_TYPES,
+    maximumSizeInBytes: MAX_LESSON_AUDIO_SIZE_BYTES,
+    allowedRoles: ["super_admin", "teacher"] as Role[],
   },
   cv: {
     prefix: "cvs/",

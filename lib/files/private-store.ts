@@ -49,8 +49,14 @@ export async function putPrivateFile(
   return blob.url;
 }
 
-export function openPrivateFile(pathname: string, ifNoneMatch?: string) {
-  return get(pathname, { access: "private", token: privateToken(), ifNoneMatch });
+/** With a range ("bytes=0-1023"), the headers' content-range says which part came back. */
+export function openPrivateFile(pathname: string, ifNoneMatch?: string, range?: string) {
+  return get(pathname, {
+    access: "private",
+    token: privateToken(),
+    ifNoneMatch,
+    ...(range ? { headers: { Range: range } } : {}),
+  });
 }
 
 /** A file's bytes, from whichever store it is in. */

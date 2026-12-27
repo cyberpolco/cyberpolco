@@ -142,4 +142,23 @@ describe("canOpenFile", () => {
     setUp({ lesson: { materialUrl: "https://x/other.pdf" } });
     expect(await canOpenFile(student, "lesson-materials", URL_)).toBe(false);
   });
+
+  it("opens a lesson's audio by the same rules as its document", async () => {
+    const audio = { materialUrl: null, media: [{ id: "a", kind: "audio", title: "A", url: URL_, fileName: "a.mp3" }] };
+    setUp({ lesson: audio });
+    expect(await canOpenFile(student, "lesson-audio", URL_)).toBe(true);
+    expect(await canOpenFile(client, "lesson-audio", URL_)).toBe(false);
+    expect(await canOpenFile(user("technician"), "lesson-audio", URL_)).toBe(false);
+    setUp({ lesson: audio, enrollment: { feePaid: false } });
+    expect(await canOpenFile(student, "lesson-audio", URL_)).toBe(false);
+    setUp({ lesson: { ...audio, availableAt: "2999-01-01T00:00:00.000Z" } });
+    expect(await canOpenFile(student, "lesson-audio", URL_)).toBe(false);
+
+    const course = { id: "k1", modules: [{ lessons: [{ ...lesson, ...audio }] }] };
+    vi.mocked(academy.getAcademyCourses).mockResolvedValue([course] as never);
+    vi.mocked(getCourseIdsTaughtBy).mockResolvedValue(new Set(["k2"]));
+    expect(await canOpenFile(user("teacher"), "lesson-audio", URL_)).toBe(false);
+    vi.mocked(getCourseIdsTaughtBy).mockResolvedValue(new Set(["k1"]));
+    expect(await canOpenFile(user("teacher"), "lesson-audio", URL_)).toBe(true);
+  });
 });

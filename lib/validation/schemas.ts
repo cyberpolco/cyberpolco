@@ -59,6 +59,10 @@ export const ALLOWED_LESSON_MATERIAL_TYPES = [
 ];
 export const MAX_LESSON_MATERIAL_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
 
+// MP3 and M4A; browsers disagree on what to call them.
+export const ALLOWED_LESSON_AUDIO_TYPES = ["audio/mpeg", "audio/mp3", "audio/mp4", "audio/x-m4a", "audio/m4a"];
+export const MAX_LESSON_AUDIO_SIZE_BYTES = 50 * 1024 * 1024; // 50MB, about 50 minutes at 128 kbps
+
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 

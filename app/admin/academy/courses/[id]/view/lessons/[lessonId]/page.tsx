@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import BackLink from "@/app/admin/_components/BackLink";
 import CourseStepNav from "@/app/admin/academy/_components/CourseStepNav";
 import LessonMaterialViewer from "@/app/admin/academy/_components/LessonMaterialViewer";
+import LessonMediaList from "@/app/admin/academy/_components/LessonMediaList";
 import { courseViewPath, requireCourseView } from "@/lib/academy/course-view";
 
 export default async function LessonViewPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
@@ -24,6 +25,8 @@ export default async function LessonViewPage({ params }: { params: Promise<{ id:
           {lesson.description}
         </p>
       )}
+      <LessonMediaList media={lesson.media} />
+
       {lesson.materialUrl && (
         <div className="mt-6 rounded-2xl border border-black/5 bg-white p-3 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5">
           <LessonMaterialViewer materialUrl={lesson.materialUrl} materialFileName={lesson.materialFileName} />
