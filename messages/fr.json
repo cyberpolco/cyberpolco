@@ -276,7 +276,11 @@
     "catalogHours": "{count, plural, one {# heure} other {# heures}}",
     "catalogPrice": "Prix",
     "catalogMode": {
-      "self_paced": "En autonomie, avec un tuteur privé",
+      "self_paced": "À votre rythme, avec un tuteur privé",
+      "classroom": "En classe"
+    },
+    "catalogModeShort": {
+      "self_paced": "À votre rythme",
       "classroom": "En classe"
     },
     "catalogFeeNote": "Des frais d'inscription uniques de {fee} s'appliquent, y compris pour les cours gratuits.",

@@ -34,10 +34,11 @@ export function courseHasFee(course: CoursePrices | undefined): boolean {
 }
 
 // One-line price summary for lists/tables, e.g. "Self-paced $49.00 · Classroom $99.00".
-export function formatCoursePricing(course: CoursePrices): string {
+// Labels default to English (admin); public pages pass translated ones.
+export function formatCoursePricing(course: CoursePrices, labels: Record<LearningMode, string> = SHORT_LABELS): string {
   const offered = offeredLearningModes(course);
   if (offered.length === 0) return "Free";
-  return offered.map(({ mode, feeCents }) => `${SHORT_LABELS[mode]} ${formatUsdCents(feeCents)}`).join(" · ");
+  return offered.map(({ mode, feeCents }) => `${labels[mode]} ${formatUsdCents(feeCents)}`).join(" · ");
 }
 
 // Refer-a-friend, for discounts earned from now on (earned ones keep their own

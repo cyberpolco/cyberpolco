@@ -41,6 +41,7 @@ export default async function AcademyRegisterPage({
     getIntakes(),
   ]);
   const feeLabel = formatUsdCents(academyRegistrationFeeCents);
+  const modeLabels = { self_paced: t("catalogModeShort.self_paced"), classroom: t("catalogModeShort.classroom") };
 
   // Refer-a-friend link: show who invited them (first name only) and carry
   // the code through the form. An unknown code is silently ignored.
@@ -75,7 +76,7 @@ export default async function AcademyRegisterPage({
       id: c.id,
       title: c[locale].title,
       description: c[locale].description,
-      priceLabel: courseHasFee(c) ? formatCoursePricing(c) : t("free"),
+      priceLabel: courseHasFee(c) ? formatCoursePricing(c, modeLabels) : t("free"),
       asksProfile: c.collectsLearnerProfile,
       intake: intakeChoice(c),
     }))

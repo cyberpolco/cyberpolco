@@ -412,9 +412,9 @@ const fr: PortalMessages = {
     notStarted: "Pas commencé",
   },
   modes: {
-    self_paced: "En autonomie, avec un tuteur privé",
+    self_paced: "À votre rythme, avec un tuteur privé",
     classroom: "En classe",
-    short: { self_paced: "En autonomie", classroom: "En classe" },
+    short: { self_paced: "À votre rythme", classroom: "En classe" },
     timetableNote: "Selon l'emploi du temps du tuteur.",
   },
   home: {

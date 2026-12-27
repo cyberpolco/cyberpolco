@@ -279,6 +279,10 @@
       "self_paced": "Self-paced with a private tutor",
       "classroom": "Classroom"
     },
+    "catalogModeShort": {
+      "self_paced": "Self-paced",
+      "classroom": "Classroom"
+    },
     "catalogFeeNote": "A one-time {fee} registration fee applies, including for free courses.",
     "trainingsCta": "Register online",
     "trainingsCtaBody": "Create your Academy account in a few minutes and pay online."
