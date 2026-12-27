@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/auth/rbac", () => ({ requireRole: vi.fn(async () => ({ userId: "t1", role: "teacher" })) }));
 vi.mock("@/lib/academy/teacher-access", () => ({ canOpenCourse: vi.fn() }));
-vi.mock("@/lib/db/academy", () => ({ getAcademyCourseById: vi.fn(async (id: string) => (id === "c1" ? { id } : undefined)) }));
+vi.mock("@/lib/db/academy", () => ({ getAcademyCourseBySlugOrId: vi.fn(async (id: string) => (id === "c1" ? { id } : undefined)) }));
 
 const { canOpenCourse } = await import("@/lib/academy/teacher-access");
 const { requireRole } = await import("@/lib/auth/rbac");
@@ -35,7 +35,7 @@ describe("courseSteps", () => {
     const lesson = (id: string) => ({ id, title: id, description: "", materialUrl: null, materialFileName: null });
     const quiz = (id: string) => ({ id, title: id, availableAt: null, questions: [] });
     const steps = courseSteps({
-      id: "c1",
+      slug: "english-a1",
       modules: [
         { id: "m1", title: "", lessons: [lesson("l1"), lesson("l2")], test: quiz("q1") },
         { id: "m2", title: "", lessons: [lesson("l3")], test: null },
@@ -43,6 +43,6 @@ describe("courseSteps", () => {
       finalExam: quiz("exam"),
     });
     expect(steps.map((s) => s.id)).toEqual(["l1", "l2", "q1", "l3", "exam"]);
-    expect(steps[2]).toMatchObject({ kind: "test", href: "/admin/academy/courses/c1/view/quiz/q1" });
+    expect(steps[2]).toMatchObject({ kind: "test", href: "/admin/academy/courses/english-a1/view/quiz/q1" });
   });
 });

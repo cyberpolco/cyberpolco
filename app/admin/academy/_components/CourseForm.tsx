@@ -9,6 +9,7 @@ import { COURSE_ID_PREFIX_PATTERN } from "@/lib/content/academy-options";
 import { formatUsdCents } from "@/lib/content/money";
 import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pricing";
 import { toDatetimeLocalValue } from "@/lib/academy/quiz";
+import { courseSlug, typedSlug } from "@/lib/academy/course-slug";
 import LessonMediaEditor from "./LessonMediaEditor";
 import QuizEditor from "./QuizEditor";
 import { DEFAULT_PASS_MARK } from "@/lib/academy/standing";
@@ -39,6 +40,11 @@ export default function CourseForm({
   const creationYY = String(new Date().getFullYear() % 100).padStart(2, "0");
   const moduleCounter = useRef(0);
   const lessonCounter = useRef(0);
+
+  const [slug, setSlug] = useState(course?.slug ?? "");
+  // A new course's slug follows the English title until someone edits it; a
+  // saved one only changes when edited.
+  const [slugEdited, setSlugEdited] = useState(Boolean(course?.slug));
 
   const [modules, setModules] = useState<ModuleRow[]>(() =>
     (course?.modules ?? []).map((m) => ({
@@ -109,7 +115,6 @@ export default function CourseForm({
   return (
     <form action={upsertAcademyCourseAction} className="space-y-8">
       {course && <input type="hidden" name="id" value={course.id} />}
-      {course && <input type="hidden" name="existingSlug" value={course.slug} />}
       {course && <input type="hidden" name="createdAt" value={course.createdAt} />}
       <input type="hidden" name="moduleCount" value={modules.length} />
 
@@ -240,6 +245,9 @@ export default function CourseForm({
             <input
               name="title_en"
               defaultValue={course?.en.title}
+              onChange={(e) => {
+                if (!slugEdited) setSlug(courseSlug(e.target.value));
+              }}
               required
               className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
             />
@@ -256,6 +264,24 @@ export default function CourseForm({
           </div>
         </fieldset>
       </div>
+
+      <label className="block max-w-xl">
+        <span className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Slug</span>
+        <input
+          name="slug"
+          value={slug}
+          onChange={(e) => {
+            setSlug(typedSlug(e.target.value));
+            // Emptied: back to following the title.
+            setSlugEdited(e.target.value !== "");
+          }}
+          className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+        />
+        <span className="mt-1 block text-xs text-brand-gray dark:text-white/60">
+          Filled in from the English title. Edit it to choose your own, or leave it blank to use the title. If another
+          course already has it, a number is added.
+        </span>
+      </label>
 
       <div>
         <div className="flex items-center justify-between">

@@ -12,7 +12,7 @@ const rowClass =
 export default async function CourseViewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const course = await requireCourseView(id);
-  const path = courseViewPath(course.id);
+  const path = courseViewPath(course.slug);
   const now = new Date();
   // Staff can open everything; this says what learners can't open yet.
   const opens = (at: string | null | undefined) =>

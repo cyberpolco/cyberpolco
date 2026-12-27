@@ -15,7 +15,7 @@ export default async function LessonViewPage({ params }: { params: Promise<{ id:
   return (
     // Wider on desktop when there's a document to read, like the learner's page.
     <div key={lesson.id} className={`mx-auto max-w-3xl ${lesson.materialUrl ? "lg:max-w-6xl" : ""}`}>
-      <BackLink href={courseViewPath(course.id)} label={course.en.title} />
+      <BackLink href={courseViewPath(course.slug)} label={course.en.title} />
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-brand-blue">
         {courseModule.title} · Lesson {courseModule.lessons.indexOf(lesson) + 1} of {courseModule.lessons.length}
       </p>

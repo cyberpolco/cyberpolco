@@ -47,6 +47,7 @@ import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/refe
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { deleteLearnerProfile, getLearnerProfile, saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
+import { courseSlug } from "@/lib/academy/course-slug";
 import { parseLessonMedia } from "@/lib/academy/lesson-media";
 import { folderOf } from "@/lib/files/folders";
 import { privatePathname } from "@/lib/files/private-store";
@@ -98,15 +99,6 @@ function parseWholeNumber(formData: FormData, name: string, label: string, min: 
     throw new Error(`Invalid ${label} "${raw}" — expected a whole number from ${min} to ${max}.`);
   }
   return value;
-}
-
-function slugify(input: string) {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
 }
 
 // Parses a module test or the course's final exam — same field-naming
@@ -205,10 +197,10 @@ export async function upsertAcademyCourseAction(formData: FormData) {
   const session = await requireRole(["super_admin", "teacher"]);
 
   const existingId = field(formData, "id");
-  const existingSlug = field(formData, "existingSlug");
   const titleFr = field(formData, "title_fr");
   const titleEn = field(formData, "title_en");
-  const slug = existingSlug || slugify(titleEn || titleFr);
+  // Left blank: made from the title again. saveAcademyCourse numbers duplicates.
+  const slug = courseSlug(field(formData, "slug")) || courseSlug(titleEn || titleFr);
   // Source createdAt/createdBy from the DB record, not the submitted form —
   // see the identical comment in lib/actions/starlink.ts.
   const existing = existingId ? await getAcademyCourseById(existingId) : undefined;

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
@@ -9,6 +9,7 @@ import {
   academyQuizSubmissions as academyQuizSubmissionsTable,
 } from "./schema";
 import { getCourseIdsTaughtBy } from "./course-teachers";
+import { freeSlug } from "@/lib/academy/course-slug";
 import type { LessonMedia } from "@/lib/academy/lesson-media";
 import { studentIdInitial } from "@/lib/content/academy-options";
 import { progressPercent } from "@/lib/academy/progress";
@@ -252,9 +253,10 @@ export async function getAcademyCourseById(id: string): Promise<AcademyCourse | 
   return hydrated;
 }
 
-export async function getAcademyCourseBySlug(slug: string): Promise<AcademyCourse | undefined> {
-  const [row] = await db.select().from(academyCoursesTable).where(eq(academyCoursesTable.slug, slug));
-  if (!row) return undefined;
+/** For page addresses: they carry the slug, but older links have the id. */
+export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<AcademyCourse | undefined> {
+  const [row] = await db.select().from(academyCoursesTable).where(eq(academyCoursesTable.slug, slugOrId));
+  if (!row) return getAcademyCourseById(slugOrId);
   const [hydrated] = await hydrateCourseQuestions([row]);
   return hydrated;
 }
@@ -264,8 +266,13 @@ export async function getAcademyCourseBySlug(slug: string): Promise<AcademyCours
 // (no diffing). The course row's own jsonb only stores {id, title,
 // availableAt} per quiz — questions live solely in academyQuizQuestions.
 export async function saveAcademyCourse(course: AcademyCourse): Promise<void> {
+  const others = await db
+    .select({ slug: academyCoursesTable.slug })
+    .from(academyCoursesTable)
+    .where(ne(academyCoursesTable.id, course.id));
   const courseForStorage = {
     ...course,
+    slug: freeSlug(course.slug, new Set(others.map((c) => c.slug))),
     modules: course.modules.map((m) => ({
       ...m,
       test: m.test ? { id: m.test.id, title: m.test.title, availableAt: m.test.availableAt } : null,

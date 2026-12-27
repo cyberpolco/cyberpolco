@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAcademyCourseById } from "@/lib/db/academy";
+import { getAcademyCourseBySlugOrId } from "@/lib/db/academy";
 import { canOpenCourse } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import CourseForm from "@/app/admin/academy/_components/CourseForm";
@@ -13,7 +13,7 @@ export default async function EditCoursePage({
   const session = await requireRole(["super_admin", "teacher"]);
 
   const { id } = await params;
-  const course = await getAcademyCourseById(id);
+  const course = await getAcademyCourseBySlugOrId(id);
   if (!course || !(await canOpenCourse(session, course.id))) notFound();
 
   return (
