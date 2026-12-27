@@ -1,2 +1,3 @@
 # Deployed to Fly.io instead: see services/whatsapp/README.md
-services
+# The leading / matters: the site has its own "services" folders.
+/services
