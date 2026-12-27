@@ -10,7 +10,7 @@
  * author did write on a tag is kept and wins.
  */
 
-import { BRAND, EMAIL_FONT, HEADING_FONT, renderSignature } from "./signature";
+import { BRAND, EMAIL_FONT, HEADING_FONT, colorBar, renderSignature } from "./signature";
 
 const ASSET_BASE = "https://www.cyberpolco.com/email-signature";
 
@@ -70,8 +70,8 @@ function escapeAttr(s: string): string {
 /** The full email document: header, styled body, signature footer. */
 export function renderEmailLayout({ body, subject, from }: { body: string; subject: string; from: string }): string {
   const preheader = escapeAttr(previewText(body));
-  const bar = (color: string) =>
-    `<td height="5" bgcolor="${color}" style="height:5px;background:${color};font-size:0;line-height:0;">&nbsp;</td>`;
+  const bar = (color: "blue" | "red" | "yellow") =>
+    `<td width="33.33%" height="5" bgcolor="${BRAND[color]}" style="width:33.33%;height:5px;padding:0;background:${BRAND[color]};font-size:0;line-height:0;">${colorBar(color, 200, 5, "100%")}</td>`;
 
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -97,7 +97,7 @@ export function renderEmailLayout({ body, subject, from }: { body: string; subje
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BRAND.page}" style="background:${BRAND.page};">
 <tr><td class="cp-outer" align="center" style="padding:24px 0;">
 <table role="presentation" class="cp-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border-collapse:separate;">
-<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>${bar(BRAND.blue)}${bar(BRAND.red)}${bar(BRAND.yellow)}</tr></table></td></tr>
+<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>${bar("blue")}${bar("red")}${bar("yellow")}</tr></table></td></tr>
 <tr><td class="cp-pad" style="padding:22px 36px 6px;">
 <a href="https://www.cyberpolco.com" style="text-decoration:none;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="padding-right:10px;"><img src="${ASSET_BASE}/logo.png" width="36" height="36" alt="Cyber PolCo" style="display:block;border:0;width:36px;height:36px;"></td>

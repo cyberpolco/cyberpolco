@@ -22,6 +22,15 @@ export const BRAND = {
 } as const;
 const FONT = EMAIL_FONT;
 
+/**
+ * A block of solid brand colour, drawn with an image: dark mode in Outlook
+ * and others rewrites background colours (the yellow turns brown) but leaves
+ * images alone. Keep the cell's bgcolor too, for when images are blocked.
+ */
+export function colorBar(color: "blue" | "red" | "yellow", width: number, height: number, cssWidth = `${width}px`): string {
+  return `<img src="${ASSET_BASE}/bar-${color}.png" width="${width}" height="${height}" alt="" style="display:block;border:0;width:${cssWidth};height:${height}px;">`;
+}
+
 type SignatureIdentity = {
   name: string;
   titleFr: string;
@@ -89,13 +98,13 @@ export function renderSignature(from: string, width = 560): string {
     ? `<br><span style="font-size:11px;line-height:17px;letter-spacing:1.6px;color:#6b6f80;text-transform:uppercase;">Cyber PolCo</span>`
     : "";
   const spacer = `<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>`;
-  const bar = (height: number, color: string) =>
-    `<tr><td width="3" height="${height}" bgcolor="${color}" style="width:3px;height:${height}px;background:${color};font-size:0;line-height:0;">&nbsp;</td></tr>`;
+  const bar = (height: number, color: "blue" | "red" | "yellow") =>
+    `<tr><td width="3" height="${height}" bgcolor="${BRAND[color]}" style="width:3px;height:${height}px;padding:0;background:${BRAND[color]};font-size:0;line-height:0;">${colorBar(color, 3, height)}</td></tr>`;
 
   return `<table role="presentation" class="cp-sig" cellpadding="0" cellspacing="0" border="0" width="${width}" style="border-collapse:collapse;width:${width}px;max-width:100%;font-family:${FONT};">
 <tr>
 <td class="cp-sig-logo" width="104" valign="top" style="padding:2px 18px 0 0;width:104px;">${icon("logo.png", "Cyber PolCo", 92)}</td>
-<td width="3" style="width:3px;padding:0;" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${bar(84, "#626fda")}${bar(50, "#e3484f")}${bar(36, "#e69c3f")}</table></td>
+<td width="3" style="width:3px;padding:0;" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${bar(84, "blue")}${bar(50, "red")}${bar(36, "yellow")}</table></td>
 <td valign="top" style="padding:0 0 0 18px;">
 <div style="font-family:${FONT};"><span style="font-family:'Telegraf', ${FONT};font-size:18px;line-height:24px;font-weight:bold;color:#2f3555;letter-spacing:0.2px;">${id.name}</span><br><span style="font-size:12.5px;line-height:18px;color:#626fda;font-weight:bold;">${id.titleFr}</span>${titleEn}${companyLine}</div>
 ${spacer}

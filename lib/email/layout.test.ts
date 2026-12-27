@@ -51,4 +51,10 @@ describe("renderEmailLayout", () => {
     expect(body).toBeGreaterThan(header);
     expect(signature).toBeGreaterThan(body);
   });
+
+  it("draws the top bar and the signature bar with images, which dark mode doesn't recolour", () => {
+    const html = renderEmailLayout({ body: "<p>Hello</p>", subject: "Hi", from: "noreply@cyberpolco.com" });
+    const bars = [...html.matchAll(/email-signature\/bar-(\w+)\.png/g)].map((m) => m[1]);
+    expect(bars).toEqual(["blue", "red", "yellow", "blue", "red", "yellow"]);
+  });
 });
