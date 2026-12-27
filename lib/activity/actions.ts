@@ -42,6 +42,9 @@ export const ACTIVITY_LABELS = {
   "team_member.deleted": "Deleted a team member",
   "achievement.deleted": "Deleted an achievement",
   "client_logo.deleted": "Deleted a client logo",
+  "whatsapp.mode_changed": "Changed who gets WhatsApp messages",
+  "whatsapp.unlinked": "Unlinked the WhatsApp number",
+  "whatsapp.invited": "Emailed WhatsApp invitations",
   "problem.resolved": "Marked a problem as resolved",
 } as const;
 

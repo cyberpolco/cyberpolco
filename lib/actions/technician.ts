@@ -8,13 +8,13 @@ import { canUpdatePhone } from "@/lib/auth/phone-cooldown";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
 
 export async function updatePhoneAction(formData: FormData) {
-  const session = await requireRole(["technician"]);
+  const session = await requireRole(["technician", "super_admin"]);
 
   const user = await getUserById(session.userId);
   if (!user) return leaveEndedSession();
 
   // Never trust the client's rendering of the cooldown — re-check here.
-  if (!canUpdatePhone(user.phoneUpdatedAt, new Date())) {
+  if (session.role === "technician" && !canUpdatePhone(user.phoneUpdatedAt, new Date())) {
     redirect("/admin/my-phone?error=cooldown");
   }
 

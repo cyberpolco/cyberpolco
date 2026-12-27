@@ -7,7 +7,7 @@ export default defineConfig({
     include: ["**/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
     // .claude holds separate working copies of this repo, with their own tests.
-    exclude: ["**/node_modules/**", ".claude/**"],
+    exclude: ["**/node_modules/**", ".claude/**", "services/**"],
     env: {
       // Dummy value so importing lib/db/client.ts doesn't throw when a test
       // only needs pure helpers from a module that re-exports DB queries too.

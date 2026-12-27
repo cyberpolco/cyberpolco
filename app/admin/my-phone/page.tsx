@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth/rbac";
 import { getUserById } from "@/lib/db/users";
 import { canUpdatePhone, nextPhoneUpdateDate } from "@/lib/auth/phone-cooldown";
 import { formatDate } from "@/lib/utils/date-format";
+import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import UpdatePhoneForm from "./_components/UpdatePhoneForm";
 
 export default async function MyPhonePage({
@@ -11,12 +12,13 @@ export default async function MyPhonePage({
   searchParams: Promise<{ error?: string; success?: string }>;
 }) {
   const session = await getSession();
-  if (session?.role !== "technician") redirect("/admin/dashboard");
+  if (session?.role !== "technician" && session?.role !== "super_admin") redirect("/admin/dashboard");
   const { error, success } = await searchParams;
 
   const user = await getUserById(session.userId);
   const now = new Date();
-  const editable = canUpdatePhone(user?.phoneUpdatedAt ?? null, now);
+  // Super admins can change any number under Users, so no waiting time.
+  const editable = session.role === "super_admin" || canUpdatePhone(user?.phoneUpdatedAt ?? null, now);
   const unlockDate = editable ? null : nextPhoneUpdateDate(user?.phoneUpdatedAt ?? null);
 
   return (
@@ -33,6 +35,7 @@ export default async function MyPhonePage({
           You can update your phone number again on {unlockDate ? formatDate(unlockDate) : ""}.
         </p>
       )}
+      <WhatsappCard />
     </div>
   );
 }

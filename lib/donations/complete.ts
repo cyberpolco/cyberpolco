@@ -4,7 +4,7 @@ import { claimDonationThankYou, getDonationById, markDonationCompleted, wallName
 import { renderTemplate } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
-import { sendTextMessage, textMessagingEnabled, toPlainText } from "@/lib/messaging/text-message";
+import { notifyByPhone } from "@/lib/messaging/notify";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 import { formatDonationAmount } from "./limits";
 import { reportProblem } from "@/lib/problems/report";
@@ -79,18 +79,14 @@ async function sendTeamAlert(donation: Donation, amount: string) {
   }
 }
 
-// Off until a messaging provider is connected — see lib/messaging.
+// Donors who ticked the WhatsApp box agreed to this one message only.
 async function sendDonorText(donation: Donation, amount: string) {
-  if (!textMessagingEnabled()) return;
-  try {
-    const { html } = await renderTemplate("donation_thanks_text", donation.locale, {
-      firstName: donation.firstName,
-      amount,
-    });
-    const body = toPlainText(html);
-    const viaWhatsApp = await sendTextMessage({ to: donation.phone, body, channel: "whatsapp" });
-    if (!viaWhatsApp.sent) await sendTextMessage({ to: donation.phone, body, channel: "sms" });
-  } catch (err) {
-    console.error(`Failed to text donation thank-you for ${donation.id}:`, err);
-  }
+  if (!donation.whatsappOptIn) return;
+  await notifyByPhone({
+    phone: donation.phone,
+    template: "donation_thanks_text",
+    dedupeKey: `donation:${donation.id}`,
+    agreedOnceIn: donation.locale,
+    vars: { firstName: donation.firstName, amount },
+  });
 }

@@ -30,6 +30,8 @@ import { getReceiptsForReference } from "@/lib/db/receipts";
 import { mergePdfs } from "@/lib/receipts/pdf-kit";
 import { buildRegistrationProofPdf } from "./registration-proof";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
+import { grantPhoneConsentFromRegistration } from "@/lib/db/phone-consents";
+import { canonicalPhone, notifyByPhone } from "@/lib/messaging/notify";
 import { reportProblem } from "@/lib/problems/report";
 
 // No 0/O/1/l/I — the password is typed by hand from an email, often on a phone.
@@ -185,10 +187,26 @@ async function activate(
       }
     }
 
+    const phone = application.whatsappOptIn ? canonicalPhone(application.phone) : undefined;
+    if (phone) {
+      try {
+        await grantPhoneConsentFromRegistration(phone, application.locale);
+      } catch (err) {
+        console.error(`Failed to save WhatsApp choice for application ${application.id}:`, err);
+      }
+    }
+
     // The account exists either way; a failed email is recoverable with
     // "Resend login details" on the admin Applications page.
     try {
       await sendLearnerAccountEmail(learnerFromApplication(application, studentId), loginId, tempPassword, receipt);
+      // Only once the email is out: the message says the login details are in it.
+      await notifyByPhone({
+        phone: application.phone,
+        template: "academy_account_ready_text",
+        dedupeKey: `account:${application.id}`,
+        vars: { name: application.firstName },
+      });
     } catch (err) {
       console.error(`Failed to email login details for application ${application.id}:`, err);
       await reportProblem({

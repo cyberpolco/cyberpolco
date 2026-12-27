@@ -337,8 +337,9 @@ export async function requestTechnicianHelpAction(formData: FormData) {
   const siteId = field(formData, "siteId");
   if (!client.sites.some((s) => s.id === siteId)) redirect("/admin/starlink/get-help");
 
+  const requestedAt = new Date().toISOString();
   const sites = client.sites.map((s) =>
-    s.id === siteId ? { ...s, helpRequestedAt: new Date().toISOString() } : s
+    s.id === siteId ? { ...s, helpRequestedAt: requestedAt } : s
   );
   await saveStarlinkClient({ ...client, sites });
 
@@ -351,6 +352,8 @@ export async function requestTechnicianHelpAction(formData: FormData) {
       clientName: client.name,
       clientId: client.clientId,
       siteName: sites.find((s) => s.id === siteId)?.siteName ?? "",
+      siteId,
+      requestedAt,
     });
   } catch (err) {
     console.error("Failed to notify technicians of help request:", err);

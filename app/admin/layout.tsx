@@ -19,6 +19,7 @@ import {
   LifeBuoy,
   Phone,
   Mail,
+  MessageCircle,
   Wallet,
   Home,
   HandHeart,
@@ -183,8 +184,9 @@ const navItems: {
     href: "/admin/my-phone",
     label: "My Phone",
     icon: Phone,
-    roles: ["technician"],
+    roles: ["technician", "super_admin"],
   },
+  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["super_admin"] },
 ];
 
 const ROLE_BADGES: Record<Exclude<Role, "viewer">, string> = {

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Runs on Fly.io with its own packages and checks.
+    "services/**",
   ]),
 ]);
 

@@ -1,4 +1,4 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "./client";
 import { users as usersTable } from "./schema";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
@@ -188,6 +188,15 @@ export async function getTechnicianEmails(): Promise<string[]> {
     .from(usersTable)
     .where(eq(usersTable.role, "technician"));
   return rows.map((r) => r.email);
+}
+
+/** Phones of the staff who are told when a client needs a technician. */
+export async function getHelpAlertPhones(): Promise<string[]> {
+  const rows = await db
+    .select({ phone: usersTable.phone })
+    .from(usersTable)
+    .where(and(inArray(usersTable.role, ["technician", "super_admin"]), isNotNull(usersTable.phone)));
+  return [...new Set(rows.flatMap((r) => (r.phone ? [r.phone] : [])))];
 }
 
 export async function getSuperAdminEmails(): Promise<string[]> {

@@ -13,6 +13,7 @@ import { getPortalI18n } from "@/lib/i18n/portal";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
 import { selfEnrollAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
+import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
 import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
@@ -54,6 +55,7 @@ export default async function MyCoursesPage({
       )}
 
       <ProfilePrompt enrollments={enrollments} courses={courses} />
+      <WhatsappCard onlyIfUnanswered />
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {enrollments.map((enrollment) => {

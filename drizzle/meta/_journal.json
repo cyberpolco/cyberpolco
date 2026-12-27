@@ -386,6 +386,13 @@
       "when": 1798211071433,
       "tag": "0054_intakes",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798355031314,
+      "tag": "0055_whatsapp_notifications",
+      "breakpoints": true
     }
   ]
 }

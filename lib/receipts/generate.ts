@@ -18,6 +18,7 @@ import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "./pdf-kit";
 import type { DepositTransaction } from "@/lib/pawapay/reconcile";
+import { notifyByPhone } from "@/lib/messaging/notify";
 import { reportProblem } from "@/lib/problems/report";
 
 type Payer = { name: string; email: string; phone: string };
@@ -329,4 +330,15 @@ export async function generateReceiptForDeposit(transaction: DepositTransaction)
       link: "/admin/financial-transactions",
     });
   }
+
+  await notifyByPhone({
+    phone: context.payer.phone,
+    template: "payment_receipt_text",
+    dedupeKey: `receipt:${receiptNumber}`,
+    vars: {
+      payerName: context.payer.name,
+      amount: formatMoney(transaction.amount, transaction.currency),
+      receiptNumber,
+    },
+  });
 }

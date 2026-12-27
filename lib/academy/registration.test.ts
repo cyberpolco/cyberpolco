@@ -20,6 +20,11 @@ vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/receipts/generate", () => ({ issueRegistrationReceipt: vi.fn() }));
 vi.mock("@/lib/db/receipts", () => ({ getReceiptsForReference: vi.fn(async () => []) }));
 vi.mock("@/lib/db/learner-profiles", () => ({ saveLearnerProfile: vi.fn() }));
+vi.mock("@/lib/db/phone-consents", () => ({ grantPhoneConsentFromRegistration: vi.fn() }));
+vi.mock("@/lib/messaging/notify", async (original) => ({
+  canonicalPhone: (await original<typeof import("@/lib/messaging/notify")>()).canonicalPhone,
+  notifyByPhone: vi.fn(),
+}));
 vi.mock("@/lib/db/referrals", () => ({ creditReferral: vi.fn() }));
 
 const apps = await import("@/lib/db/academy-applications");
@@ -31,6 +36,8 @@ const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
 const { issueRegistrationReceipt } = await import("@/lib/receipts/generate");
 const { creditReferral } = await import("@/lib/db/referrals");
+const { grantPhoneConsentFromRegistration } = await import("@/lib/db/phone-consents");
+const { notifyByPhone } = await import("@/lib/messaging/notify");
 const { PDFDocument } = await import("pdf-lib");
 
 async function onePagePdf(): Promise<Uint8Array> {
@@ -56,6 +63,7 @@ function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyAp
     referralCode: null,
     teacherId: null,
     intakeIds: {},
+    whatsappOptIn: false,
     locale: "fr",
     courseIds: ["course-a", "course-b"],
     answers: {},
@@ -78,6 +86,20 @@ describe("activateAcademyApplicationFromPayment", () => {
     vi.mocked(academy.getEnrollmentsByStudentId).mockResolvedValue([]);
     vi.mocked(academy.getEnrollmentByStudentId).mockResolvedValue({ id: "enr-1" } as never);
     vi.mocked(nextLoginId).mockResolvedValue("cpcac00126@cyberpolco.com");
+  });
+
+  it("saves the WhatsApp choice only when ticked, and never says the login was emailed when it wasn't", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication());
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(grantPhoneConsentFromRegistration).not.toHaveBeenCalled();
+    vi.mocked(notifyByPhone).mockClear();
+
+    vi.mocked(apps.claimAcademyApplicationForActivation).mockResolvedValue(makeApplication({ whatsappOptIn: true }));
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Resend is down"));
+    await activateAcademyApplicationFromPayment("app-1", TX);
+    expect(grantPhoneConsentFromRegistration).toHaveBeenCalledExactlyOnceWith("+243991234567", "fr");
+    expect(notifyByPhone).not.toHaveBeenCalled();
   });
 
   it("does nothing when the application can't be claimed (already activated or rejected)", async () => {

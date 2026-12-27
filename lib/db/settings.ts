@@ -8,6 +8,8 @@ import {
 import { CERTIFICATE_SETTINGS_DEFAULTS, type CertificateSettings } from "@/lib/certificates/settings";
 import { SUBSCRIPTION_PRICING_DEFAULTS_CENTS, type SubscriptionPricingCents } from "@/lib/content/starlink-options";
 
+export type WhatsappMode = "off" | "staff" | "all";
+
 export type SiteSettings = {
   stats: typeof defaultStats;
   socialLinks: typeof defaultSocial;
@@ -15,6 +17,7 @@ export type SiteSettings = {
   starlinkPricing: SubscriptionPricingCents;
   academyRegistrationFeeCents: number;
   certificateSettings: CertificateSettings;
+  whatsappMode: WhatsappMode;
 };
 
 // $5 — the one-time public registration fee until a super_admin changes it.
@@ -29,6 +32,7 @@ const defaults: SiteSettings = {
   starlinkPricing: SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
   academyRegistrationFeeCents: ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
   certificateSettings: CERTIFICATE_SETTINGS_DEFAULTS,
+  whatsappMode: "off",
 };
 
 export async function getSettings(): Promise<SiteSettings> {
@@ -41,6 +45,7 @@ export async function getSettings(): Promise<SiteSettings> {
     starlinkPricing: row.starlinkPricing ?? SUBSCRIPTION_PRICING_DEFAULTS_CENTS,
     academyRegistrationFeeCents: row.academyRegistrationFeeCents ?? ACADEMY_REGISTRATION_FEE_DEFAULT_CENTS,
     certificateSettings: row.certificateSettings ?? CERTIFICATE_SETTINGS_DEFAULTS,
+    whatsappMode: row.whatsappMode,
   };
 }
 

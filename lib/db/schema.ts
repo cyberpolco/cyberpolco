@@ -132,6 +132,9 @@ export const settings = pgTable("settings", {
   academyRegistrationFeeCents: integer("academy_registration_fee_cents"),
   // Footer and signatory of Academy certificates, super_admin-only.
   certificateSettings: jsonb("certificate_settings").$type<CertificateSettings>(),
+  // Who gets WhatsApp messages: nobody, staff only (testing), or everyone who
+  // agreed. Super_admin only, on /admin/whatsapp.
+  whatsappMode: text("whatsapp_mode", { enum: ["off", "staff", "all"] }).notNull().default("off"),
 });
 
 export const users = pgTable("users", {
@@ -733,6 +736,8 @@ export const academyApplications = pgTable("academy_applications", {
   teacherId: text("teacher_id"),
   // Course id -> the intake they picked, for the courses that have intakes.
   intakeIds: jsonb("intake_ids").$type<Record<string, string>>().notNull().default({}),
+  // Ticked "notify me on WhatsApp too". Becomes a phoneConsents row on activation.
+  whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
 });
 
 // Answers to the learner-profile questions, one row per student (not on
@@ -867,7 +872,46 @@ export const donations = pgTable("donations", {
   completedAt: text("completed_at"),
   // Set once the thank-you has gone out, so webhook + poll never send twice.
   thankedAt: text("thanked_at"),
+  // Ticked "thank me on WhatsApp too". Covers that one message only.
+  whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
 });
+
+// Whether a phone number agreed to WhatsApp messages. Per number, not per
+// account: a changed number has to agree again. No row = never asked;
+// "invited" = asked by email, no answer yet. Only "on" gets messages.
+export const phoneConsents = pgTable("phone_consents", {
+  // Canonical form, see lib/validation/phone.ts.
+  phone: text("phone").primaryKey(),
+  status: text("status", { enum: ["on", "off", "invited"] }).notNull(),
+  // The language its messages are written in.
+  locale: text("locale", { enum: ["fr", "en"] }).notNull(),
+  // Where the last answer came from.
+  source: text("source", { enum: ["portal", "registration", "reply", "invitation"] }).notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+// Every WhatsApp/SMS notification (lib/messaging/notify.ts). The unique key
+// stops the same event being sent twice.
+export const phoneMessages = pgTable(
+  "phone_messages",
+  {
+    id: text("id").primaryKey(),
+    dedupeKey: text("dedupe_key").notNull().unique(),
+    phone: text("phone").notNull(),
+    template: text("template").notNull(),
+    // Without the "reply STOP" line. Emptied after 90 days.
+    body: text("body").notNull(),
+    // Falls back to SMS when WhatsApp fails.
+    urgent: boolean("urgent").notNull().default(false),
+    status: text("status", { enum: ["queued", "sent", "failed"] }).notNull(),
+    channel: text("channel", { enum: ["whatsapp", "sms"] }).notNull().default("whatsapp"),
+    // Why WhatsApp failed: a short code, never message text.
+    reason: text("reason"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("phone_messages_created_idx").on(table.createdAt), index("phone_messages_phone_idx").on(table.phone)]
+);
 
 // People who asked to be emailed when a new article is published. Double
 // opt-in: "pending" until they click the link in the confirmation email.

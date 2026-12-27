@@ -1,25 +1,29 @@
 /**
- * SMS / WhatsApp sending — intentionally OFF until a provider is chosen
- * (company decision 2026-12-19: email now, SMS/WhatsApp later; it costs per
- * message). Every caller already goes through here, so turning it on means
- * implementing one provider below and setting its env vars — no caller
- * changes. Until then this logs and reports { sent: false }.
+ * The two ways to reach a phone. Each is off until its env vars are set:
  *
- * Suggested providers: Africa's Talking (SMS, strong DRC/Namibia coverage),
- * Twilio (SMS + WhatsApp), or Meta's WhatsApp Cloud API. WhatsApp business
- * messages need a pre-approved template on Meta's side; the wording lives in
- * the "Donation thank-you — SMS / WhatsApp" template under Admin → Templates.
+ * - WhatsApp: our own small service on Fly.io (services/whatsapp), signed in
+ *   as a linked device of the company number. WHATSAPP_GATEWAY_URL and
+ *   WHATSAPP_GATEWAY_SECRET.
+ * - SMS: Africa's Talking, only as a backup for urgent messages.
+ *   AFRICASTALKING_USERNAME, AFRICASTALKING_API_KEY and, once registered,
+ *   AFRICASTALKING_SENDER_ID.
+ *
+ * Moving to Meta's official WhatsApp API would only change this file (and
+ * need Meta's approval of each message). Callers use ./notify, not this.
  */
 
-export type TextChannel = "sms" | "whatsapp";
+// Short: some callers are pages someone is waiting on.
+const TIMEOUT_MS = 6_000;
 
-export type TextMessageResult = { sent: true; channel: TextChannel } | { sent: false; reason: string };
-
-export function textMessagingEnabled(): boolean {
-  return Boolean(process.env.TEXT_MESSAGING_PROVIDER);
+export function whatsappConfigured(): boolean {
+  return Boolean(process.env.WHATSAPP_GATEWAY_URL && process.env.WHATSAPP_GATEWAY_SECRET);
 }
 
-// Strips HTML a template editor may have left in, since SMS is plain text.
+export function smsConfigured(): boolean {
+  return Boolean(process.env.AFRICASTALKING_USERNAME && process.env.AFRICASTALKING_API_KEY);
+}
+
+// Strips HTML a template editor may have left in: these are plain text.
 export function toPlainText(html: string): string {
   return html
     .replace(/<br\s*\/?>/gi, "\n")
@@ -31,19 +35,59 @@ export function toPlainText(html: string): string {
     .trim();
 }
 
-export async function sendTextMessage(input: {
+export async function callWhatsappGateway(path: string, init: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<Response> {
+  return fetch(new URL(path, process.env.WHATSAPP_GATEWAY_URL), {
+    method: init.method ?? "GET",
+    headers: {
+      Authorization: `Bearer ${process.env.WHATSAPP_GATEWAY_SECRET}`,
+      ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+/**
+ * Hands a message to the WhatsApp service, which reports back later
+ * (app/api/messaging/callback). "unknown" = no answer in time: it may still
+ * have been accepted, so sending an SMS now could reach the person twice.
+ */
+export async function queueWhatsapp(message: {
+  id: string;
   to: string;
   body: string;
-  channel: TextChannel;
-}): Promise<TextMessageResult> {
-  const provider = process.env.TEXT_MESSAGING_PROVIDER;
-  if (!provider) {
-    console.log(`[text-message:off] Would send ${input.channel} to ${input.to.slice(0, 7)}…: ${input.body.slice(0, 80)}`);
-    return { sent: false, reason: "not_configured" };
+}): Promise<{ result: "queued" | "unknown" } | { result: "refused"; reason: string }> {
+  try {
+    const res = await callWhatsappGateway("/send", { method: "POST", body: message });
+    if (res.ok) return { result: "queued" };
+    return { result: "refused", reason: res.status === 503 ? "disconnected" : `gateway_${res.status}` };
+  } catch (err) {
+    if (err instanceof Error && err.name === "TimeoutError") return { result: "unknown" };
+    return { result: "refused", reason: "gateway_unreachable" };
   }
+}
 
-  // Implement the chosen provider here, e.g.:
-  // if (provider === "africastalking") return sendViaAfricasTalking(input);
-  console.error(`Unknown TEXT_MESSAGING_PROVIDER "${provider}" — no message sent.`);
-  return { sent: false, reason: "unknown_provider" };
+type AfricasTalkingResponse = { SMSMessageData?: { Recipients?: { statusCode?: number }[] } };
+
+/** True once Africa's Talking has accepted the SMS (100-102 = accepted). */
+export async function sendSms(message: { to: string; body: string }): Promise<boolean> {
+  const username = process.env.AFRICASTALKING_USERNAME ?? "";
+  const host = username === "sandbox" ? "api.sandbox.africastalking.com" : "api.africastalking.com";
+  const params = new URLSearchParams({ username, to: message.to, message: message.body });
+  if (process.env.AFRICASTALKING_SENDER_ID) params.set("from", process.env.AFRICASTALKING_SENDER_ID);
+
+  const res = await fetch(`https://${host}/version1/messaging`, {
+    method: "POST",
+    headers: {
+      apiKey: process.env.AFRICASTALKING_API_KEY ?? "",
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) return false;
+  const code = ((await res.json()) as AfricasTalkingResponse).SMSMessageData?.Recipients?.[0]?.statusCode;
+  return code !== undefined && code >= 100 && code <= 102;
 }

@@ -10,6 +10,7 @@ import { intakeName, intakeQuestion } from "@/lib/academy/intakes";
 import { formatShortDate, todayIso } from "@/lib/starlink/billing";
 import { getSettings } from "@/lib/db/settings";
 import { formatUsdCents } from "@/lib/content/money";
+import { whatsappOffered } from "@/lib/messaging/notify";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
 import { localeAlternates } from "@/lib/seo";
 import RegistrationForm, { type RegistrationCourseOption } from "./_components/RegistrationForm";
@@ -107,6 +108,7 @@ export default async function AcademyRegisterPage({
         <RegistrationForm
           courses={options}
           feeLabel={feeLabel}
+          offerWhatsapp={await whatsappOffered("client")}
           referralCode={referrer ? referralCode : undefined}
           teacherCode={teacher ? teacherCode : undefined}
         />

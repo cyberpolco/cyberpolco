@@ -9,6 +9,7 @@ import { getReceiptsForReference } from "@/lib/db/receipts";
 import { formatUsdCents } from "@/lib/content/money";
 import { isSubscriptionPayable } from "@/lib/starlink/subscription";
 import { initiateStarlinkDepositAction, refreshStarlinkDepositStatusAction } from "@/lib/actions/starlink";
+import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import RevealText from "@/app/admin/_components/RevealText";
 import PayWithMobileMoneyButton from "@/app/admin/_components/PayWithMobileMoneyButton";
 import PaymentHistoryList from "@/app/admin/_components/PaymentHistoryList";
@@ -80,6 +81,8 @@ export default async function MyInfoPage() {
               <Contact icon={<Phone size={15} />} label={m.phone} value={client.phone} />
             </dl>
           </section>
+
+          <WhatsappCard />
 
           {/* One wide card per kit */}
           <div className="mt-6 space-y-6">

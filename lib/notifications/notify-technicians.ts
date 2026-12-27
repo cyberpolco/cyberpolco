@@ -1,12 +1,15 @@
-import { getTechnicianEmails, getSuperAdminEmails } from "@/lib/db/users";
+import { getHelpAlertPhones, getTechnicianEmails, getSuperAdminEmails } from "@/lib/db/users";
 import { sendTemplatedEmail } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
+import { notifyByPhone } from "@/lib/messaging/notify";
 import { reportProblem } from "@/lib/problems/report";
 
 export async function notifyTechniciansOfHelpRequest(vars: {
   clientName: string;
   clientId: string;
   siteName: string;
+  siteId: string;
+  requestedAt: string;
 }): Promise<void> {
   const [technicianEmails, superAdminEmails] = await Promise.all([getTechnicianEmails(), getSuperAdminEmails()]);
   // Deduplicated in case the same address somehow holds both roles.
@@ -18,7 +21,6 @@ export async function notifyTechniciansOfHelpRequest(vars: {
   };
 
   for (const email of emails) {
-    // Email channel — always sent today.
     try {
       await sendTemplatedEmail({
         key: "starlink_help_notify_technician",
@@ -36,12 +38,16 @@ export async function notifyTechniciansOfHelpRequest(vars: {
         link: "/admin/starlink",
       });
     }
+  }
 
-    // SMS channel — LATER PHASE. Add here, inside the same per-recipient
-    // loop, once technician phone numbers + an SMS provider exist:
-    // if (technician.phone) {
-    //   try { await sendSms({ to: technician.phone, ... }); }
-    //   catch (err) { console.error(...); }
-    // }
+  // Staff who turned WhatsApp on (/admin/my-phone).
+  for (const phone of await getHelpAlertPhones()) {
+    await notifyByPhone({
+      phone,
+      template: "starlink_help_text",
+      dedupeKey: `help:${vars.siteId}:${vars.requestedAt}:${phone}`,
+      audience: "staff",
+      vars: { clientName: vars.clientName, clientId: vars.clientId, siteName: vars.siteName },
+    });
   }
 }

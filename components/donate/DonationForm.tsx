@@ -30,7 +30,7 @@ function usd(value: number, locale: string): string {
   }).format(value);
 }
 
-export default function DonationForm() {
+export default function DonationForm({ offerWhatsapp }: { offerWhatsapp: boolean }) {
   const t = useTranslations("donate");
   const locale = useLocale() as "fr" | "en";
   const router = useRouter();
@@ -273,6 +273,15 @@ export default function DonationForm() {
             <span className="mt-0.5 block text-xs text-brand-gray">{t("showOnWallHint")}</span>
           </span>
         </label>
+        {offerWhatsapp && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-black/10 p-4 transition-colors hover:border-brand-blue/40">
+            <input type="checkbox" name="whatsappOptIn" className="mt-0.5 h-5 w-5 flex-none accent-brand-red" />
+            <span>
+              <span className="block text-sm font-medium text-brand-dark">{t("whatsappOptIn")}</span>
+              <span className="mt-0.5 block text-xs text-brand-gray">{t("whatsappOptInHint")}</span>
+            </span>
+          </label>
+        )}
       </fieldset>
 
       <TurnstileWidget onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />

@@ -32,6 +32,7 @@ const submissionSchema = z.object({
   phone: z.string().trim().regex(PHONE_REGEX),
   message: z.string().trim().max(DONATION_LIMITS.messageMaxLength).default(""),
   showOnWall: z.string().optional(),
+  whatsappOptIn: z.string().optional(),
   locale: z.enum(["fr", "en"]),
   turnstileToken: z.string().default(""),
   // Honeypot — see components/forms/ContactForm.tsx.
@@ -90,6 +91,7 @@ export async function submitDonationAction(
     updatedAt: now,
     completedAt: null,
     thankedAt: null,
+    whatsappOptIn: input.whatsappOptIn === "on",
   };
   await createDonation(donation);
 

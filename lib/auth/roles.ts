@@ -31,7 +31,8 @@ type RouteRule = { prefix: string; roles: Role[] };
 const ROUTE_RULES: RouteRule[] = [
   { prefix: "/admin/dashboard", roles: ALL_ROLES },
   { prefix: "/admin/change-password", roles: ALL_ROLES },
-  { prefix: "/admin/my-phone", roles: ["technician"] },
+  { prefix: "/admin/my-phone", roles: ["technician", "super_admin"] },
+  { prefix: "/admin/whatsapp", roles: ["super_admin"] },
   { prefix: "/admin/articles", roles: ["super_admin", "content_editor"] },
   // Content, Services, Footer, and Settings all live under one CMS section.
   { prefix: "/admin/cms", roles: ["super_admin", "content_editor"] },

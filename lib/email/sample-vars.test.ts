@@ -9,6 +9,15 @@ describe("SAMPLE_VARS", () => {
   });
 });
 
+describe("SMS backup texts", () => {
+  it.each(["starlink_due_today_text", "starlink_overdue_text"] as const)("%s fits in one SMS", (key) => {
+    const { defaultFr, defaultEn } = TEMPLATE_REGISTRY[key];
+    for (const locale of ["fr", "en"] as const) {
+      expect(sampleEmail(key, { fr: defaultFr, en: defaultEn }, locale).body.length).toBeLessThanOrEqual(160);
+    }
+  });
+});
+
 describe("sampleEmail", () => {
   const draft = { fr: { subject: "Bonjour {{name}}", body: "<p>FR {{name}}</p>" }, en: { subject: "Hi {{name}}", body: "<p>EN {{name}}</p>" } };
 

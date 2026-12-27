@@ -36,11 +36,13 @@ function normalizePhone(value: string): string {
 export default function RegistrationForm({
   courses,
   feeLabel,
+  offerWhatsapp,
   referralCode,
   teacherCode,
 }: {
   courses: RegistrationCourseOption[];
   feeLabel: string;
+  offerWhatsapp: boolean;
   // From a refer-a-friend link (?ref=), already checked server-side.
   referralCode?: string;
   // From a teacher's registration link (?teacher=), already checked too.
@@ -265,6 +267,16 @@ export default function RegistrationForm({
 
       {asksProfile && (
         <ProfileQuestionFields locale={locale} errors={errors} onAnswer={clearError} />
+      )}
+
+      {offerWhatsapp && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-black/10 p-4 transition-colors hover:border-brand-blue/40">
+          <input type="checkbox" name="whatsappOptIn" className="mt-0.5 h-5 w-5 flex-none accent-brand-red" />
+          <span>
+            <span className="block text-sm font-medium text-brand-dark">{t("whatsappOptIn")}</span>
+            <span className="mt-0.5 block text-xs text-brand-gray">{t("whatsappOptInHint")}</span>
+          </span>
+        </label>
       )}
 
       <p className="text-xs text-brand-gray">

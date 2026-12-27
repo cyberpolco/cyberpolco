@@ -13,6 +13,7 @@ import {
   type StarlinkInvoice,
 } from "@/lib/db/starlink-invoices";
 import { getSettings } from "@/lib/db/settings";
+import { notifyByPhone } from "@/lib/messaging/notify";
 import { sendEmail } from "@/lib/email";
 import { renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
@@ -93,6 +94,21 @@ export async function emailInvoice(
     html: email.html,
     attachments: [{ filename: `${invoice.invoiceNumber}.pdf`, content: Buffer.from(pdfBytes).toString("base64") }],
   });
+  // Only once the email is out: the message says the PDF is in it.
+  if (invoice.status === "unpaid" && !invoice.proforma) {
+    await notifyByPhone({
+      phone: client.phone,
+      template: "starlink_invoice_text",
+      dedupeKey: `invoice:${invoice.id}`,
+      vars: (locale) => ({
+        clientName: client.name,
+        invoiceNumber: invoice.invoiceNumber,
+        amount: formatMoneyCents(invoice.totalCents, invoice.currency, locale),
+        dueDate: formatLongDate(invoice.dueDate, locale),
+        payUrl: `${BASE_URL}/admin/login`,
+      }),
+    });
+  }
   return updateInvoice(invoice.id, { sentAt: new Date().toISOString(), sentTo: client.email });
 }
 

@@ -23,7 +23,17 @@ export type TemplateKey =
   | "starlink_invoice"
   | "starlink_invoice_paid"
   | "starlink_proforma"
-  | "certificate_ready";
+  | "certificate_ready"
+  | "starlink_reminder_text"
+  | "starlink_due_today_text"
+  | "starlink_overdue_text"
+  | "starlink_invoice_text"
+  | "starlink_help_text"
+  | "payment_receipt_text"
+  | "academy_account_ready_text"
+  | "certificate_ready_text"
+  | "whatsapp_welcome_text"
+  | "whatsapp_invite";
 
 type LocalizedTemplateContent = { subject: string; body: string };
 
@@ -62,6 +72,16 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_invoice_paid",
   "starlink_proforma",
   "certificate_ready",
+  "starlink_reminder_text",
+  "starlink_due_today_text",
+  "starlink_overdue_text",
+  "starlink_invoice_text",
+  "starlink_help_text",
+  "payment_receipt_text",
+  "academy_account_ready_text",
+  "certificate_ready_text",
+  "whatsapp_welcome_text",
+  "whatsapp_invite",
 ];
 
 // Single source of truth for which templates exist. The admin list page
@@ -339,16 +359,16 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   donation_thanks_text: {
-    label: "Donation thank-you — SMS / WhatsApp",
+    label: "Donation thank-you — WhatsApp",
     description:
-      "Short plain-text thank-you from the co-founder for the donor's phone. NOT SENT YET: it goes out by SMS/WhatsApp once a messaging provider is connected (see lib/messaging/text-message.ts). Keep it under 160 characters; the subject is unused. \"Send me a test\" emails it to you.",
+      "Short plain-text thank-you from the co-founder, for donors who ticked the WhatsApp box. The subject is unused. \"Send me a test\" emails it to you.",
     variables: ["firstName", "amount"],
     defaultFr: {
-      subject: "SMS / WhatsApp",
+      subject: "WhatsApp",
       body: "Bonjour {{firstName}}, merci pour votre don de {{amount}} à Cyber PolCo. Votre soutien compte énormément pour toute l'équipe. — Léon M. Atunakou, cofondateur",
     },
     defaultEn: {
-      subject: "SMS / WhatsApp",
+      subject: "WhatsApp",
       body: "Dear {{firstName}}, thank you for your {{amount}} donation to Cyber PolCo. Your support means a lot to our whole team. — Léon M. Atunakou, Co-founder",
     },
   },
@@ -634,6 +654,154 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
         <p><a href="{{certificateUrl}}">View and download my certificate</a></p>
         <p>Log in with your usual login ID. The QR code on the certificate lets an employer or school check that it's genuine.</p>
         <p>— The Cyber PolCo Academy team</p>`,
+    },
+  },
+  starlink_reminder_text: {
+    label: "Starlink renewal reminder — WhatsApp",
+    description:
+      "Sent 7 days before renewal, with the email. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["clientName", "siteName", "dueDate"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Bonjour {{clientName}}, votre abonnement Starlink pour {{siteName}} se renouvelle le {{dueDate}}. Pensez à prévoir votre paiement. — Cyber PolCo",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Hello {{clientName}}, your Starlink subscription for {{siteName}} renews on {{dueDate}}. Please plan your payment. — Cyber PolCo",
+    },
+  },
+  starlink_due_today_text: {
+    label: "Starlink renewal day — WhatsApp / SMS",
+    description:
+      "Sent on the renewal day, with the email. Goes by SMS if WhatsApp fails, so keep it under 160 characters. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["siteName", "amount", "payUrl"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Cyber PolCo : votre abonnement Starlink ({{siteName}}) est à payer aujourd'hui : {{amount}}. Payez ici : {{payUrl}}",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Cyber PolCo: your Starlink subscription ({{siteName}}) is due today: {{amount}}. Pay here: {{payUrl}}",
+    },
+  },
+  starlink_overdue_text: {
+    label: "Starlink payment overdue — WhatsApp / SMS",
+    description:
+      "Sent 3 days late, with the email. Goes by SMS if WhatsApp fails, so keep it under 160 characters. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["siteName", "amount", "payUrl"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Cyber PolCo : votre paiement Starlink ({{siteName}}) de {{amount}} est en retard de 3 jours. Payez ici : {{payUrl}}",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Cyber PolCo: your Starlink payment ({{siteName}}) of {{amount}} is 3 days late. Pay here: {{payUrl}}",
+    },
+  },
+  starlink_invoice_text: {
+    label: "Starlink invoice — WhatsApp",
+    description:
+      "Sent when an unpaid invoice has been emailed. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["clientName", "invoiceNumber", "amount", "dueDate", "payUrl"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Bonjour {{clientName}}, votre facture Starlink {{invoiceNumber}} de {{amount}} est à payer avant le {{dueDate}}. Le PDF est dans votre e-mail. Pour payer : {{payUrl}} — Cyber PolCo",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Hello {{clientName}}, your Starlink invoice {{invoiceNumber}} for {{amount}} is due by {{dueDate}}. The PDF is in your email. To pay: {{payUrl}} — Cyber PolCo",
+    },
+  },
+  starlink_help_text: {
+    label: "Technician alert — WhatsApp",
+    description:
+      "Sent to technicians and super admins who turned WhatsApp on, when a Starlink client asks for help. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["clientName", "clientId", "siteName"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Demande d'assistance Starlink : {{clientName}} ({{clientId}}), site {{siteName}}. Détails dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Starlink help request: {{clientName}} ({{clientId}}), site {{siteName}}. Details in the admin area.",
+    },
+  },
+  payment_receipt_text: {
+    label: "Payment received — WhatsApp",
+    description:
+      "Sent with the receipt email. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["payerName", "amount", "receiptNumber"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Bonjour {{payerName}}, nous avons bien reçu votre paiement de {{amount}}. Merci ! Votre reçu {{receiptNumber}} est dans votre e-mail et votre espace en ligne. — Cyber PolCo",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Hello {{payerName}}, we have received your payment of {{amount}}. Thank you! Your receipt {{receiptNumber}} is in your email and your online account. — Cyber PolCo",
+    },
+  },
+  academy_account_ready_text: {
+    label: "Academy account ready — WhatsApp",
+    description:
+      "Sent once the login details have been emailed. Never put login details in it. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["name"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Bonjour {{name}}, votre compte Cyber PolCo Academy est prêt ! Vos identifiants sont dans votre e-mail (regardez aussi dans les spams).",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Hello {{name}}, your Cyber PolCo Academy account is ready! Your login details are in your email (check your spam folder too).",
+    },
+  },
+  certificate_ready_text: {
+    label: "Certificate ready — WhatsApp",
+    description:
+      "Sent with the certificate email. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["name", "courseTitle", "certificateUrl"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Félicitations {{name}} ! Votre certificat « {{courseTitle}} » est prêt : {{certificateUrl}} — Cyber PolCo Academy",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Congratulations {{name}}! Your certificate for {{courseTitle}} is ready: {{certificateUrl}} — Cyber PolCo Academy",
+    },
+  },
+  whatsapp_welcome_text: {
+    label: "WhatsApp turned on — confirmation",
+    description:
+      "Sent when someone turns WhatsApp notifications on. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: [],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "C'est fait ! Vous recevrez aussi vos notifications Cyber PolCo ici. Vos e-mails ne changent pas.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "All set! You will also get your Cyber PolCo notifications here. Your emails stay the same.",
+    },
+  },
+  whatsapp_invite: {
+    label: "WhatsApp notifications — invitation",
+    description:
+      "Email asking existing clients and students whether they want WhatsApp notifications. Sent once per person from the WhatsApp page.",
+    variables: ["name", "loginUrl"],
+    defaultFr: {
+      subject: "Recevez aussi vos notifications sur WhatsApp",
+      body: `<h2>Bonjour {{name}},</h2>
+        <p>Vous pouvez maintenant recevoir vos notifications Cyber PolCo sur WhatsApp, en plus de vos e-mails : rappels, confirmations de paiement et nouvelles de votre compte.</p>
+        <p>Pour les activer, connectez-vous à votre espace et répondez « Oui » à la question sur WhatsApp :</p>
+        <p><a href="{{loginUrl}}">Ouvrir mon espace</a></p>
+        <p>Si vous ne faites rien, rien ne change. Vous pourrez arrêter à tout moment.</p>`,
+    },
+    defaultEn: {
+      subject: "Get your notifications on WhatsApp too",
+      body: `<h2>Hello {{name}},</h2>
+        <p>You can now get your Cyber PolCo notifications on WhatsApp as well as by email: reminders, payment confirmations and news about your account.</p>
+        <p>To turn them on, log in to your account and answer "Yes" to the WhatsApp question:</p>
+        <p><a href="{{loginUrl}}">Open my account</a></p>
+        <p>If you do nothing, nothing changes. You can stop at any time.</p>`,
     },
   },
 };

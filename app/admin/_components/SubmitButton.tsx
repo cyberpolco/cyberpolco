@@ -19,6 +19,8 @@ export default function SubmitButton({
   disabled = false,
   className = "",
   formAction,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
@@ -28,6 +30,9 @@ export default function SubmitButton({
   // For a form with more than one submit button, each doing something
   // different (e.g. Approve / Reject).
   formAction?: (formData: FormData) => void | Promise<void>;
+  // Tells the form's action which of several submit buttons was used.
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
 
@@ -35,6 +40,8 @@ export default function SubmitButton({
     <button
       type="submit"
       formAction={formAction}
+      name={name}
+      value={value}
       disabled={pending || disabled}
       className={`flex items-center justify-center gap-2 ${VARIANT_CLASSES[variant]} ${className}`}
     >

@@ -12,6 +12,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUsers } from "@/lib/db/users";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { sendTemplatedEmail } from "@/lib/email/templates";
+import { notifyByPhone } from "@/lib/messaging/notify";
 import { putPrivateFile } from "@/lib/files/private-store";
 import { reportProblem } from "@/lib/problems/report";
 import { honoursFor } from "./honours";
@@ -134,6 +135,16 @@ export async function issueCertificate(
     if (await createCertificate(certificate)) {
       await setEnrollmentCertificate(enrollment.id, fileUrl);
       await emailCertificate(certificate, enrollment.email);
+      await notifyByPhone({
+        phone: enrollment.phone,
+        template: "certificate_ready_text",
+        dedupeKey: `certificate:${certificate.id}`,
+        vars: (locale) => ({
+          name: certificate.studentName,
+          courseTitle: locale === "fr" ? certificate.courseTitleFr : certificate.courseTitleEn,
+          certificateUrl: `${BASE_URL}/admin/academy/my-courses/${certificate.enrollmentId}`,
+        }),
+      });
       return { ok: true, certificate };
     }
     if (await hasValid()) return alreadyIssued;

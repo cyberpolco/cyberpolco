@@ -52,6 +52,7 @@ const submissionSchema = z.object({
   ref: z.string().trim().max(32).default(""),
   // Code from a teacher's registration link (?teacher=), if any.
   teacher: z.string().trim().max(32).default(""),
+  whatsappOptIn: z.string().optional(),
 });
 
 // Fits PawaPay's customerMessage limit (4-22 chars), same as the existing
@@ -124,6 +125,7 @@ export async function submitAcademyRegistrationAction(
       courseIds,
       intakeIds,
       answers: answers.answers,
+      whatsappOptIn: input.whatsappOptIn === "on",
       // Keep the first referral; only fill it in if they had none.
       ...(!open.referralCode && (await isKnownReferralCode(input.ref)) ? { referralCode: input.ref.toUpperCase() } : {}),
       // The latest teacher's link they used wins.
@@ -157,6 +159,7 @@ export async function submitAcademyRegistrationAction(
     referralCode: (await isKnownReferralCode(input.ref)) ? input.ref.toUpperCase() : null,
     teacherId: teacher?.id ?? null,
     intakeIds,
+    whatsappOptIn: input.whatsappOptIn === "on",
   };
   await createAcademyApplication(application);
 

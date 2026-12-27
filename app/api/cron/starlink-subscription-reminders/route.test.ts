@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/db/starlink", () => ({ getStarlinkClients: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/invoices/service", () => ({ amountDueForKitCents: vi.fn(async () => 7000) }));
+vi.mock("@/lib/messaging/notify", () => ({ notifyByPhone: vi.fn() }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateRow: vi.fn(async () => undefined) }));
 vi.mock("@/lib/email/templates", async (original) => ({
   ...(await original<typeof import("@/lib/email/templates")>()),
@@ -14,6 +15,7 @@ const { getStarlinkClients } = await import("@/lib/db/starlink");
 const { sendEmail } = await import("@/lib/email");
 const { amountDueForKitCents } = await import("@/lib/invoices/service");
 const { reportProblem } = await import("@/lib/problems/report");
+const { notifyByPhone } = await import("@/lib/messaging/notify");
 const { GET } = await import("./route");
 
 const site = (id: string, extra: object) => ({ id, siteName: id, billingPeriodStart: null, subscriptionStartDate: null, ...extra });
@@ -88,6 +90,19 @@ describe("Starlink renewal reminders", () => {
     expect(email.subject).toBe("Your Starlink subscription renews today — Bureau");
     expect(email.html).toContain("$70.00");
     expect(email.html).not.toContain("Bonjour");
+  });
+
+  it("sends phone reminders after the emails, urgent only once payment is due, even if an email fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    client([site("Bureau", { billingPeriodStart: "2027-01-18" })], { phone: "+243991234567" });
+    await run("2027-01-11");
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("Resend is down"));
+    await run("2027-01-18");
+    const [before, today] = vi.mocked(notifyByPhone).mock.calls.map(([n]) => n);
+    expect(before).toMatchObject({ template: "starlink_reminder_text", dedupeKey: "reminder:Bureau:2027-01-18" });
+    expect(before.urgent).toBeUndefined();
+    expect(today).toMatchObject({ template: "starlink_due_today_text", urgent: true, phone: "+243991234567" });
+    expect(notifyByPhone).toHaveBeenCalledTimes(2);
   });
 
   it("leaves out suspended kits and kits without a billing period", async () => {

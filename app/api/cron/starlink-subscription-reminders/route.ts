@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email";
 import { SALES_ADDRESS, SALES_FROM } from "@/lib/email/senders";
 import { renderBilingualTemplate, renderTemplate } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
+import { notifyByPhone, type PhoneNotification } from "@/lib/messaging/notify";
 import { reportProblem } from "@/lib/problems/report";
 import { reportIfJobFails } from "@/lib/problems/cron";
 import { BASE_URL } from "@/lib/seo";
@@ -46,6 +47,8 @@ async function runJob() {
 
   let sent = 0;
   let failed = 0;
+  // Sent after every email, so a slow WhatsApp service can't hold those up.
+  const phoneNotifications: PhoneNotification[] = [];
 
   for (const client of clients) {
     for (const site of client.sites) {
@@ -60,10 +63,20 @@ async function runJob() {
 
       try {
         if (paymentEmail) {
-          await sendPaymentEmail(paymentEmail, client, site, renewal.renewsOn);
+          await sendPaymentEmail(paymentEmail, client, site, renewal.renewsOn, phoneNotifications);
           sent++;
           continue;
         }
+        phoneNotifications.push({
+          phone: client.phone,
+          template: "starlink_reminder_text",
+          dedupeKey: `reminder:${site.id}:${renewal.renewsOn}`,
+          vars: (locale) => ({
+            clientName: client.name,
+            siteName: site.siteName,
+            dueDate: formatLongDate(renewal.renewsOn, locale),
+          }),
+        });
         const clientName = escapeHtml(client.name);
         const siteName = escapeHtml(site.siteName);
         const { subject, html } = await renderBilingualTemplate(
@@ -87,6 +100,8 @@ async function runJob() {
     }
   }
 
+  for (const notification of phoneNotifications) await notifyByPhone(notification);
+
   return NextResponse.json({ ok: true, sent, failed });
 }
 
@@ -102,13 +117,26 @@ async function sendPaymentEmail(
   template: "starlink_due_today" | "starlink_overdue",
   client: StarlinkClient,
   site: StarlinkSite,
-  dueOn: string
+  dueOn: string,
+  phoneNotifications: PhoneNotification[]
 ): Promise<void> {
   const locale = client.locale ?? "fr";
   // The open invoice's total if there is one, otherwise the kit's price:
   // the same amount the client's Pay button charges.
   const amountCents = await amountDueForKitCents(site.id, site);
   if (!(amountCents > 0)) throw new Error(`No price set for site ${site.id}`);
+
+  phoneNotifications.push({
+    phone: client.phone,
+    template: `${template}_text`,
+    dedupeKey: `${template}:${site.id}:${dueOn}`,
+    urgent: true,
+    vars: (language) => ({
+      siteName: site.siteName,
+      amount: formatDollars(amountCents, language),
+      payUrl: `${BASE_URL}/admin/login`,
+    }),
+  });
 
   const vars = {
     clientName: client.name,

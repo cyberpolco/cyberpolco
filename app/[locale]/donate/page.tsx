@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import DonationForm from "@/components/donate/DonationForm";
 import { getBlock } from "@/lib/content/blocks";
 import { getSupportersWall } from "@/lib/db/donations";
+import { whatsappOffered } from "@/lib/messaging/notify";
 import { localeAlternates } from "@/lib/seo";
 
 // Wall entries appear without waiting for a redeploy.
@@ -43,6 +44,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
     getBlock("donate.impact", locale),
     getSupportersWall(),
   ]);
+  const offerWhatsapp = await whatsappOffered("client");
 
   const trust = [
     { icon: ShieldCheck, label: t("trustSecure") },
@@ -90,7 +92,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
             <h2 className="text-2xl font-bold text-brand-dark">{t("formTitle")}</h2>
             <p className="mt-1 text-sm text-brand-gray">{t("formSubtitle")}</p>
             <div className="mt-7">
-              <DonationForm />
+              <DonationForm offerWhatsapp={offerWhatsapp} />
             </div>
           </div>
 

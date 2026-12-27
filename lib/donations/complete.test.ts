@@ -11,16 +11,12 @@ vi.mock("@/lib/db/donations", async (importOriginal) => {
 });
 vi.mock("@/lib/email/templates", () => ({ renderTemplate: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/messaging/text-message", () => ({
-  textMessagingEnabled: vi.fn(() => false),
-  sendTextMessage: vi.fn(),
-  toPlainText: (s: string) => s,
-}));
+vi.mock("@/lib/messaging/notify", () => ({ notifyByPhone: vi.fn() }));
 
 const { markDonationCompleted, claimDonationThankYou, getDonationById } = await import("@/lib/db/donations");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { sendEmail } = await import("@/lib/email");
-const { textMessagingEnabled, sendTextMessage } = await import("@/lib/messaging/text-message");
+const { notifyByPhone } = await import("@/lib/messaging/notify");
 const { completeDonationFromPayment } = await import("./complete");
 
 const tx = { id: "tx-1", pawapayId: "pp-1", referenceType: "donation" as const, referenceId: "don-1", amount: "25.00", currency: "USD" };
@@ -42,6 +38,7 @@ const donation = {
   updatedAt: "2026-12-19T10:00:00.000Z",
   completedAt: "2026-12-19T10:01:00.000Z",
   thankedAt: null,
+  whatsappOptIn: false,
 };
 
 describe("completeDonationFromPayment", () => {
@@ -91,15 +88,14 @@ describe("completeDonationFromPayment", () => {
     expect(donorCall?.[0].attachments).toBeUndefined();
   });
 
-  it("does not text the donor while SMS/WhatsApp is switched off", async () => {
+  it("only messages donors who ticked the WhatsApp box", async () => {
     await completeDonationFromPayment(tx);
-    expect(sendTextMessage).not.toHaveBeenCalled();
-  });
+    expect(notifyByPhone).not.toHaveBeenCalled();
 
-  it("texts the donor once a messaging provider is configured", async () => {
-    vi.mocked(textMessagingEnabled).mockReturnValue(true);
-    vi.mocked(sendTextMessage).mockResolvedValue({ sent: true, channel: "whatsapp" });
+    vi.mocked(getDonationById).mockResolvedValue({ ...donation, whatsappOptIn: true } as never);
     await completeDonationFromPayment(tx);
-    expect(sendTextMessage).toHaveBeenCalledWith(expect.objectContaining({ to: "+243828117710", channel: "whatsapp" }));
+    expect(notifyByPhone).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ phone: "+243828117710", agreedOnceIn: "fr", dedupeKey: "donation:don-1" })
+    );
   });
 });
