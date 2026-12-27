@@ -36,16 +36,13 @@ export default function AccessRestricted({ section, onClose }: { section: string
           <ShieldAlert size={24} aria-hidden />
         </span>
         <h2 id="restricted-title" className="mt-4 text-base font-bold text-brand-dark dark:text-white">
-          Access Restricted
+          Access Denied
         </h2>
-        <div id="restricted-body" className="mt-2 space-y-2 text-sm text-brand-gray dark:text-white/60">
-          <p>
-            You do not have the required clearance to access{" "}
-            <strong className="font-semibold text-brand-dark dark:text-white">{section}</strong>. This section is
-            reserved for authorized personnel.
-          </p>
-          <p>If your duties require access, please contact a Super Admin.</p>
-        </div>
+        <p id="restricted-body" className="mt-2 text-sm text-brand-gray dark:text-white/60">
+          You are not authorized to view{" "}
+          <strong className="font-semibold text-brand-dark dark:text-white">{section}</strong>. In line with Cyber
+          PolCo&apos;s information security policy, access is limited to designated staff.
+        </p>
         <button
           type="button"
           ref={button}
