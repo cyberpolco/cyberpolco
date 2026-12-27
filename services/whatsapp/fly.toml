@@ -1,5 +1,5 @@
-app = "cyberpolco-whatsapp"
-primary_region = "jnb"
+app = "cpc-whatsapp-bridge"
+primary_region = "fra"
 
 [env]
   CALLBACK_URL = "https://www.cyberpolco.com/api/messaging/callback"

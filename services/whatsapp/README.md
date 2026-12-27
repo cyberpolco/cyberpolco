@@ -17,14 +17,14 @@ messages are only compared with "STOP".
 From this folder, signed in with `fly auth login`:
 
 ```sh
-fly apps create cyberpolco-whatsapp
-fly volumes create whatsapp_data --region jnb --size 1
+fly apps create cpc-whatsapp-bridge
+fly volumes create whatsapp_data --region fra --size 1
 fly secrets set WHATSAPP_GATEWAY_SECRET=<openssl rand -hex 32>
 fly deploy --ha=false
 ```
 
 On Vercel (Production), set `WHATSAPP_GATEWAY_SECRET` to the same value and
-`WHATSAPP_GATEWAY_URL=https://cyberpolco-whatsapp.fly.dev`, then redeploy. Then, in the
+`WHATSAPP_GATEWAY_URL=https://cpc-whatsapp-bridge.fly.dev`, then redeploy. Then, in the
 portal under WhatsApp:
 
 1. Scan the QR code with the company phone. Back up its chats first.
