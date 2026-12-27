@@ -66,7 +66,7 @@ describe("stageEmailVars", () => {
   it("labels times with the Kinshasa time zone in French too", () => {
     const vars = stageEmailVars(
       "hired",
-      { startDate: "2027-02-01", startTime: "08:30", location: "Office", contactPerson: "Léon", message: "" },
+      { startDate: "2027-02-01", startTime: "08:30", location: "Office", message: "" },
       "fr",
       candidate
     );

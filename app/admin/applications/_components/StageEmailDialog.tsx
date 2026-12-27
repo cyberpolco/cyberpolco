@@ -387,9 +387,6 @@ function DetailsFields({
         <Field label="Where (address or link)">
           <input value={details.location} onChange={set("location")} placeholder="Cyber PolCo office, Mbujimayi" className={INPUT} />
         </Field>
-        <Field label="Ask for">
-          <input value={details.contactPerson} onChange={set("contactPerson")} placeholder="Name of their contact" className={INPUT} />
-        </Field>
       </div>
     );
   }

@@ -68,7 +68,6 @@ export type HiredDetails = {
   startDate: string;
   startTime: string;
   location: string;
-  contactPerson: string;
   message: string;
 };
 

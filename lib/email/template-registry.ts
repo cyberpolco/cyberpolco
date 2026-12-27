@@ -486,8 +486,8 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     from: HR_FROM,
     label: "Hiring — welcome aboard",
     description:
-      "Sent from hr@ when a candidate is moved to Hired: their first day, where to go and who to ask for.",
-    variables: ["name", "jobTitle", "startDate", "startTime", "reportLocation", "contactPerson", "message"],
+      "Sent from hr@ when a candidate is moved to Hired: their first day and where to go.",
+    variables: ["name", "jobTitle", "startDate", "startTime", "reportLocation", "message"],
     defaultFr: {
       subject: "Bienvenue chez Cyber PolCo, {{name}} !",
       body: `<h2>Bienvenue dans l'équipe, {{name}} !</h2>
@@ -496,7 +496,6 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
           <li><strong>Date :</strong> {{startDate}}</li>
           <li><strong>Heure d'arrivée :</strong> {{startTime}}</li>
           <li><strong>Lieu / lien :</strong> {{reportLocation}}</li>
-          <li><strong>Personne à contacter :</strong> {{contactPerson}}</li>
         </ul>
         {{message}}
         <p>Pour toute question d'ici là, répondez simplement à cet e-mail.</p>
@@ -510,7 +509,6 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
           <li><strong>Date:</strong> {{startDate}}</li>
           <li><strong>Arrival time:</strong> {{startTime}}</li>
           <li><strong>Where / link:</strong> {{reportLocation}}</li>
-          <li><strong>Ask for:</strong> {{contactPerson}}</li>
         </ul>
         {{message}}
         <p>If you have any questions before then, just reply to this email.</p>

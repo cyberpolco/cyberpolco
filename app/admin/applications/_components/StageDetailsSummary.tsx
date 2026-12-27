@@ -30,7 +30,6 @@ function rows(stage: EmailStage, d: Record<string, unknown>): [string, string][]
     return [
       ["First day", `${date(h.startDate)} at ${text(h.startTime)}`],
       ["Where / link", text(h.location)],
-      ["Ask for", text(h.contactPerson)],
     ];
   }
   return [];

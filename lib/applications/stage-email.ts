@@ -37,7 +37,7 @@ export const EMPTY_DETAILS: StageDetailsFor = {
     respondBy: "",
     message: "",
   },
-  hired: { startDate: "", startTime: "", location: "", contactPerson: "", message: "" },
+  hired: { startDate: "", startTime: "", location: "", message: "" },
   rejected: { message: "" },
 };
 
@@ -111,14 +111,12 @@ export function parseStageDetails<S extends EmailStage>(stage: S, raw: unknown, 
       startDate: str(r.startDate),
       startTime: str(r.startTime),
       location: str(r.location, 500),
-      contactPerson: str(r.contactPerson),
       message: str(r.message, MAX),
     };
     if (requireComplete) {
       if (!DATE.test(d.startDate)) return fail("Set the first day.");
       if (!TIME.test(d.startTime)) return fail("Set the time to arrive.");
       if (!d.location) return fail("Add where to go on the first day (address or link).");
-      if (!d.contactPerson) return fail("Add who the new hire should ask for.");
     }
     return done(d);
   }
@@ -218,7 +216,6 @@ export function stageEmailVars<S extends EmailStage>(
       startDate: formatLongDate(d.startDate, locale),
       startTime: formatKinshasaTime(d.startTime, locale),
       reportLocation: placeHtml(d.location),
-      contactPerson: escapeHtml(d.contactPerson),
     };
   }
   return base;
