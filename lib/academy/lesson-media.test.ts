@@ -33,7 +33,7 @@ describe("parseYoutubeId", () => {
 });
 
 describe("parseLessonMedia", () => {
-  const form = (items: Record<string, string>[]) => {
+  const form = (items: object[]) => {
     const data = new FormData();
     data.set("p_mediaCount", String(items.length));
     items.forEach((item, k) => Object.entries(item).forEach(([key, v]) => data.set(`p_media_${k}_${key}`, v)));
@@ -59,7 +59,7 @@ describe("parseLessonMedia", () => {
       { kind: "video", title: "x", link: "https://vimeo.com/1" },
       { kind: "audio", title: "x", url: "https://evil.io/a.mp3" },
     ]) {
-      expect(() => parseLessonMedia(form([item as Record<string, string>]), "p", ours)).toThrow();
+      expect(() => parseLessonMedia(form([item]), "p", ours)).toThrow();
     }
   });
 });
