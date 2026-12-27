@@ -23,6 +23,16 @@ const MAIN_EMAIL_PROVIDERS = [
 type StatusFilter = "" | "active" | "pending";
 type LastLoginFilter = "" | "never" | "today" | "week" | "month" | "year";
 
+// Learners and Starlink clients share one role, but are listed apart.
+const STAFF_LABELS = ROLES.filter((r) => r !== "viewer").map((r) => ROLE_LABELS[r]);
+const ROLE_OPTIONS = [...STAFF_LABELS, "Student", "Client"];
+
+function roleLabel(user: PublicUser): string {
+  if (user.viewerType === "academy_student") return "Student";
+  if (user.viewerType === "starlink_client") return "Client";
+  return ROLE_LABELS[user.role];
+}
+
 function agreementStatus(user: PublicUser): string {
   const agreement = agreementFor(user);
   if (!agreement) return "Not needed";
@@ -72,7 +82,7 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
   const q = query.trim().toLowerCase();
   const filtered = users.filter((u) => {
     if (q && !u.email.toLowerCase().includes(q)) return false;
-    if (role && u.role !== role) return false;
+    if (role && roleLabel(u) !== role) return false;
     if (status === "active" && u.mustChangePassword) return false;
     if (status === "pending" && !u.mustChangePassword) return false;
     if (domain && emailDomain(u.email) !== domain) return false;
@@ -110,9 +120,9 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
           className="rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-brand-dark-2 px-3 py-2 text-sm text-brand-dark dark:text-white outline-none focus:border-brand-blue"
         >
           <option value="">All roles</option>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
+          {ROLE_OPTIONS.map((label) => (
+            <option key={label} value={label}>
+              {label}
             </option>
           ))}
         </select>
@@ -181,7 +191,7 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
               {filtered.map((u) => (
                 <tr key={u.id} className="border-t border-black/5 dark:border-white/10">
                   <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">{u.email}</td>
-                  <td className="px-5 py-3 text-brand-gray dark:text-white/60">{ROLE_LABELS[u.role]}</td>
+                  <td className="px-5 py-3 text-brand-gray dark:text-white/60">{roleLabel(u)}</td>
                   <td className="px-5 py-3">
                     {u.mustChangePassword ? (
                       <span className="rounded-full bg-brand-yellow/10 px-2.5 py-1 text-xs font-semibold text-brand-yellow">
