@@ -4,6 +4,7 @@ import { getUserById, getUsers, toPublicUser } from "@/lib/db/users";
 import { getStarlinkClients, toClientOption } from "@/lib/db/starlink";
 import { getAcademyEnrollments } from "@/lib/db/academy";
 import UserForm from "../../_components/UserForm";
+import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import BackLink from "@/app/admin/_components/BackLink";
 
 export default async function EditUserPage({
@@ -13,7 +14,7 @@ export default async function EditUserPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;
 }) {
-  await requireRole(["super_admin"]);
+  const session = await requireRole(["super_admin"]);
   const { id } = await params;
   const { error } = await searchParams;
   const user = await getUserById(id);
@@ -40,6 +41,8 @@ export default async function EditUserPage({
           starlinkClients={starlinkClients.filter((c) => !linkedIds.has(c.id)).map(toClientOption)}
           academyEnrollments={academyEnrollments.filter((e) => !linkedIds.has(e.id))}
         />
+        {/* Only on your own page: it switches the signed-in person's WhatsApp. */}
+        {user.id === session.userId && <WhatsappCard />}
       </div>
     </div>
   );

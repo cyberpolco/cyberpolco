@@ -22,7 +22,7 @@ export const maxDuration = 120;
 
 const MODES: { value: WhatsappMode; label: string; hint: string }[] = [
   { value: "off", label: "Nobody (paused)", hint: "Nothing is sent and nobody is asked. Emails carry on." },
-  { value: "staff", label: "Staff only", hint: "For testing: technicians and super admins who turned it on under My Phone." },
+  { value: "staff", label: "Staff only", hint: "For testing: technicians who turned it on under My Profile, and super admins on their own page under Users." },
   { value: "all", label: "Everyone who agreed", hint: "Clients and students are asked in their account and on the forms." },
 ];
 

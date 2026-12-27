@@ -8,14 +8,14 @@ import { canUpdatePhone } from "@/lib/auth/phone-cooldown";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
 
 export async function updatePhoneAction(formData: FormData) {
-  const session = await requireRole(["technician", "super_admin"]);
+  const session = await requireRole(["technician"]);
 
   const user = await getUserById(session.userId);
   if (!user) return leaveEndedSession();
 
   // Never trust the client's rendering of the cooldown — re-check here.
-  if (session.role === "technician" && !canUpdatePhone(user.phoneUpdatedAt, new Date())) {
-    redirect("/admin/my-phone?error=cooldown");
+  if (!canUpdatePhone(user.phoneUpdatedAt, new Date())) {
+    redirect("/admin/my-profile?error=cooldown");
   }
 
   const parsed = phoneInputSchema.safeParse({
@@ -24,11 +24,11 @@ export async function updatePhoneAction(formData: FormData) {
   });
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
-    redirect(`/admin/my-phone?error=${field === "countryCode" ? "country-code" : "local-number"}`);
+    redirect(`/admin/my-profile?error=${field === "countryCode" ? "country-code" : "local-number"}`);
   }
 
   const phone = composePhone(parsed.data.countryCode, parsed.data.localNumber);
   await updateUserPhone(user.id, phone, new Date().toISOString());
-  revalidatePath("/admin/my-phone");
-  redirect("/admin/my-phone?success=1");
+  revalidatePath("/admin/my-profile");
+  redirect("/admin/my-profile?success=1");
 }

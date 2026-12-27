@@ -17,7 +17,6 @@ import {
   History,
   Gauge,
   LifeBuoy,
-  Phone,
   Mail,
   MessageCircle,
   Wallet,
@@ -181,10 +180,10 @@ const navItems: {
     roles: ["content_editor", "technician", "teacher", "hr_recruiter"],
   },
   {
-    href: "/admin/my-phone",
-    label: "My Phone",
-    icon: Phone,
-    roles: ["technician", "super_admin"],
+    href: "/admin/my-profile",
+    label: "My Profile",
+    icon: UserCircle,
+    roles: ["technician"],
   },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["super_admin"] },
 ];

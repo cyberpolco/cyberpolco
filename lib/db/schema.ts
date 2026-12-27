@@ -159,7 +159,7 @@ export const users = pgTable("users", {
   // Nullable: existing rows predate this column. Canonical "+<1-3 digit
   // country code><9 digit local number>" form, no leading zero on the local
   // part — see lib/validation/phone.ts. Self-managed by technicians
-  // (/admin/my-phone) or set by a super_admin editing the user directly.
+  // (/admin/my-profile) or set by a super_admin editing the user directly.
   phone: text("phone"),
   // Nullable — bumped on every phone write, by the technician or an admin.
   // Self-service writes are additionally rate-limited to once every

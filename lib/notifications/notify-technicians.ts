@@ -40,7 +40,7 @@ export async function notifyTechniciansOfHelpRequest(vars: {
     }
   }
 
-  // Staff who turned WhatsApp on (/admin/my-phone).
+  // Staff who turned WhatsApp on (/admin/my-profile, or their own page under Users).
   for (const phone of await getHelpAlertPhones()) {
     await notifyByPhone({
       phone,
