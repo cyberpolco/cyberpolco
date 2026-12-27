@@ -83,6 +83,16 @@ export type AccountSide = "staff" | "viewer";
 
 export const sideOfRole = (role: Role): AccountSide => (role === "viewer" ? "viewer" : "staff");
 
+/** Account id -> learner or Starlink client, for those of `ids` that are one. */
+export async function getViewerTypes(ids: string[]): Promise<Map<string, ViewerType>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: usersTable.id, viewerType: usersTable.viewerType })
+    .from(usersTable)
+    .where(inArray(usersTable.id, ids));
+  return new Map(rows.flatMap((r) => (r.viewerType ? [[r.id, r.viewerType] as const] : [])));
+}
+
 export async function getUserByEmail(email: string, side: AccountSide): Promise<User | undefined> {
   const [user] = await db
     .select()

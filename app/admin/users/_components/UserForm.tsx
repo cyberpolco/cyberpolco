@@ -15,7 +15,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   length: "Temporary password must be at least 10 characters.",
   duplicate: "That email already has an account of this kind. One email can have one staff account and one client account.",
   "last-super-admin": "You can't remove the last remaining Super Admin.",
-  "viewer-link": "Select a viewer type and a linked record.",
+  "viewer-link": "Select the student or client this account belongs to.",
   phone: "Invalid phone number.",
   numbers: "Mobile money, SMS and WhatsApp numbers must be complete, e.g. +243991234567.",
   "not-on-whatsapp": "That WhatsApp number isn't on WhatsApp.",

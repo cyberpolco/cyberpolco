@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import { ROLES, ROLE_LABELS, VIEWER_TYPE_LABELS, type Role } from "@/lib/auth/roles";
 import type { ViewerType } from "@/lib/db/users";
 import type { StarlinkClientOption } from "@/lib/db/starlink";
 import type { AcademyEnrollment } from "@/lib/db/academy";
@@ -30,16 +30,32 @@ export default function ViewerLinkFields({
   return (
     <>
       <div>
-        <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Role</label>
+        <label htmlFor="user-role" className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">
+          Role
+        </label>
+        {/* Student and Client are one role with two types: both are sent. */}
+        <input type="hidden" name="role" value={role} />
+        {role === "viewer" && <input type="hidden" name="viewerType" value={viewerType} />}
         <select
-          name="role"
-          value={role}
-          onChange={(e) => setRole(e.target.value as Role)}
+          id="user-role"
+          value={role === "viewer" ? viewerType : role}
+          onChange={(e) => {
+            const { value } = e.target;
+            if (value in VIEWER_TYPE_LABELS) {
+              setRole("viewer");
+              setViewerType(value as ViewerType);
+            } else setRole(value as Role);
+          }}
           className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
         >
-          {ROLES.map((r) => (
+          {ROLES.filter((r) => r !== "viewer").map((r) => (
             <option key={r} value={r}>
               {ROLE_LABELS[r]}
+            </option>
+          ))}
+          {Object.entries(VIEWER_TYPE_LABELS).map(([type, label]) => (
+            <option key={type} value={type}>
+              {label}
             </option>
           ))}
         </select>
@@ -47,19 +63,6 @@ export default function ViewerLinkFields({
 
       {role === "viewer" && (
         <>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Viewer type</label>
-            <select
-              name="viewerType"
-              value={viewerType}
-              onChange={(e) => setViewerType(e.target.value as ViewerType)}
-              className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 outline-none focus:border-brand-blue dark:bg-white/5 dark:text-white"
-            >
-              <option value="starlink_client">Starlink client</option>
-              <option value="academy_student">Academy student</option>
-            </select>
-          </div>
-
           <div>
             <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Linked record</label>
             {viewerType === "starlink_client" ? (

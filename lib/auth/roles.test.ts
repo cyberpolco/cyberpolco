@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { isRouteAllowed, ROLES, type Role } from "./roles";
+import { isRouteAllowed, roleLabel, ROLES, type Role } from "./roles";
 
 const ALL_ROLES = ROLES;
 
 function rolesAllowedFor(pathname: string): Role[] {
   return ALL_ROLES.filter((role) => isRouteAllowed(pathname, role));
 }
+
+describe("roleLabel", () => {
+  it("says whether a viewer is a student or a client", () => {
+    expect(roleLabel({ role: "viewer", viewerType: "academy_student" })).toBe("Student");
+    expect(roleLabel({ role: "viewer", viewerType: "starlink_client" })).toBe("Client");
+    expect(roleLabel({ role: "teacher", viewerType: null })).toBe("Teacher");
+  });
+});
 
 describe("isRouteAllowed", () => {
   it("allows every role on shared routes", () => {

@@ -6,7 +6,7 @@ import { Pencil, Search } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import LogoutEverywhereButton from "./LogoutEverywhereButton";
 import { deleteUserAction } from "@/lib/actions/users";
-import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
+import { ROLES, ROLE_LABELS, roleLabel, VIEWER_TYPE_LABELS } from "@/lib/auth/roles";
 import type { PublicUser } from "@/lib/db/users";
 import { agreementFor, pendingAgreement } from "@/lib/policy/agreement";
 import { formatDate, formatDateTime } from "@/lib/utils/date-format";
@@ -23,15 +23,10 @@ const MAIN_EMAIL_PROVIDERS = [
 type StatusFilter = "" | "active" | "pending";
 type LastLoginFilter = "" | "never" | "today" | "week" | "month" | "year";
 
-// Learners and Starlink clients share one role, but are listed apart.
-const STAFF_LABELS = ROLES.filter((r) => r !== "viewer").map((r) => ROLE_LABELS[r]);
-const ROLE_OPTIONS = [...STAFF_LABELS, "Student", "Client"];
-
-function roleLabel(user: PublicUser): string {
-  if (user.viewerType === "academy_student") return "Student";
-  if (user.viewerType === "starlink_client") return "Client";
-  return ROLE_LABELS[user.role];
-}
+const ROLE_OPTIONS = [
+  ...ROLES.filter((r) => r !== "viewer").map((r) => ROLE_LABELS[r]),
+  ...Object.values(VIEWER_TYPE_LABELS),
+];
 
 function agreementStatus(user: PublicUser): string {
   const agreement = agreementFor(user);

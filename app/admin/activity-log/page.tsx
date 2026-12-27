@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/rbac";
-import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import { ROLE_LABELS, roleLabel, type Role } from "@/lib/auth/roles";
+import { isLoginId } from "@/lib/content/login-id-format";
+import { getViewerTypes, type ViewerType } from "@/lib/db/users";
 import { getActivity } from "@/lib/db/activity-log";
 import { ACTIVITY_LABELS, isActivityAction } from "@/lib/activity/actions";
 
@@ -26,6 +28,23 @@ export default async function ActivityLogPage({
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const page = Math.min(Math.max(Math.trunc(Number(params.page)) || 1, 1), 10_000);
   const { entries, hasMore } = await getActivity({ action, search, page });
+
+  // Entries only say "viewer": the account tells whether that's a student or
+  // a client, and once it's deleted, its login ID does.
+  const mixed = ROLE_LABELS.viewer;
+  const viewerIds = entries.flatMap((e) => [
+    e.actorRole === "viewer" ? e.actorId : null,
+    e.details?.includes(mixed) ? e.targetId : null,
+  ]);
+  const viewerTypes = await getViewerTypes([...new Set(viewerIds.filter((id) => id !== null))]);
+  function viewerLabel(id: string | null, login: string | null): string {
+    let viewerType: ViewerType | undefined = id ? viewerTypes.get(id) : undefined;
+    if (!viewerType && login) {
+      if (isLoginId("ac", login)) viewerType = "academy_student";
+      else if (isLoginId("sl", login)) viewerType = "starlink_client";
+    }
+    return roleLabel({ role: "viewer", viewerType });
+  }
 
   function pageHref(target: number): string {
     const query = new URLSearchParams();
@@ -88,14 +107,18 @@ export default async function ActivityLogPage({
                   {e.actorEmail ?? "Not logged in"}
                   {e.actorRole && (
                     <span className="block text-xs text-brand-gray dark:text-white/60">
-                      {ROLE_LABELS[e.actorRole as Role] ?? e.actorRole}
+                      {e.actorRole === "viewer"
+                        ? viewerLabel(e.actorId, e.actorEmail)
+                        : (ROLE_LABELS[e.actorRole as Role] ?? e.actorRole)}
                     </span>
                   )}
                 </td>
                 <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
                   {isActivityAction(e.action) ? ACTIVITY_LABELS[e.action] : e.action}
                   {e.details && (
-                    <span className="block text-xs font-normal text-brand-gray dark:text-white/60">{e.details}</span>
+                    <span className="block text-xs font-normal text-brand-gray dark:text-white/60">
+                      {e.details.includes(mixed) ? e.details.replace(mixed, viewerLabel(e.targetId, e.target)) : e.details}
+                    </span>
                   )}
                 </td>
                 <td className="px-5 py-3 text-brand-gray dark:text-white/60">{e.target ?? e.targetId ?? "—"}</td>

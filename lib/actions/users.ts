@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
-import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import { roleLabel, ROLES, type Role } from "@/lib/auth/roles";
 import {
   saveUser,
   deleteUser,
@@ -119,7 +119,7 @@ export async function createUserAction(formData: FormData) {
     ...numbers,
   });
 
-  await logActivity(session, "user.created", { target: loginEmail, targetId: userId, details: ROLE_LABELS[role] });
+  await logActivity(session, "user.created", { target: loginEmail, targetId: userId, details: roleLabel({ role, viewerType: viewerLink.viewerType }) });
 
   // Same first email a self-registered learner gets (login ID, temporary
   // password, proof-of-registration PDF), sent to their personal email.
@@ -246,7 +246,7 @@ export async function updateUserAction(formData: FormData) {
   if (role !== existingUser.role) {
     await logActivity(session, "user.role_changed", {
       ...about,
-      details: `${ROLE_LABELS[existingUser.role]} → ${ROLE_LABELS[role]}`,
+      details: `${roleLabel(existingUser)} → ${roleLabel({ role, viewerType: viewerLink.viewerType })}`,
     });
   }
   if (tempPassword) await logActivity(session, "password.reset_by_staff", about);

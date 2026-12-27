@@ -1,3 +1,5 @@
+import type { ViewerType } from "@/lib/db/users";
+
 export type Role =
   | "super_admin"
   | "content_editor"
@@ -23,6 +25,18 @@ export const ROLE_LABELS: Record<Role, string> = {
   teacher: "Teacher",
   viewer: "Student/Client",
 };
+
+/** Learners and Starlink clients share the "viewer" role, but staff see which one it is. */
+export const VIEWER_TYPE_LABELS: Record<ViewerType, string> = {
+  academy_student: "Student",
+  starlink_client: "Client",
+};
+
+export function roleLabel(account: { role: Role; viewerType?: ViewerType | null }): string {
+  return account.role === "viewer" && account.viewerType
+    ? VIEWER_TYPE_LABELS[account.viewerType]
+    : ROLE_LABELS[account.role];
+}
 
 const ALL_ROLES: Role[] = ROLES;
 
