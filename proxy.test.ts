@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SECURITY_POLICY_VERSION } from "@/lib/policy/security-policy";
+import { TERMS_VERSION } from "@/lib/policy/agreement";
 import type { SessionPayload } from "@/lib/auth/session";
 
 process.env.ADMIN_SESSION_SECRET = "test-secret";
@@ -39,6 +40,14 @@ describe("security policy step", () => {
   it("comes after the password change", () => {
     expect(visit("/admin/security-policy", { mustChangePassword: true })).toBe("/admin/change-password");
     expect(visit("/admin/change-password", { mustChangePassword: true })).toBeNull();
+  });
+
+  it("holds learners at the terms, and Starlink clients nowhere", () => {
+    const learner = { role: "viewer", viewerType: "academy_student" } as const;
+    expect(visit("/admin/dashboard", learner)).toBe("/admin/terms");
+    expect(visit("/admin/terms", learner)).toBeNull();
+    expect(visit("/admin/dashboard", { ...learner, policyVersion: TERMS_VERSION })).toBeNull();
+    expect(visit("/admin/dashboard", { role: "viewer", viewerType: "starlink_client" })).toBeNull();
   });
 
   it("doesn't lose a form being saved, and leaves viewers alone", () => {

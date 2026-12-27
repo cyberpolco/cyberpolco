@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { getSession, leaveEndedSession } from "@/lib/auth/rbac";
 import { PORTAL_LOCALE_COOKIE } from "@/lib/i18n/portal";
 import { getUserById, updateUserPassword } from "@/lib/db/users";
-import { mustAgreeToPolicy, SECURITY_POLICY_PATH } from "@/lib/policy/security-policy";
+import { pendingAgreement } from "@/lib/policy/agreement";
 import {
   createSessionToken,
   ADMIN_COOKIE_NAME,
@@ -64,7 +64,7 @@ export async function changePasswordAction(formData: FormData) {
     maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
   });
 
-  redirect(mustAgreeToPolicy(user) ? SECURITY_POLICY_PATH : "/admin/dashboard");
+  redirect(pendingAgreement(user)?.path ?? "/admin/dashboard");
 }
 
 export async function logoutAction() {

@@ -1,4 +1,4 @@
-import { mustAgreeToPolicy, SECURITY_POLICY_PATH } from "@/lib/policy/security-policy";
+import { pendingAgreement } from "@/lib/policy/agreement";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import Image from "next/image";
@@ -111,7 +111,7 @@ async function login(formData: FormData) {
   await logActivity(actor, "login.success");
 
   if (user.mustChangePassword) redirect("/admin/change-password");
-  redirect(mustAgreeToPolicy(user) ? SECURITY_POLICY_PATH : "/admin/dashboard");
+  redirect(pendingAgreement(user)?.path ?? "/admin/dashboard");
 }
 
 export default async function AdminLoginPage({

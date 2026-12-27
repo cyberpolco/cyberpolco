@@ -61,6 +61,8 @@ function makeApplication(overrides: Partial<AcademyApplication> = {}): AcademyAp
     teacherId: null,
     intakeIds: {},
     whatsappOptIn: false,
+    termsVersion: "terms-1.0",
+    termsAgreedAt: "2026-12-27T10:00:00.000Z",
     locale: "fr",
     courseIds: ["course-a", "course-b"],
     answers: {},
@@ -184,6 +186,9 @@ describe("activateAcademyApplicationFromPayment", () => {
         viewerType: "academy_student",
         linkedId: "enr-1",
         mustChangePassword: true,
+        // Agreed on the form, so not asked again at first login.
+        policyVersion: "terms-1.0",
+        policyAgreedAt: "2026-12-27T10:00:00.000Z",
       })
     );
     expect(renderTemplate).toHaveBeenCalledWith(

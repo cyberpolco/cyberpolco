@@ -8,6 +8,7 @@ export const ACTIVITY_LABELS = {
   "password.reset": "Reset password with emailed link",
   "password.reset_by_staff": "Reset someone's password",
   "policy.agreed": "Agreed to the security policy",
+  "terms.agreed": "Agreed to the Terms of Use",
   "user.created": "Created a user",
   "user.updated": "Edited a user",
   "user.role_changed": "Changed a role",

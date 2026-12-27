@@ -1,5 +1,3 @@
-import type { Role } from "@/lib/auth/roles";
-
 /**
  * Raise this when the rules change: everyone is then asked to agree again.
  * Fixing a typo doesn't need it. Update SECURITY_POLICY_EFFECTIVE with it.
@@ -8,13 +6,6 @@ export const SECURITY_POLICY_VERSION = "1.0";
 export const SECURITY_POLICY_EFFECTIVE = "27 December 2026";
 export const SECURITY_POLICY_APPROVED_BY = "Cyber PolCo Management";
 export const SECURITY_POLICY_PATH = "/admin/security-policy";
-
-/** Staff and teachers agree to it; learners and Starlink clients don't. */
-export const isPolicyRole = (role: Role): boolean => role !== "viewer";
-
-export function mustAgreeToPolicy(account: { role: Role; policyVersion?: string | null }): boolean {
-  return isPolicyRole(account.role) && account.policyVersion !== SECURITY_POLICY_VERSION;
-}
 
 export const SECURITY_POLICY_SECTIONS: { title: string; body: string }[] = [
   {

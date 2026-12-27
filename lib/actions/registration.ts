@@ -24,6 +24,7 @@ import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/
 import { startMobileMoneyDeposit, refreshDepositStatus, type DepositFailure } from "@/lib/pawapay/deposit";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { isKnownReferralCode } from "@/lib/db/referrals";
+import { TERMS_VERSION } from "@/lib/policy/agreement";
 import { getTeacherByCode } from "@/lib/db/teacher-links";
 
 // Everything a public registration action can fail with, as codes the
@@ -53,6 +54,8 @@ const submissionSchema = z.object({
   // Code from a teacher's registration link (?teacher=), if any.
   teacher: z.string().trim().max(32).default(""),
   whatsappOptIn: z.string().optional(),
+  // The required "I accept" box carries the version they were shown.
+  terms: z.literal(TERMS_VERSION),
 });
 
 // Fits PawaPay's customerMessage limit (4-22 chars), same as the existing
@@ -126,6 +129,8 @@ export async function submitAcademyRegistrationAction(
       intakeIds,
       answers: answers.answers,
       whatsappOptIn: input.whatsappOptIn === "on",
+      termsVersion: input.terms,
+      termsAgreedAt: new Date().toISOString(),
       // Keep the first referral; only fill it in if they had none.
       ...(!open.referralCode && (await isKnownReferralCode(input.ref)) ? { referralCode: input.ref.toUpperCase() } : {}),
       // The latest teacher's link they used wins.
@@ -160,6 +165,8 @@ export async function submitAcademyRegistrationAction(
     teacherId: teacher?.id ?? null,
     intakeIds,
     whatsappOptIn: input.whatsappOptIn === "on",
+    termsVersion: input.terms,
+    termsAgreedAt: now,
   };
   await createAcademyApplication(application);
 

@@ -30,7 +30,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
-import { isPolicyRole, mustAgreeToPolicy } from "@/lib/policy/security-policy";
+import { pendingAgreement } from "@/lib/policy/agreement";
 import PolicyLink from "./_components/PolicyLink";
 import { logoutAction } from "@/lib/actions/auth";
 import type { Role } from "@/lib/auth/roles";
@@ -241,8 +241,8 @@ async function getRoleBadge(
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  const showChrome = Boolean(session) && !session?.mustChangePassword && !mustAgreeToPolicy(session!);
-  const showPolicyLink = Boolean(session) && isPolicyRole(session!.role);
+  const showChrome = Boolean(session) && !session?.mustChangePassword && !pendingAgreement(session!);
+  const showPolicyLink = Boolean(session) && session!.role !== "viewer";
   const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
   const isStarlinkClient = session?.role === "viewer" && session.viewerType === "starlink_client";
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.

@@ -175,8 +175,8 @@ export const users = pgTable("users", {
   // Copied into every session cookie; a cookie carrying an older number no
   // longer works. Raised in lib/db/users.ts to log an account out everywhere.
   sessionVersion: integer("session_version").notNull().default(1),
-  // Staff and teachers: the last security policy version they agreed to, and
-  // when (lib/policy/security-policy.ts). Null = not yet, or a viewer.
+  // The document version they last agreed to, and when: the security policy
+  // for staff, the terms for learners (lib/policy/agreement.ts). Null = none.
   policyVersion: text("policy_version"),
   policyAgreedAt: text("policy_agreed_at"),
 }, (t) => [
@@ -746,6 +746,10 @@ export const academyApplications = pgTable("academy_applications", {
   teacherId: text("teacher_id"),
   // Course id -> the intake they picked, for the courses that have intakes.
   intakeIds: jsonb("intake_ids").$type<Record<string, string>>().notNull().default({}),
+  // The terms they agreed to on the form, and when. Copied to their account on
+  // activation; null = applied before the box existed, so asked at first login.
+  termsVersion: text("terms_version"),
+  termsAgreedAt: text("terms_agreed_at"),
   // Ticked "notify me on WhatsApp too". Becomes a phoneConsents row on activation.
   whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
 });

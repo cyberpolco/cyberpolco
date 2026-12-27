@@ -406,6 +406,22 @@ const en = {
     showPassword: "Show password",
     hidePassword: "Hide password",
   },
+  terms: {
+    title: "Terms of Use",
+    intro: "Before you continue, please read these two documents and accept them. You only do this once, unless they change.",
+    termsLink: "Read the Terms of Use",
+    refundsLink: "Read the Refund Policy",
+    keyPointsTitle: "In short",
+    keyPoints: [
+      "Your account is personal: do not share it.",
+      "Course materials are for your own use: do not copy, record, resell or share them.",
+      "Your quiz and assessment answers must be your own work.",
+      "If the learner is a minor, a parent or guardian must accept on their behalf.",
+    ],
+    agree: "I have read and accept the Terms of Use and the Refund Policy.",
+    continue: "Continue",
+    saving: "Saving...",
+  },
 };
 
 export type PortalMessages = typeof en;
@@ -816,6 +832,22 @@ const fr: PortalMessages = {
     home: "Accueil",
     showPassword: "Afficher le mot de passe",
     hidePassword: "Masquer le mot de passe",
+  },
+  terms: {
+    title: "Conditions d'utilisation",
+    intro: "Avant de continuer, veuillez lire ces deux documents et les accepter. Vous ne le faites qu'une fois, sauf s'ils changent.",
+    termsLink: "Lire les Conditions d'utilisation",
+    refundsLink: "Lire la Politique de remboursement",
+    keyPointsTitle: "En bref",
+    keyPoints: [
+      "Votre compte est personnel : ne le partagez pas.",
+      "Les supports de cours sont réservés à votre usage personnel : ne les copiez pas, ne les enregistrez pas, ne les revendez pas et ne les partagez pas.",
+      "Vos réponses aux quiz et évaluations doivent être votre propre travail.",
+      "Si l'apprenant est mineur, un parent ou tuteur doit accepter en son nom.",
+    ],
+    agree: "J'ai lu et j'accepte les Conditions d'utilisation et la Politique de remboursement.",
+    continue: "Continuer",
+    saving: "Enregistrement...",
   },
 };
 

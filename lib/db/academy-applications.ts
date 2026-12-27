@@ -28,6 +28,8 @@ export type AcademyApplication = {
   // Course id -> intake id, for the courses that have intakes.
   intakeIds: Record<string, string>;
   whatsappOptIn: boolean;
+  termsVersion: string | null;
+  termsAgreedAt: string | null;
 };
 
 export async function createAcademyApplication(application: AcademyApplication): Promise<void> {
@@ -97,7 +99,7 @@ export async function getOpenAcademyApplicationByEmail(email: string): Promise<A
 // application (see getOpenAcademyApplicationByEmail).
 export async function updateAcademyApplicationDetails(
   id: string,
-  details: Pick<AcademyApplication, "firstName" | "lastName" | "phone" | "locale" | "courseIds" | "intakeIds" | "answers" | "whatsappOptIn"> &
+  details: Pick<AcademyApplication, "firstName" | "lastName" | "phone" | "locale" | "courseIds" | "intakeIds" | "answers" | "whatsappOptIn" | "termsVersion" | "termsAgreedAt"> &
     Partial<Pick<AcademyApplication, "referralCode" | "teacherId">>
 ): Promise<void> {
   await db

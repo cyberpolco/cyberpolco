@@ -10,6 +10,7 @@ import TurnstileWidget from "@/components/forms/TurnstileWidget";
 import { submitAcademyRegistrationAction } from "@/lib/actions/registration";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
 import { NO_INTAKE } from "@/lib/academy/intakes";
+import { TERMS_VERSION } from "@/lib/policy/agreement";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 
 export type RegistrationCourseOption = {
@@ -81,6 +82,7 @@ export default function RegistrationForm({
       const name = `intake_${c.id}`;
       if (c.intake && chosenCourseIds.includes(c.id) && !formData.get(name)) next[name] = t("required");
     }
+    if (!formData.get("terms")) next.terms = t("termsRequired");
     const answers = parseRegistrationAnswers(formData, asksProfile ? undefined : []);
     if (!answers.ok) {
       for (const id of answers.questionIds) {
@@ -279,14 +281,46 @@ export default function RegistrationForm({
         </label>
       )}
 
+      <div>
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors hover:border-brand-blue/40 ${
+            errors.terms ? "border-brand-red" : "border-black/10"
+          }`}
+        >
+          <input
+            type="checkbox"
+            name="terms"
+            value={TERMS_VERSION}
+            required
+            aria-invalid={!!errors.terms}
+            onChange={() => clearError("terms")}
+            className="mt-0.5 h-5 w-5 flex-none accent-brand-red"
+          />
+          <span>
+            <span className="block text-sm font-medium text-brand-dark">
+              {t.rich("termsAgree", {
+                terms: (chunks) => (
+                  <Link href="/terms" target="_blank" className="font-semibold text-brand-blue underline">
+                    {chunks}
+                  </Link>
+                ),
+                refunds: (chunks) => (
+                  <Link href="/refunds" target="_blank" className="font-semibold text-brand-blue underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
+            <span className="mt-0.5 block text-xs text-brand-gray">{t("termsMinor")}</span>
+          </span>
+        </label>
+        {errorText("terms")}
+      </div>
+
       <p className="text-xs text-brand-gray">
         {t("privacyNotice")}{" "}
         <Link href="/privacy" target="_blank" className="font-semibold text-brand-blue underline">
           {t("privacyLink")}
-        </Link>
-        {" · "}
-        <Link href="/refunds" target="_blank" className="font-semibold text-brand-blue underline">
-          {t("refundLink")}
         </Link>
       </p>
 

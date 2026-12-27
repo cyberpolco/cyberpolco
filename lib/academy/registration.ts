@@ -164,6 +164,8 @@ async function activate(
       linkedId: linked.id,
       phone: null,
       phoneUpdatedAt: null,
+      policyVersion: application.termsVersion,
+      policyAgreedAt: application.termsAgreedAt,
     });
     await setAcademyApplicationStatus(application.id, "paid", { userId });
 
