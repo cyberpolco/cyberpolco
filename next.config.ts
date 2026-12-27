@@ -3,20 +3,21 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import pkg from "./package.json";
 import { PUBLIC_CSP } from "./lib/security/csp";
+import { BASE_COMMIT, versionFrom } from "./lib/version-from-commits.mjs";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-// Appends the total commit count as semver build metadata (the "+N" suffix)
-// so the displayed version (see lib/version.ts) changes on every deploy
-// with no manual bump — package.json's version stays the meaningful part,
-// this just proves which build is live. Requires "Deep Clone" enabled in
-// Vercel's Project Settings → Git; otherwise Vercel's default shallow clone
-// truncates `git rev-list --count` to the same fixed depth on every build,
-// so the count would stop changing.
+// The version comes from the labels on the commits since BASE_COMMIT (see
+// lib/version-from-commits.mjs), so nobody edits it by hand; package.json's
+// version is only the fallback when git can't be read. The "+N" suffix is the
+// total commit count, which proves which build is live. Requires "Deep Clone"
+// enabled in Vercel's Project Settings → Git; otherwise Vercel's default
+// shallow clone doesn't have the commits to read.
 function computeAppVersion(): string {
   try {
-    const commitCount = execSync("git rev-list --count HEAD").toString().trim();
-    return `${pkg.version}+${commitCount}`;
+    const git = (args: string) => execSync(`git ${args}`, { maxBuffer: 64 * 1024 * 1024 }).toString().trim();
+    const subjects = git(`log --reverse --no-merges --format=%s ${BASE_COMMIT}..HEAD`).split("\n");
+    return `${versionFrom(subjects)}+${git("rev-list --count HEAD")}`;
   } catch {
     return pkg.version;
   }
