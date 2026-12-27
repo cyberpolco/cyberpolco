@@ -8,7 +8,7 @@ import { canUpdatePhone } from "@/lib/auth/phone-cooldown";
 import { phoneInputSchema, composePhone } from "@/lib/validation/phone";
 
 export async function updatePhoneAction(formData: FormData) {
-  const session = await requireRole(["technician"]);
+  const session = await requireRole(["technician", "hr_recruiter", "content_editor"]);
 
   const user = await getUserById(session.userId);
   if (!user) return leaveEndedSession();

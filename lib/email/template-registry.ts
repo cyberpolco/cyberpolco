@@ -29,6 +29,10 @@ export type TemplateKey =
   | "starlink_overdue_text"
   | "starlink_invoice_text"
   | "starlink_help_text"
+  | "grading_needed_text"
+  | "academy_inquiry_text"
+  | "job_application_text"
+  | "change_reviewed_text"
   | "payment_receipt_text"
   | "academy_account_ready_text"
   | "certificate_ready_text"
@@ -77,6 +81,10 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_overdue_text",
   "starlink_invoice_text",
   "starlink_help_text",
+  "grading_needed_text",
+  "academy_inquiry_text",
+  "job_application_text",
+  "change_reviewed_text",
   "payment_receipt_text",
   "academy_account_ready_text",
   "certificate_ready_text",
@@ -724,6 +732,62 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     defaultEn: {
       subject: "WhatsApp",
       body: "Starlink help request: {{clientName}} ({{clientId}}), site {{siteName}}. Details in the admin area.",
+    },
+  },
+  grading_needed_text: {
+    label: "Teacher alert: test to grade — WhatsApp",
+    description:
+      "Sent to the student's teacher when a test has written answers to grade. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["courseTitle"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Un test attend votre correction : {{courseTitle}}. Ouvrez la page de correction dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "A test is waiting for you to grade: {{courseTitle}}. Open the grading page in the admin area.",
+    },
+  },
+  academy_inquiry_text: {
+    label: "Teacher alert: Academy inquiry — WhatsApp",
+    description:
+      "Sent to teachers when a visitor writes about the Academy. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: [],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Nouveau message pour l'Academy. À lire dans « Inquiries », dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "New message for the Academy. Read it under Inquiries in the admin area.",
+    },
+  },
+  job_application_text: {
+    label: "HR alert: job application — WhatsApp",
+    description:
+      "Sent to HR when someone applies for a job. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["jobTitle"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Nouvelle candidature : {{jobTitle}}. Détails dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "New job application: {{jobTitle}}. Details in the admin area.",
+    },
+  },
+  change_reviewed_text: {
+    label: "Staff alert: submission reviewed — WhatsApp",
+    description:
+      "Sent to staff when a super admin approves or rejects their change. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: [],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Une de vos modifications a été examinée. Voyez le résultat dans « My Submissions », dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "One of your changes has been reviewed. See the result under My Submissions in the admin area.",
     },
   },
   payment_receipt_text: {

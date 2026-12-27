@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/db/users", () => ({ getTechnicianEmails: vi.fn(), getSuperAdminEmails: vi.fn(), getHelpAlertPhones: vi.fn(async () => []) }));
-vi.mock("@/lib/messaging/notify", () => ({ notifyByPhone: vi.fn() }));
+vi.mock("@/lib/db/users", () => ({ getTechnicianEmails: vi.fn(), getSuperAdminEmails: vi.fn() }));
+vi.mock("@/lib/messaging/notify-staff", () => ({ notifyStaffByPhone: vi.fn() }));
 vi.mock("@/lib/email/templates", () => ({ sendTemplatedEmail: vi.fn() }));
 
-const { getTechnicianEmails, getSuperAdminEmails, getHelpAlertPhones } = await import("@/lib/db/users");
+const { getTechnicianEmails, getSuperAdminEmails } = await import("@/lib/db/users");
 const { sendTemplatedEmail } = await import("@/lib/email/templates");
-const { notifyByPhone } = await import("@/lib/messaging/notify");
+const { notifyStaffByPhone } = await import("@/lib/messaging/notify-staff");
 const { notifyTechniciansOfHelpRequest } = await import("./notify-technicians");
 
 const request = { siteId: "s1", requestedAt: "2027-01-05T09:00:00.000Z" };
@@ -96,12 +96,12 @@ describe("notifyTechniciansOfHelpRequest", () => {
   it("also messages staff phones, once per request, even when the emails fail", async () => {
     vi.mocked(getTechnicianEmails).mockResolvedValue(["tech1@example.com"]);
     vi.mocked(sendTemplatedEmail).mockRejectedValue(new Error("Resend is down"));
-    vi.mocked(getHelpAlertPhones).mockResolvedValueOnce(["+243991234567"]);
 
     await notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request });
 
-    expect(notifyByPhone).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ phone: "+243991234567", audience: "staff", dedupeKey: `help:s1:${request.requestedAt}:+243991234567` })
+    expect(notifyStaffByPhone).toHaveBeenCalledExactlyOnceWith(
+      { roles: ["technician", "super_admin"] },
+      expect.objectContaining({ dedupeKey: `help:s1:${request.requestedAt}` })
     );
   });
 });

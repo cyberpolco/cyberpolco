@@ -1,7 +1,7 @@
-import { getHelpAlertPhones, getTechnicianEmails, getSuperAdminEmails } from "@/lib/db/users";
+import { getTechnicianEmails, getSuperAdminEmails } from "@/lib/db/users";
 import { sendTemplatedEmail } from "@/lib/email/templates";
 import { escapeHtml } from "@/lib/email/escape-html";
-import { notifyByPhone } from "@/lib/messaging/notify";
+import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { reportProblem } from "@/lib/problems/report";
 
 export async function notifyTechniciansOfHelpRequest(vars: {
@@ -40,14 +40,12 @@ export async function notifyTechniciansOfHelpRequest(vars: {
     }
   }
 
-  // Staff who turned WhatsApp on (/admin/my-profile, or their own page under Users).
-  for (const phone of await getHelpAlertPhones()) {
-    await notifyByPhone({
-      phone,
+  await notifyStaffByPhone(
+    { roles: ["technician", "super_admin"] },
+    {
       template: "starlink_help_text",
-      dedupeKey: `help:${vars.siteId}:${vars.requestedAt}:${phone}`,
-      audience: "staff",
+      dedupeKey: `help:${vars.siteId}:${vars.requestedAt}`,
       vars: { clientName: vars.clientName, clientId: vars.clientId, siteName: vars.siteName },
-    });
-  }
+    }
+  );
 }

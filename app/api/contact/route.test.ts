@@ -8,6 +8,7 @@ vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "1.2.3.4"),
 }));
+vi.mock("@/lib/messaging/notify-staff", () => ({ notifyStaffByPhone: vi.fn() }));
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstileToken: vi.fn() }));
 
 const { addInquiry } = await import("@/lib/db/inquiries");

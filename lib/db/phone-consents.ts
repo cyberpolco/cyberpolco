@@ -4,6 +4,10 @@ import { phoneConsents, phoneMessages } from "./schema";
 
 export type PhoneConsent = typeof phoneConsents.$inferSelect;
 
+export async function getPhoneConsents(): Promise<PhoneConsent[]> {
+  return db.select().from(phoneConsents);
+}
+
 export async function getPhoneConsent(phone: string): Promise<PhoneConsent | undefined> {
   const [row] = await db.select().from(phoneConsents).where(eq(phoneConsents.phone, phone));
   return row;

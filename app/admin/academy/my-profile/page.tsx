@@ -7,6 +7,7 @@ import { getCourseIdsTaughtBy } from "@/lib/db/course-teachers";
 import { getTeacherProfile } from "@/lib/db/teacher-profiles";
 import { getUserById } from "@/lib/db/users";
 import { ProfileHeader, ProfileRow, ProfileRows } from "@/app/admin/academy/_components/ProfileParts";
+import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import TeacherProfileForm from "./TeacherProfileForm";
 
 export default async function MyTeacherProfilePage() {
@@ -39,6 +40,7 @@ export default async function MyTeacherProfilePage() {
           Change my password by email
         </Link>
       </p>
+      <WhatsappCard />
 
       <h2 className="mt-8 px-1 text-lg font-semibold text-brand-dark dark:text-white">What your students see</h2>
       <p className="mt-1 px-1 text-sm text-brand-gray dark:text-white/60">

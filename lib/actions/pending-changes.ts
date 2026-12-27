@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { carryOverArticleNotification } from "@/lib/db/article-subscribers";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
-import { getPendingChangeById, resolvePendingChange } from "@/lib/db/pending-changes";
+import { getPendingChangeById, resolvePendingChange, type PendingChange } from "@/lib/db/pending-changes";
 import { saveStarlinkClient, type StarlinkClient } from "@/lib/db/starlink";
 import {
   saveAcademyCourse,
@@ -20,7 +20,15 @@ import { saveService, type Service } from "@/lib/db/services";
 import { saveAchievement, type Achievement } from "@/lib/db/achievements";
 import { saveClientLogo, type ClientLogo } from "@/lib/db/client-logos";
 import { applyContentBundle, type ContentBundle } from "@/lib/db/content";
+import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import type { SubscriptionPricingCents } from "@/lib/content/starlink-options";
+
+async function tellProposer(change: PendingChange) {
+  await notifyStaffByPhone(
+    { userId: change.proposedBy },
+    { template: "change_reviewed_text", dedupeKey: `change:${change.id}`, vars: {} }
+  );
+}
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -123,6 +131,7 @@ export async function approvePendingChangeAction(formData: FormData) {
 
   await resolvePendingChange(id, "approved", session.userId);
   await logActivity(session, "change.approved", { target: change.targetTable, targetId: change.targetId });
+  await tellProposer(change);
   revalidatePath("/admin/pending-changes");
 }
 
@@ -134,5 +143,6 @@ export async function rejectPendingChangeAction(formData: FormData) {
   const change = await getPendingChangeById(id);
   await resolvePendingChange(id, "rejected", session.userId, note);
   await logActivity(session, "change.rejected", { target: change?.targetTable, targetId: change?.targetId });
+  if (change?.status === "pending") await tellProposer(change);
   revalidatePath("/admin/pending-changes");
 }

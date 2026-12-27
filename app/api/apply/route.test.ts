@@ -9,6 +9,7 @@ vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
   getClientIp: vi.fn(() => "1.2.3.4"),
 }));
+vi.mock("@/lib/messaging/notify-staff", () => ({ notifyStaffByPhone: vi.fn() }));
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstileToken: vi.fn() }));
 
 const { addApplication } = await import("@/lib/db/applications");
@@ -17,6 +18,7 @@ const { sendEmail } = await import("@/lib/email");
 const { renderTemplate } = await import("@/lib/email/templates");
 const { checkRateLimit } = await import("@/lib/rate-limit");
 const { verifyTurnstileToken } = await import("@/lib/turnstile");
+const { notifyStaffByPhone } = await import("@/lib/messaging/notify-staff");
 const { POST } = await import("./route");
 
 const validFields: Record<string, string> = {
@@ -48,9 +50,11 @@ describe("POST /api/apply", () => {
     vi.clearAllMocks();
     vi.stubEnv("PRIVATE_BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC123_secret");
     vi.mocked(checkRateLimit).mockResolvedValue({ success: true, remaining: 4 });
-    vi.mocked(getJobBySlug).mockResolvedValue({ id: "job-1", slug: "soc-analyst" } as Awaited<
-      ReturnType<typeof getJobBySlug>
-    >);
+    vi.mocked(getJobBySlug).mockResolvedValue({
+      id: "job-1",
+      slug: "soc-analyst",
+      fr: { title: "Analyste SOC" },
+    } as Awaited<ReturnType<typeof getJobBySlug>>);
     vi.mocked(getEffectiveJobStatus).mockReturnValue("open");
     vi.mocked(verifyTurnstileToken).mockResolvedValue(true);
     vi.mocked(addApplication).mockResolvedValue({
@@ -103,6 +107,14 @@ describe("POST /api/apply", () => {
         to: "ada@example.com",
         subject: "Your application has been received",
       })
+    );
+  });
+
+  it("alerts HR with our own job title, not the one the visitor's browser sent", async () => {
+    await POST(makeRequest({ ...validFields, jobTitle: "Click http://evil.test" }));
+    expect(notifyStaffByPhone).toHaveBeenCalledExactlyOnceWith(
+      { roles: ["hr_recruiter"] },
+      expect.objectContaining({ vars: { jobTitle: "Analyste SOC" } })
     );
   });
 

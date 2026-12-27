@@ -6,12 +6,14 @@ import { getRecentPhoneMessages, type PhoneMessage } from "@/lib/db/phone-messag
 import { getSettings, type WhatsappMode } from "@/lib/db/settings";
 import { TEMPLATE_REGISTRY, type TemplateKey } from "@/lib/email/template-registry";
 import { getGatewayStatus, type GatewayStatus } from "@/lib/messaging/gateway-status";
+import { getPhoneDirectory, PHONE_GROUPS } from "@/lib/messaging/directory";
 import { getWhatsappInvitees } from "@/lib/messaging/invite";
 import { smsConfigured, whatsappConfigured } from "@/lib/messaging/text-message";
 import { setWhatsappModeAction } from "@/lib/actions/whatsapp";
 import { formatDateTime } from "@/lib/utils/date-format";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import InviteButton from "./_components/InviteButton";
+import PhoneDirectory from "./_components/PhoneDirectory";
 import RefreshWhileLinking from "./_components/RefreshWhileLinking";
 import UnlinkButton from "./_components/UnlinkButton";
 
@@ -22,7 +24,7 @@ export const maxDuration = 120;
 
 const MODES: { value: WhatsappMode; label: string; hint: string }[] = [
   { value: "off", label: "Nobody (paused)", hint: "Nothing is sent and nobody is asked. Emails carry on." },
-  { value: "staff", label: "Staff only", hint: "For testing: technicians who turned it on under My Profile, and super admins on their own page under Users." },
+  { value: "staff", label: "Staff only", hint: "For testing: staff who turned it on under My Profile (super admins: on their own page under Users)." },
   { value: "all", label: "Everyone who agreed", hint: "Clients and students are asked in their account and on the forms." },
 ];
 
@@ -40,14 +42,16 @@ const card = "rounded-2xl border border-black/5 bg-white p-5 dark:border-white/1
 const heading = "text-lg font-semibold text-brand-dark dark:text-white";
 const muted = "text-sm text-brand-gray dark:text-white/60";
 
-export default async function WhatsappPage() {
+export default async function WhatsappPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   await requireRole(["super_admin"]);
-  const [status, { whatsappMode }, consents, messages, invitees] = await Promise.all([
+  const { group } = await searchParams;
+  const [status, { whatsappMode }, consents, messages, invitees, directory] = await Promise.all([
     getGatewayStatus(),
     getSettings(),
     countPhoneConsents(),
     getRecentPhoneMessages(),
     getWhatsappInvitees(),
+    getPhoneDirectory(),
   ]);
 
   const tiles = [
@@ -109,6 +113,8 @@ export default async function WhatsappPage() {
         ))}
       </div>
       {whatsappConfigured() && whatsappMode === "all" && invitees.length > 0 && <InviteButton count={invitees.length} />}
+
+      <PhoneDirectory directory={directory} selected={PHONE_GROUPS.find((g) => g === group) ?? "staff"} />
 
       <h2 className={`mt-8 ${heading}`}>Recent messages</h2>
       {messages.length === 0 ? (

@@ -8,6 +8,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { contactEmails } from "@/lib/content/company";
 import { INQUIRY_TOPIC_LABELS, type InquiryTopic } from "@/lib/inquiries-topic";
+import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { reportProblem } from "@/lib/problems/report";
 
 // Every "Get in touch" message is copied to both team inboxes.
@@ -133,6 +134,14 @@ export async function POST(req: NextRequest) {
       details: "Their message is saved. Only the automatic reply failed.",
       link: "/admin/inquiries",
     });
+  }
+
+  // The only inquiries teachers can open (lib/inquiries-topic.ts).
+  if (topic === "academy") {
+    await notifyStaffByPhone(
+      { roles: ["teacher"] },
+      { template: "academy_inquiry_text", dedupeKey: `inquiry:${inquiry.id}`, vars: {} }
+    );
   }
 
   return NextResponse.json({ ok: true, id: inquiry.id });

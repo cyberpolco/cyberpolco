@@ -158,7 +158,7 @@ export const users = pgTable("users", {
   linkedId: text("linked_id"),
   // Nullable: existing rows predate this column. Canonical "+<1-3 digit
   // country code><9 digit local number>" form, no leading zero on the local
-  // part — see lib/validation/phone.ts. Self-managed by technicians
+  // part — see lib/validation/phone.ts. Self-managed by staff
   // (/admin/my-profile) or set by a super_admin editing the user directly.
   phone: text("phone"),
   // Nullable — bumped on every phone write, by the technician or an admin.

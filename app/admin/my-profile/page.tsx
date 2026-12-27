@@ -2,6 +2,7 @@ import { KeyRound, Phone } from "lucide-react";
 import { leaveEndedSession, requireRole } from "@/lib/auth/rbac";
 import { getUserById } from "@/lib/db/users";
 import { canUpdatePhone, nextPhoneUpdateDate } from "@/lib/auth/phone-cooldown";
+import { ROLE_LABELS } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/utils/date-format";
 import WhatsappCard from "@/app/admin/_components/WhatsappCard";
 import { ProfileHeader, ProfileRow, ProfileRows } from "@/app/admin/academy/_components/ProfileParts";
@@ -14,7 +15,7 @@ export default async function MyProfilePage({
 }: {
   searchParams: Promise<{ error?: string; success?: string }>;
 }) {
-  const session = await requireRole(["technician"]);
+  const session = await requireRole(["technician", "hr_recruiter", "content_editor"]);
   const { error, success } = await searchParams;
 
   const user = await getUserById(session.userId);
@@ -25,7 +26,7 @@ export default async function MyProfilePage({
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Profile</h1>
-      <ProfileHeader name={user.name || user.email} line="Technician · Cyber PolCo" />
+      <ProfileHeader name={user.name || user.email} line={`${ROLE_LABELS[user.role]} · Cyber PolCo`} />
 
       <ProfileRows className="mt-6">
         <ProfileRow icon={<KeyRound size={16} />} label="Sign-in email" value={user.email} />

@@ -38,6 +38,7 @@ import {
   type QuizAnswer,
   type LearningMode,
 } from "@/lib/db/academy";
+import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { isValidCourseIdPrefix } from "@/lib/content/academy-options";
 import { parseUsdToCents } from "@/lib/content/money";
 import { courseStanding } from "@/lib/academy/standing";
@@ -825,6 +826,12 @@ export async function submitQuizAction(formData: FormData) {
     },
     answers
   );
+  if (hasFreeText && enrollment.teacherId) {
+    await notifyStaffByPhone(
+      { userId: enrollment.teacherId },
+      { template: "grading_needed_text", dedupeKey: `grading:${submissionId}`, vars: { courseTitle: course.fr.title } }
+    );
+  }
 
   revalidatePath(resultPath);
   redirect(resultPath);

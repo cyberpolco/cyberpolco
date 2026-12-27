@@ -183,7 +183,7 @@ const navItems: {
     href: "/admin/my-profile",
     label: "My Profile",
     icon: UserCircle,
-    roles: ["technician"],
+    roles: ["technician", "hr_recruiter", "content_editor"],
   },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["super_admin"] },
 ];

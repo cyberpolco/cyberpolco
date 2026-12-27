@@ -9,7 +9,7 @@ import { getPortalLocale } from "@/lib/i18n/portal";
 import { inviteToWhatsapp } from "@/lib/messaging/invite";
 import { myNotificationPhone } from "@/lib/messaging/my-phone";
 import { notifyByPhone, whatsappOffered } from "@/lib/messaging/notify";
-import { callWhatsappGateway } from "@/lib/messaging/text-message";
+import { callWhatsappGateway, whatsappConfigured } from "@/lib/messaging/text-message";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /** Someone turns WhatsApp on or off for the number on their own account. */
@@ -18,18 +18,19 @@ export async function setWhatsappAction(formData: FormData): Promise<void> {
   if (!session) return leaveEndedSession();
   // The number comes from their account, never from the browser.
   const mine = await myNotificationPhone(session);
-  if (!mine) return;
+  if (!mine?.phone) return;
 
   const on = formData.get("choice") === "on";
   // Turning it off always works; turning it on sends a message each time.
   if (on) {
-    if (!(await whatsappOffered(mine.audience))) return;
+    if (!whatsappConfigured()) return;
     if (!(await checkRateLimit(`whatsapp-on:${session.userId}`, 5, 60 * 60_000)).success) return;
   }
 
   // Staff alerts have always been in French, even though the admin is in English.
   const locale = mine.audience === "staff" ? "fr" : await getPortalLocale();
   await setPhoneConsent({ phone: mine.phone, status: on ? "on" : "off", locale, source: "portal" });
+  // Sends nothing while messages are paused; the choice still counts later.
   if (on) {
     await notifyByPhone({
       phone: mine.phone,

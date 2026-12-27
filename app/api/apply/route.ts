@@ -8,6 +8,7 @@ import { escapeHtml } from "@/lib/email/escape-html";
 import { privatePathname } from "@/lib/files/private-store";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { reportProblem } from "@/lib/problems/report";
 
 // The CV is uploaded straight from the browser to Blob storage (see
@@ -104,6 +105,11 @@ export async function POST(req: NextRequest) {
       link: "/admin/applications",
     });
   }
+
+  await notifyStaffByPhone(
+    { roles: ["hr_recruiter"] },
+    { template: "job_application_text", dedupeKey: `application:${application.id}`, vars: { jobTitle: job.fr.title } }
+  );
 
   return NextResponse.json({ ok: true, id: application.id });
 }

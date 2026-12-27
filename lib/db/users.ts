@@ -190,12 +190,18 @@ export async function getTechnicianEmails(): Promise<string[]> {
   return rows.map((r) => r.email);
 }
 
-/** Phones of the staff who are told when a client needs a technician. */
-export async function getHelpAlertPhones(): Promise<string[]> {
+/** Saved numbers of staff, by role or for one person. */
+export async function getStaffPhones(who: { roles: Exclude<Role, "viewer">[] } | { userId: string }): Promise<string[]> {
   const rows = await db
     .select({ phone: usersTable.phone })
     .from(usersTable)
-    .where(and(inArray(usersTable.role, ["technician", "super_admin"]), isNotNull(usersTable.phone)));
+    .where(
+      and(
+        "roles" in who ? inArray(usersTable.role, who.roles) : eq(usersTable.id, who.userId),
+        ne(usersTable.role, "viewer"),
+        isNotNull(usersTable.phone)
+      )
+    );
   return [...new Set(rows.flatMap((r) => (r.phone ? [r.phone] : [])))];
 }
 
