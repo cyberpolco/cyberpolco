@@ -51,6 +51,13 @@ export default function StudentsTable({
       (!intakeFilter || (intakeFilter === "none" ? !e.intakeId : e.intakeId === intakeFilter)) &&
       (!teacherFilter || (teacherFilter === "none" ? !nameOfTeacher(e) : e.teacherId === teacherFilter))
   );
+  // One group per person: each course is its own enrollment, same studentId.
+  const students = new Map<string, AcademyEnrollment[]>();
+  for (const e of filtered) {
+    const own = students.get(e.studentId);
+    if (own) own.push(e);
+    else students.set(e.studentId, [e]);
+  }
   const showFormatHint = q.length >= STUDENT_ID_LENGTH && !isValidStudentId(q);
 
   return (
@@ -118,21 +125,27 @@ export default function StudentsTable({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((e) => {
+              {[...students.values()].flatMap((own) => own.map((e, index) => {
                 const row = rows[e.id];
                 return (
                   <tr key={e.id} className="border-t border-black/5 dark:border-white/10">
-                    <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
-                      {e.studentId}
+                    {index === 0 && (
+                      <>
+                        <td rowSpan={own.length} className="px-5 py-3 align-top font-medium text-brand-dark dark:text-white">
+                          {e.studentId}
+                        </td>
+                        <td rowSpan={own.length} className="px-5 py-3 align-top text-brand-gray dark:text-white/60">
+                          {e.studentName}
+                        </td>
+                      </>
+                    )}
+                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">
+                      {row?.course}
                       {pendingTargetIds.has(e.id) && (
                         <span className="ml-2 rounded-full bg-status-warning/15 px-2 py-0.5 text-xs font-semibold text-status-warning">
                           Pending review
                         </span>
                       )}
-                    </td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">{e.studentName}</td>
-                    <td className="px-5 py-3 text-brand-gray dark:text-white/60">
-                      {row?.course}
                       {e.intakeId && <span className="block text-xs">{intakeName.get(e.intakeId)}</span>}
                     </td>
                     {showTeachers && (
@@ -159,14 +172,14 @@ export default function StudentsTable({
                             action={deleteEnrollmentAction}
                             id={e.id}
                             confirmTitle="Remove this enrollment?"
-                            confirmBody={`${e.studentName}'s enrollment will be permanently removed.`}
+                            confirmBody={`${e.studentName}'s enrollment in ${row?.course ?? "this course"} will be permanently removed.`}
                           />
                         )}
                       </div>
                     </td>
                   </tr>
                 );
-              })}
+              }))}
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={showTeachers ? 7 : 6} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
