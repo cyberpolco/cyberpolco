@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "./client";
 import { academyEnrollments, users as usersTable } from "./schema";
 import type { OwnNumbers } from "@/lib/messaging/own-numbers";
@@ -25,6 +25,8 @@ export type User = {
   // Left out when creating an account: nobody has agreed yet.
   policyVersion?: string | null;
   policyAgreedAt?: string | null;
+  // Left out when creating an account: it sees the walkthrough at first login.
+  onboardedAt?: string | null;
 } & OwnNumbers;
 
 /**
@@ -46,7 +48,7 @@ export function toPublicUser(user: User): PublicUser {
 /** What a session is checked against, and refreshed from, on every request. */
 export type SessionAccount = Pick<
   User,
-  "id" | "email" | "role" | "mustChangePassword" | "viewerType" | "linkedId" | "sessionVersion"
+  "id" | "email" | "role" | "mustChangePassword" | "viewerType" | "linkedId" | "sessionVersion" | "onboardedAt"
 >;
 
 function normalizeEmail(email: string): string {
@@ -72,6 +74,7 @@ export async function getSessionAccount(id: string): Promise<SessionAccount | un
       viewerType: usersTable.viewerType,
       linkedId: usersTable.linkedId,
       sessionVersion: usersTable.sessionVersion,
+      onboardedAt: usersTable.onboardedAt,
     })
     .from(usersTable)
     .where(eq(usersTable.id, id));
@@ -193,6 +196,14 @@ export async function recordPolicyAgreement(id: string, version: string): Promis
     .where(and(eq(usersTable.id, id), sql`${usersTable.policyVersion} is distinct from ${version}`))
     .returning({ id: usersTable.id });
   return updated.length > 0;
+}
+
+/** They reached the end of the walkthrough: it never shows again. */
+export async function markOnboarded(id: string): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({ onboardedAt: new Date().toISOString() })
+    .where(and(eq(usersTable.id, id), isNull(usersTable.onboardedAt)));
 }
 
 export async function touchLastLogin(id: string): Promise<void> {

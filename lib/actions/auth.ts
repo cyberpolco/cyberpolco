@@ -54,6 +54,7 @@ export async function changePasswordAction(formData: FormData) {
     linkedId: user.linkedId,
     sessionVersion,
     policyVersion: user.policyVersion,
+    walkthroughDue: !user.onboardedAt,
   });
   const cookieStore = await cookies();
   cookieStore.set(ADMIN_COOKIE_NAME, token, {

@@ -45,7 +45,9 @@ import ThemeToggle from "@/app/admin/_components/ThemeToggle";
 import BackToMain from "@/app/admin/_components/BackToMain";
 import MobileNav from "@/app/admin/_components/MobileNav";
 import PortalNav from "@/app/admin/_components/PortalNav";
-import { groupNavItems, navItemAccess } from "@/app/admin/_components/nav-entries";
+import { groupNavItems, navItemAccess, navPlaceLabel } from "@/app/admin/_components/nav-entries";
+import Walkthrough from "@/app/admin/_components/Walkthrough";
+import { walkthroughSteps } from "@/lib/onboarding/steps";
 import PortalWordmark from "@/app/admin/_components/PortalWordmark";
 import LogoutButton from "@/app/admin/_components/LogoutButton";
 import { NavProgressProvider } from "@/app/admin/_components/NavProgressContext";
@@ -311,6 +313,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   });
   const navEntries = groupNavItems(labelledNavItems, NAV_GROUPS);
 
+  // First login only: covers the portal until they reach the last step.
+  const walkthrough =
+    showChrome && session!.walkthroughDue
+      ? walkthroughSteps(session!, locale).map(({ title, body, places = [] }) => ({
+          title,
+          body,
+          places: places.flatMap((place) => navPlaceLabel(navEntries, place) ?? []),
+        }))
+      : [];
+  const inWalkthrough = walkthrough.length > 0;
+
   // Refer-a-friend card on every learner page. A failure here must never
   // take the learner's pages down, so it just hides the card.
   let referral: ReferralSummary | null = null;
@@ -336,7 +349,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {showChrome ? (
             <NavProgressProvider>
               <AdminProgressBar />
-              <div className="flex min-h-screen flex-col md:flex-row">
+              {inWalkthrough && <Walkthrough steps={walkthrough} showLanguage={showLanguage} />}
+              <div inert={inWalkthrough} className="flex min-h-screen flex-col md:flex-row">
                 <MobileNav
                   entries={navEntries}
                   roleBadge={roleBadge}

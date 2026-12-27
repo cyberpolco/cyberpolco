@@ -180,6 +180,8 @@ export const users = pgTable("users", {
   // for staff, the terms for learners (lib/policy/agreement.ts). Null = none.
   policyVersion: text("policy_version"),
   policyAgreedAt: text("policy_agreed_at"),
+  // When they finished the first-login walkthrough. Null = not seen yet.
+  onboardedAt: text("onboarded_at"),
 }, (t) => [
   // One person can be staff and a Starlink client with the same email: two
   // accounts, each with its own password, told apart by the login tab.

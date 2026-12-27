@@ -25,6 +25,7 @@ const loadSession = cache(async (token: string | undefined): Promise<SessionPayl
     sessionVersion: account.sessionVersion,
     // From the cookie, so that pages and proxy.ts always agree on it.
     policyVersion: result.policyVersion,
+    walkthroughDue: Boolean(result.walkthroughDue) && !account.onboardedAt,
   };
 });
 

@@ -421,6 +421,13 @@
       "when": 1798376666059,
       "tag": "0059_plain_student_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798377571306,
+      "tag": "0060_walkthrough",
+      "breakpoints": true
     }
   ]
 }

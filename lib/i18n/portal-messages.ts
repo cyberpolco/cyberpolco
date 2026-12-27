@@ -424,6 +424,15 @@ const en = {
     continue: "Continue",
     saving: "Saving...",
   },
+  walkthrough: {
+    step: (n: number, total: number) => `Step ${n} of ${total}`,
+    where: "In the menu:",
+    back: "Back",
+    next: "Next",
+    finish: "Start using the portal",
+    saving: "Saving...",
+    failed: "That didn't save. Check your connection and try again.",
+  },
 };
 
 export type PortalMessages = typeof en;
@@ -852,6 +861,15 @@ const fr: PortalMessages = {
     agree: "J'ai lu et j'accepte les Conditions d'utilisation et la Politique de remboursement.",
     continue: "Continuer",
     saving: "Enregistrement...",
+  },
+  walkthrough: {
+    step: (n: number, total: number) => `Étape ${n} sur ${total}`,
+    where: "Dans le menu :",
+    back: "Retour",
+    next: "Suivant",
+    finish: "Commencer à utiliser le portail",
+    saving: "Enregistrement...",
+    failed: "L'enregistrement a échoué. Vérifiez votre connexion et réessayez.",
   },
 };
 

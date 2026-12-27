@@ -30,6 +30,9 @@ export type SessionPayload = {
   sessionVersion: number;
   // The document version agreed to: see lib/policy/agreement.ts.
   policyVersion?: string | null;
+  // Set at login for an account that hasn't done the walkthrough, so it starts
+  // at a login and never in the middle of someone's work.
+  walkthroughDue?: boolean;
 };
 
 function getSecret(): string {

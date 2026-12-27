@@ -93,6 +93,7 @@ async function login(formData: FormData) {
       linkedId: user.linkedId,
       sessionVersion: user.sessionVersion,
       policyVersion: user.policyVersion,
+      walkthroughDue: !user.onboardedAt,
     });
   } catch {
     redirect("/admin/login?error=config");
