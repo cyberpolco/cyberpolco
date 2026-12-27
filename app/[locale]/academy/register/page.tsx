@@ -13,6 +13,7 @@ import { formatUsdCents } from "@/lib/content/money";
 import { whatsappOffered } from "@/lib/messaging/notify";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 import RegistrationForm, { type RegistrationCourseOption } from "./_components/RegistrationForm";
 
 export async function generateMetadata({
@@ -22,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "academyRegister" });
-  return { title: t("title"), alternates: localeAlternates("academy/register", locale) };
+  return { title: t("title"), alternates: localeAlternates("academy/register", locale), ...linkPreview("academy", locale, t("title")) };
 }
 
 export default async function AcademyRegisterPage({

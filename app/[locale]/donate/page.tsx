@@ -19,6 +19,7 @@ import { getBlock } from "@/lib/content/blocks";
 import { getSupportersWall } from "@/lib/db/donations";
 import { whatsappOffered } from "@/lib/messaging/notify";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 // Wall entries appear without waiting for a redeploy.
 export const revalidate = 60;
@@ -30,7 +31,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "donate" });
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: localeAlternates("donate", locale) };
+  return { title: t("metaTitle"), description: t("metaDescription"), alternates: localeAlternates("donate", locale), ...linkPreview("donate", locale, t("metaTitle")) };
 }
 
 const FAQ_KEYS = [1, 2, 3, 4, 5, 6] as const;

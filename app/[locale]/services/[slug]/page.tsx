@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { services as seedServices } from "@/lib/content/services";
 import { getServiceBySlug } from "@/lib/db/services";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview, servicePreviewName } from "@/lib/link-previews";
 import ServiceDetail from "../_components/ServiceDetail";
 
 // No time-based visibility rule here (unlike articles) — a plain hourly
@@ -27,6 +28,7 @@ export async function generateMetadata({
     title: content.name,
     description: content.tagline,
     alternates: localeAlternates(`services/${slug}`, locale),
+    ...linkPreview(servicePreviewName(slug), locale, content.name),
   };
 }
 

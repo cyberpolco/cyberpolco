@@ -7,6 +7,7 @@ import { parseCertificateNumber } from "@/lib/certificates/number";
 import { getCertificateByNumber } from "@/lib/db/certificates";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import VerifyForm from "../VerifyForm";
+import { linkPreview } from "@/lib/link-previews";
 
 type Props = { params: Promise<{ locale: Locale; number: string }> };
 
@@ -15,7 +16,7 @@ type Props = { params: Promise<{ locale: Locale; number: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "verify" });
-  return { title: t("title"), robots: { index: false, follow: false } };
+  return { title: t("title"), robots: { index: false, follow: false }, ...linkPreview("verify", locale, t("title")) };
 }
 
 export default async function VerifyCertificatePage({ params }: Props) {

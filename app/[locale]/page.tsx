@@ -14,6 +14,7 @@ import { getLatestArticles } from "@/lib/db/articles";
 import { getVisibleClientLogos } from "@/lib/db/client-logos";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 // Content edits already trigger an immediate revalidatePath; this is a
 // ceiling so scheduled-publish articles still surface without an edit.
@@ -29,7 +30,13 @@ export async function generateMetadata({
   params: Promise<{ locale: "fr" | "en" }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return { alternates: localeAlternates("", locale) };
+  const t = await getTranslations({ locale, namespace: "home" });
+  return {
+    // The layout's description is in English.
+    ...(locale === "fr" && { description: t("heroSubtitle") }),
+    alternates: localeAlternates("", locale),
+    ...linkPreview("home", locale, t("heroTitle")),
+  };
 }
 
 export default async function HomePage({

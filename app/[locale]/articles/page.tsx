@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { getPublishedArticles } from "@/lib/db/articles";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 import SubscribeForm from "@/components/articles/SubscribeForm";
 
 // Content edits already trigger an immediate revalidatePath; this is a
@@ -21,6 +22,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("subtitle"),
     alternates: localeAlternates("articles", locale),
+    ...linkPreview("articles", locale, t("title")),
   };
 }
 

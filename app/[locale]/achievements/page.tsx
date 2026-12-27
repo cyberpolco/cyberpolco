@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getSortedAchievements } from "@/lib/db/achievements";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 import AchievementPhoto from "./_components/AchievementPhoto";
 
 export async function generateMetadata({
@@ -15,6 +16,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("subtitle"),
     alternates: localeAlternates("achievements", locale),
+    ...linkPreview("achievements", locale, t("title")),
   };
 }
 

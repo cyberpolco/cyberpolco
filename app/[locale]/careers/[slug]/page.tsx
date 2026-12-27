@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { ArrowDown, Briefcase, CalendarClock, MapPin } from "lucide-react";
 import { getJobBySlug, getEffectiveJobStatus } from "@/lib/db/jobs";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 import { readJobText } from "@/lib/jobs/sections";
 import JobSectionList, { JobText } from "@/components/careers/JobSectionList";
 import ApplicationForm from "@/components/forms/ApplicationForm";
@@ -24,6 +25,7 @@ export async function generateMetadata({
     title: content.title,
     description: `${content.location} · ${content.type}`,
     alternates: localeAlternates(`careers/${slug}`, locale),
+    ...linkPreview("careers", locale, content.title),
   };
 }
 

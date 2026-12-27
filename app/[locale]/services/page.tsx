@@ -6,6 +6,7 @@ import { getServices } from "@/lib/db/services";
 import { SERVICE_ICONS } from "@/lib/content/service-icons";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 // No time-based visibility rule here (unlike articles) — a plain hourly
 // ceiling is enough since saves already revalidatePath immediately.
@@ -22,6 +23,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("subtitle"),
     alternates: localeAlternates("services", locale),
+    ...linkPreview("services", locale, t("title")),
   };
 }
 

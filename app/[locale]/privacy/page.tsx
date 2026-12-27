@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { legalContent } from "@/lib/content/legal";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 import LegalDocument from "@/components/legal/LegalDocument";
 
 export async function generateMetadata({
@@ -13,6 +14,7 @@ export async function generateMetadata({
   return {
     title: legalContent.privacy[locale].title,
     alternates: localeAlternates("privacy", locale),
+    ...linkPreview("privacy", locale, legalContent.privacy[locale].title),
   };
 }
 

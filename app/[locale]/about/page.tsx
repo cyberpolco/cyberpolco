@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getBlock } from "@/lib/content/blocks";
 import { getTeamMembers } from "@/lib/db/team";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 export async function generateMetadata({
   params,
@@ -19,6 +20,7 @@ export async function generateMetadata({
         ? "Découvrez l'équipe et l'histoire de Cyber PolCo, votre partenaire en cybersécurité."
         : "Meet the team and story behind Cyber PolCo, your cybersecurity partner.",
     alternates: localeAlternates("about", locale),
+    ...linkPreview("about", locale, t("title")),
   };
 }
 

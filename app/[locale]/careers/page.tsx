@@ -5,6 +5,7 @@ import { Briefcase, MapPin } from "lucide-react";
 import { getOpenJobs } from "@/lib/db/jobs";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 // Offers open and close at a set time, with no edit to refresh this page.
 export const revalidate = 300;
@@ -20,6 +21,7 @@ export async function generateMetadata({
     title: t("title"),
     description: t("subtitle"),
     alternates: localeAlternates("careers", locale),
+    ...linkPreview("careers", locale, t("title")),
   };
 }
 

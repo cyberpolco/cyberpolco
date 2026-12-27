@@ -7,6 +7,7 @@ import { contactEmails } from "@/lib/content/company";
 import { getSettings } from "@/lib/db/settings";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
+import { linkPreview } from "@/lib/link-previews";
 
 export async function generateMetadata({
   params,
@@ -22,6 +23,7 @@ export async function generateMetadata({
         ? "Contactez l'équipe Cyber PolCo pour discuter de vos besoins en cybersécurité."
         : "Get in touch with the Cyber PolCo team to discuss your cybersecurity needs.",
     alternates: localeAlternates("contact", locale),
+    ...linkPreview("contact", locale, t("title")),
   };
 }
 
