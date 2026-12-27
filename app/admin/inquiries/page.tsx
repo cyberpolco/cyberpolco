@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import { getInquiries } from "@/lib/db/inquiries";
 import { toggleInquiryReadAction, deleteInquiryAction } from "@/lib/actions/inquiries";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -21,7 +22,7 @@ export default async function InquiriesPage() {
           : "Contact form submissions from the website."}
       </p>
 
-      <div className="mt-6 space-y-4">
+      <div className={`mt-6 ${cardGrid}`}>
         {inquiries.map((inq) => (
           <div
             key={inq.id}
@@ -62,14 +63,14 @@ export default async function InquiriesPage() {
                 )}
               </div>
             </div>
-            <p className="mt-3 whitespace-pre-line text-sm text-brand-gray dark:text-white/60">{inq.message}</p>
+            <p className="mt-3 whitespace-pre-line break-words text-sm text-brand-gray dark:text-white/60">{inq.message}</p>
             <p className="mt-3 text-xs text-brand-gray/70 dark:text-white/50">
               {formatDateTime(inq.createdAt)}
             </p>
           </div>
         ))}
         {inquiries.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-10 text-center text-brand-gray dark:text-white/60">
+          <div className="col-span-full rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-10 text-center text-brand-gray dark:text-white/60">
             No inquiries yet.
           </div>
         )}

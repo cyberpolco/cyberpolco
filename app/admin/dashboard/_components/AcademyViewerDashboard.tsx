@@ -7,6 +7,7 @@ import type { AcademyCourse, AcademyEnrollment } from "@/lib/db/academy";
 import ProgressRing from "@/app/admin/academy/_components/learner/ProgressRing";
 import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
+import StatTile from "./StatTile";
 import { getIntakes } from "@/lib/db/intakes";
 import { withIntakeDates } from "@/lib/academy/intakes";
 import { getPortalI18n } from "@/lib/i18n/portal";
@@ -68,7 +69,7 @@ export default async function AcademyViewerDashboard({
   const certificatesEarned = enrollments.filter((e) => e.certificateIssued).length;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <p className="text-sm text-brand-gray dark:text-white/60">{t.home.welcomeBack}</p>
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white sm:text-3xl">{firstName}</h1>
 
@@ -77,31 +78,33 @@ export default async function AcademyViewerDashboard({
       {featured?.resume && (
         <Link
           href={lessonPath(featured.enrollment.id, featured.resume.moduleId, featured.resume.lessonId)}
-          className="group mt-6 block overflow-hidden logo-surface rounded-3xl border-4 border-brand-dark-2 p-5 text-white shadow-lg shadow-brand-dark-2/20 transition-transform active:scale-[0.99] sm:p-6"
+          className="group mt-6 block overflow-hidden logo-surface lg:flex lg:items-center lg:gap-10 rounded-3xl border-4 border-brand-dark-2 p-5 text-white shadow-lg shadow-brand-dark-2/20 transition-transform active:scale-[0.99] sm:p-6"
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-yellow">
-            {featured.resume.started ? t.home.continueLearning : t.home.startLearning}
-          </p>
-          <p className="mt-1 text-lg font-bold leading-snug">{featured.course?.[locale].title}</p>
-          <p className="mt-0.5 line-clamp-1 text-sm text-white/80">
-            {featured.resume.moduleTitle} · {featured.resume.lessonTitle}
-          </p>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-brand-yellow" style={{ width: `${featured.percent}%` }} />
+          <div className="min-w-0 lg:flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-yellow">
+              {featured.resume.started ? t.home.continueLearning : t.home.startLearning}
+            </p>
+            <p className="mt-1 text-lg font-bold leading-snug lg:text-xl">{featured.course?.[locale].title}</p>
+            <p className="mt-0.5 line-clamp-1 text-sm text-white/80">
+              {featured.resume.moduleTitle} · {featured.resume.lessonTitle}
+            </p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
+                <div className="h-full rounded-full bg-brand-yellow" style={{ width: `${featured.percent}%` }} />
+              </div>
+              <span className="text-sm font-semibold tabular-nums">{featured.percent}%</span>
             </div>
-            <span className="text-sm font-semibold tabular-nums">{featured.percent}%</span>
           </div>
-          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-red px-5 text-sm font-semibold text-white">
+          <span className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand-red px-5 text-sm font-semibold text-white lg:mt-0">
             <PlayCircle size={18} /> {featured.resume.started ? t.home.resumeLesson : t.home.startFirstLesson}
           </span>
         </Link>
       )}
 
-      <div className="mt-6 grid grid-cols-3 gap-3">
-        <Stat tone="text-brand-blue" icon={<GraduationCap size={18} />} value={enrollments.length} label={t.home.statCourses} />
-        <Stat tone="text-brand-red" icon={<TrendingUp size={18} />} value={`${averageProgress}%`} label={t.home.statAverage} />
-        <Stat tone="text-brand-yellow" icon={<Award size={18} />} value={certificatesEarned} label={t.home.statCertificates} />
+      <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
+        <StatTile tone="blue" icon={GraduationCap} value={enrollments.length} label={t.home.statCourses} />
+        <StatTile tone="red" icon={TrendingUp} value={`${averageProgress}%`} label={t.home.statAverage} />
+        <StatTile tone="yellow" icon={Award} value={certificatesEarned} label={t.home.statCertificates} />
       </div>
 
       <div className="mt-8 flex items-center justify-between">
@@ -110,12 +113,12 @@ export default async function AcademyViewerDashboard({
           {t.home.seeAll}
         </Link>
       </div>
-      <ul className="mt-3 space-y-3">
+      <ul className="mt-3 grid gap-3 *:min-w-0 sm:gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {rows.map(({ enrollment, course, percent, locked }) => (
           <li key={enrollment.id}>
             <Link
               href={`/admin/academy/my-courses/${enrollment.id}`}
-              className="flex items-center gap-4 overflow-hidden rounded-2xl border border-black/5 bg-white p-3 pr-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:border-white/10 dark:bg-brand-dark-2"
+              className="flex h-full items-center gap-4 overflow-hidden rounded-2xl border border-black/5 bg-white p-3 pr-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:border-white/10 dark:bg-brand-dark-2"
             >
               <CourseCover
                 seed={enrollment.courseId}
@@ -150,26 +153,6 @@ export default async function AcademyViewerDashboard({
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function Stat({
-  icon,
-  tone,
-  value,
-  label,
-}: {
-  icon: React.ReactNode;
-  tone: string;
-  value: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-black/5 bg-white p-3 dark:border-white/10 dark:bg-brand-dark-2 sm:p-5">
-      <span className={tone}>{icon}</span>
-      <p className="mt-2 text-xl font-bold tabular-nums text-brand-dark dark:text-white sm:text-2xl">{value}</p>
-      <p className="text-[11px] text-brand-gray dark:text-white/60 sm:text-sm">{label}</p>
     </div>
   );
 }

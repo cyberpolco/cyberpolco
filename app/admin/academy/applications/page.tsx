@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyApplications, type AcademyApplicationStatus } from "@/lib/db/academy-applications";
@@ -264,9 +265,9 @@ export default async function AcademyApplicationsPage({
         </div>
       )}
 
-      <div className={showReferrals ? "hidden" : "mt-4 space-y-4"}>
+      <div className={showReferrals ? "hidden" : `mt-4 ${cardGrid}`}>
         {visible.length === 0 && (
-          <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">
+          <div className="col-span-full rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 px-5 py-8 text-center text-sm text-brand-gray dark:text-white/60">
             No applications here.
           </div>
         )}

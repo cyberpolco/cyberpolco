@@ -56,12 +56,8 @@ const sections = [
   },
 ];
 
-// Teachers see these cards in the logo's colours, one each.
-const TEACHER_ICON_CLASS: Record<string, string> = {
-  "/admin/academy/courses": "bg-brand-blue text-white",
-  "/admin/academy/students": "bg-brand-red text-white",
-  "/admin/academy/grading": "bg-brand-yellow text-brand-black",
-};
+// The logo's colours, in turn.
+const ICON_CLASS = ["bg-brand-blue text-white", "bg-brand-red text-white", "bg-brand-yellow text-brand-black"];
 
 export default async function AcademyHubPage() {
   const session = await requireRole(["super_admin", "teacher"]);
@@ -85,32 +81,30 @@ export default async function AcademyHubPage() {
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">Cyber PolCo Academy</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">Manage the structured course platform and enrollments.</p>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        {sections.filter((s) => isSuperAdmin || !s.superAdminOnly).map((s) => {
+      <div className="mt-8 grid gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
+        {sections.filter((s) => isSuperAdmin || !s.superAdminOnly).map((s, i) => {
           const Icon = s.icon;
           const count = badgeCountByHref[s.href];
           return (
             <Link
               key={s.href}
               href={s.href}
-              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6 transition-shadow hover:shadow-md"
+              className="flex items-start gap-4 rounded-2xl border border-black/5 bg-white p-5 transition-shadow hover:shadow-md dark:border-white/10 dark:bg-brand-dark-2"
             >
-              <div className="flex items-start justify-between">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                    (!isSuperAdmin && TEACHER_ICON_CLASS[s.href]) || "bg-brand-blue/10 text-brand-blue"
-                  }`}
-                >
-                  <Icon size={22} />
-                </div>
-                {count > 0 && (
-                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-red px-1.5 text-xs font-semibold text-white">
-                    {count}
-                  </span>
-                )}
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${ICON_CLASS[i % ICON_CLASS.length]}`}
+              >
+                <Icon size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-semibold text-brand-dark dark:text-white">{s.label}</h2>
+                <p className="mt-1 text-sm text-brand-gray dark:text-white/60">{s.description}</p>
               </div>
-              <h2 className="mt-4 text-lg font-semibold text-brand-dark dark:text-white">{s.label}</h2>
-              <p className="mt-2 text-sm text-brand-gray dark:text-white/60">{s.description}</p>
+              {count > 0 && (
+                <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-brand-red px-1.5 text-xs font-semibold text-white">
+                  {count}
+                </span>
+              )}
             </Link>
           );
         })}

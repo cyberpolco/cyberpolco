@@ -46,7 +46,7 @@ export default async function ModuleDetailPage({
   )?.id;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <BackLink href={`/admin/academy/my-courses/${enrollment.id}`} label={course[locale].title} />
 
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-brand-blue">
@@ -65,7 +65,7 @@ export default async function ModuleDetailPage({
         </span>
       </div>
 
-      <ol className="mt-6 space-y-2.5">
+      <ol className="mt-6 grid gap-3 *:min-w-0 lg:grid-cols-2 xl:grid-cols-3">
         {courseModule.lessons.map((l, i) => {
           const isDone = completed.has(l.id);
           const isNext = l.id === nextLessonId;
@@ -131,7 +131,7 @@ export default async function ModuleDetailPage({
           );
         })}
         {courseModule.lessons.length === 0 && (
-          <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
+          <li className="col-span-full rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
             {t.module.noLessons}
           </li>
         )}

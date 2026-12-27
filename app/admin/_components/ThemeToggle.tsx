@@ -22,7 +22,7 @@ export default function ThemeToggle({ initialTheme }: { initialTheme: "light" | 
     <button
       type="button"
       onClick={toggle}
-      className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand-gray hover:bg-brand-blue/10 hover:text-brand-blue dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
+      className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-brand-gray hover:bg-brand-blue/10 hover:text-brand-blue dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white"
     >
       {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
       {theme === "dark" ? t.chrome.darkOff : t.chrome.darkOn}

@@ -42,12 +42,12 @@ export default function LessonAvailabilityForm({
           <div className="mt-2 space-y-2">
             {m.rows.map((r) => (
               <div key={r.lessonId} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1 text-brand-gray dark:text-white/60">{r.title}</span>
+                <span className="min-w-0 flex-1 basis-40 text-brand-gray dark:text-white/60">{r.title}</span>
                 <select
                   name={`lesson_${r.lessonId}_mode`}
                   value={modes[r.lessonId]}
                   onChange={(e) => setModes((prev) => ({ ...prev, [r.lessonId]: e.target.value as AvailabilityMode }))}
-                  className="rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-brand-dark-2 px-2 py-1.5 text-sm text-brand-dark dark:text-white"
+                  className="max-w-full rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-brand-dark-2 px-2 py-1.5 text-sm text-brand-dark dark:text-white"
                 >
                   <option value="default">Default — {r.defaultLabel}</option>
                   <option value="open">Available now</option>

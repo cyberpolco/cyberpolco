@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import BackLink from "@/app/admin/_components/BackLink";
 import Link from "next/link";
 import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
@@ -30,7 +31,7 @@ export default async function QuizGradingPage() {
         course progression stay blocked until every answer on their submission is graded.
       </p>
 
-      <div className="mt-6 space-y-3">
+      <div className={`mt-6 ${cardGrid}`}>
         {rows.map(({ submission, enrollment, course, quiz, pendingCount }) => (
           <Link
             key={submission.id}
@@ -56,7 +57,7 @@ export default async function QuizGradingPage() {
         ))}
 
         {rows.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
+          <div className="col-span-full rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
             Nothing waiting on review.
           </div>
         )}

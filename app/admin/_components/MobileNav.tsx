@@ -19,28 +19,20 @@ export default function MobileNav({
   isDark,
   showLanguage = false,
   showPolicyLink = false,
-  branded = false,
 }: {
   entries: NavEntry[];
   roleBadge: string;
   isDark: boolean;
   showLanguage?: boolean;
   showPolicyLink?: boolean;
-  branded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = usePortalI18n();
 
   return (
     <div className="md:hidden">
-      <header
-        className={`flex items-center justify-between gap-3 px-4 py-3 ${
-          branded
-            ? "border-b border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2"
-            : "border-b border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
-        }`}
-      >
-        <PortalWordmark roleBadge={roleBadge} branded={branded} />
+      <header className="flex items-center justify-between gap-3 border-b border-brand-dark-2/15 bg-white px-4 py-3 dark:border-white/10 dark:bg-brand-dark-2">
+        <PortalWordmark roleBadge={roleBadge} />
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -56,7 +48,7 @@ export default function MobileNav({
           <div className="flex-1 bg-black/40" onClick={() => setOpen(false)} aria-hidden="true" />
           <div className="flex w-72 max-w-[80vw] flex-col overflow-y-auto bg-white p-5 dark:bg-brand-dark-2">
             <div className="mb-8 flex items-center justify-between gap-3">
-              <PortalWordmark roleBadge={roleBadge} branded={branded} />
+              <PortalWordmark roleBadge={roleBadge} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -66,7 +58,7 @@ export default function MobileNav({
                 <X size={20} />
               </button>
             </div>
-            <PortalNav entries={entries} branded={branded} onNavigate={() => setOpen(false)} />
+            <PortalNav entries={entries} onNavigate={() => setOpen(false)} />
             {showLanguage && <LanguageToggle className="mb-3 px-1" />}
             {showPolicyLink && <PolicyLink onClick={() => setOpen(false)} />}
             <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>

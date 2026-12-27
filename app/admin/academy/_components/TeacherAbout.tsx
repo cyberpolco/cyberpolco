@@ -28,7 +28,7 @@ export default function TeacherAbout({
   if (rows.length === 0) return null;
 
   return (
-    <dl className="mt-3 space-y-3 text-sm">
+    <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs text-brand-gray dark:text-white/60">{label}</dt>

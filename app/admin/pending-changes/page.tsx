@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import { requireRole } from "@/lib/auth/rbac";
 import { getPendingChanges } from "@/lib/db/pending-changes";
 import { getUserById } from "@/lib/db/users";
@@ -27,7 +28,7 @@ export default async function PendingChangesPage() {
         Edits by Technicians/Teachers/Content Editors to records they didn&apos;t create wait here for approval.
       </p>
 
-      <div className="mt-6 space-y-4">
+      <div className={`mt-6 ${cardGrid}`}>
         {rows.map(({ change, proposerEmail, diff }) => (
           <div
             key={change.id}
@@ -74,7 +75,7 @@ export default async function PendingChangesPage() {
 
             <div className="mt-4 space-y-2 text-sm">
               {diff.changedFlat.map(({ key, before, after }) => (
-                <p key={key} className="rounded-lg bg-status-warning/20 px-2 py-1">
+                <p key={key} className="break-words rounded-lg bg-status-warning/20 px-2 py-1">
                   <span className="font-medium text-brand-dark dark:text-white">{key}:</span>{" "}
                   <span className="text-brand-gray dark:text-white/60 line-through">{String(before ?? "—")}</span>{" "}
                   → <span className="text-brand-dark dark:text-white">{String(after ?? "—")}</span>
@@ -91,7 +92,7 @@ export default async function PendingChangesPage() {
         ))}
 
         {rows.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
+          <div className="col-span-full rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
             Nothing waiting on approval.
           </div>
         )}

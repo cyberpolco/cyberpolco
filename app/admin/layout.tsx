@@ -248,8 +248,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
   const showLanguage = isStudent || isStarlinkClient;
   const showBackToMain = isStudent || isStarlinkClient || session?.role === "teacher";
-  // Learners and teachers get the logo's colours, on a white menu.
-  const branded = isStudent || session?.role === "teacher";
   const { locale, t } = await getPortalI18n();
   // Learner menu labels follow their chosen language.
   const LEARNER_LABELS: Record<string, string> = {
@@ -331,7 +329,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <html lang={locale} className={isDark ? "dark" : undefined}>
       <body
-        className={`min-h-screen bg-brand-dark-2/5 font-sans text-brand-dark antialiased dark:text-white ${branded ? "dark:bg-brand-black" : "dark:bg-brand-dark"}`}
+        className="min-h-screen bg-brand-dark-2/5 font-sans text-brand-dark antialiased dark:bg-brand-black dark:text-white"
       >
         <PortalI18nProvider locale={locale}>
         <ToastProvider>
@@ -345,19 +343,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   isDark={isDark}
                   showLanguage={showLanguage}
                   showPolicyLink={showPolicyLink}
-                  branded={branded}
                 />
-                <aside
-                  className={`hidden w-60 shrink-0 flex-col p-5 md:flex ${
-                    branded
-                      ? "border-r border-brand-dark-2/15 bg-white dark:border-white/10 dark:bg-brand-dark-2"
-                      : "border-r border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2"
-                  }`}
-                >
+                {/* Stays in view while long pages scroll. */}
+                <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-brand-dark-2/15 bg-white p-5 dark:border-white/10 dark:bg-brand-dark-2 md:flex">
                   <div className="mb-8">
-                    <PortalWordmark roleBadge={roleBadge} branded={branded} />
+                    <PortalWordmark roleBadge={roleBadge} />
                   </div>
-                  <PortalNav entries={navEntries} branded={branded} />
+                  <PortalNav entries={navEntries} />
                   {showLanguage && <LanguageToggle className="mb-3 px-1" />}
                   {showPolicyLink && <PolicyLink />}
                   <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
@@ -366,17 +358,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <LogoutButton />
                   </form>
                 </aside>
-                <main className={isStudent ? "min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:p-10" : "flex-1 p-6 md:p-10"}>
-                  {showBackToMain && <BackToMain menuHrefs={visibleNavItems.map((item) => item.href)} />}
-                  {children}
-                  {referral && (
-                    <ReferFriendCard
-                      link={`${BASE_URL}/${locale}/academy/register?ref=${referral.code}`}
-                      friendsJoined={referral.friendsJoined}
-                      readyPayPercent={referral.readyPayPercent}
-                      rewardInUse={referral.rewardInUse}
-                    />
-                  )}
+                <main className={isStudent ? "min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:p-10" : "min-w-0 flex-1 px-4 py-6 sm:px-6 md:p-10"}>
+                  <div className="mx-auto max-w-[88rem]">
+                    {showBackToMain && <BackToMain menuHrefs={visibleNavItems.map((item) => item.href)} />}
+                    {children}
+                    {referral && (
+                      <ReferFriendCard
+                        link={`${BASE_URL}/${locale}/academy/register?ref=${referral.code}`}
+                        friendsJoined={referral.friendsJoined}
+                        readyPayPercent={referral.readyPayPercent}
+                        rewardInUse={referral.rewardInUse}
+                      />
+                    )}
+                  </div>
                 </main>
                 {isStudent && (
                   <StudentBottomNav

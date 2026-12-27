@@ -43,108 +43,111 @@ export default function TeacherProfileForm({
       }}
       className="mt-4 space-y-4"
     >
-      <Card icon={IdCard} title="Your details">
-        <div className="space-y-4">
-          <TeacherDetailFields
-            details={{ ...details, qualifications: profile.qualifications }}
-            locked={profile.ownChanges}
-            oneTime
-          />
-          <label className={`${choiceClass} rounded-xl`}>
-            <input type="checkbox" name="sharePhone" defaultChecked={profile.sharePhone} className={boxClass} />
-            Let my students see my phone number
-          </label>
-        </div>
-      </Card>
-
-      <Card icon={BookOpen} title="What you teach" hint="Choose one or more courses from our catalog.">
-        <div className="space-y-2">
-          {courses.map((c) => (
-            <label key={c.id} className={`${choiceClass} rounded-xl`}>
-              <input
-                type="checkbox"
-                name="teaches"
-                value={c.id}
-                defaultChecked={profile.teaches.includes(c.id)}
-                className={boxClass}
-              />
-              {c.title}
+      <div className="gap-4 space-y-4 lg:columns-2 *:break-inside-avoid">
+        <Card icon={IdCard} title="Your details">
+          <div className="space-y-4">
+            <TeacherDetailFields
+              details={{ ...details, qualifications: profile.qualifications }}
+              locked={profile.ownChanges}
+              oneTime
+            />
+            <label className={`${choiceClass} rounded-xl`}>
+              <input type="checkbox" name="sharePhone" defaultChecked={profile.sharePhone} className={boxClass} />
+              Let my students see my phone number
             </label>
-          ))}
-        </div>
-        {courses.length === 0 && (
-          <p className="text-sm text-brand-gray dark:text-white/60">There are no courses in the catalog yet.</p>
-        )}
-      </Card>
+          </div>
+        </Card>
 
-      <Card icon={MessageSquareText} title="About you">
-        <textarea
-          name="bio"
-          aria-label="About you"
-          rows={4}
-          maxLength={LIMITS.bio}
-          defaultValue={profile.bio}
-          placeholder="A few words to introduce yourself to your students"
-          className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white"
-        />
-      </Card>
-
-      <Card icon={Languages} title="Languages you speak">
-        <div className="flex flex-wrap gap-2">
-          {TEACHER_LANGUAGES.map((l) => (
-            <label key={l} className={`${choiceClass} rounded-full`}>
-              <input
-                type="checkbox"
-                name="languages"
-                value={l}
-                defaultChecked={profile.languages.includes(l)}
-                className={boxClass}
-              />
-              {languageNames([l], "en")}
-            </label>
-          ))}
-        </div>
-      </Card>
-
-      <Card icon={CalendarClock} title="When students can reach you" hint="Tick a day to set its time.">
-        <div className="divide-y divide-black/5 dark:divide-white/10">
-          {WEEK_DAYS.map((d) => (
-            <div
-              key={d}
-              className="group flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 py-1.5 text-sm text-brand-dark dark:text-white"
-            >
-              <label className="flex min-h-9 w-32 cursor-pointer items-center gap-2.5 has-[:checked]:font-medium">
+        <Card icon={BookOpen} title="What you teach" hint="Choose one or more courses from our catalog.">
+          <div className="space-y-2">
+            {courses.map((c) => (
+              <label key={c.id} className={`${choiceClass} rounded-xl`}>
                 <input
                   type="checkbox"
-                  name="availableDays"
-                  value={d}
-                  defaultChecked={d in profile.availableHours}
+                  name="teaches"
+                  value={c.id}
+                  defaultChecked={profile.teaches.includes(c.id)}
                   className={boxClass}
                 />
-                {DAY_NAMES.en[d]}
+                {c.title}
               </label>
-              {/* Only shown once the day is ticked. */}
-              <span className="hidden items-center gap-2 group-has-[:checked]:flex">
+            ))}
+          </div>
+          {courses.length === 0 && (
+            <p className="text-sm text-brand-gray dark:text-white/60">There are no courses in the catalog yet.</p>
+          )}
+        </Card>
+
+        <Card icon={MessageSquareText} title="About you">
+          <textarea
+            name="bio"
+            aria-label="About you"
+            rows={4}
+            maxLength={LIMITS.bio}
+            defaultValue={profile.bio}
+            placeholder="A few words to introduce yourself to your students"
+            className="w-full rounded-lg border border-black/10 px-4 py-2.5 outline-none focus:border-brand-blue dark:border-white/15 dark:bg-white/5 dark:text-white"
+          />
+        </Card>
+
+        <Card icon={Languages} title="Languages you speak">
+          <div className="flex flex-wrap gap-2">
+            {TEACHER_LANGUAGES.map((l) => (
+              <label key={l} className={`${choiceClass} rounded-full`}>
                 <input
-                  type="time"
-                  name={`from_${d}`}
-                  aria-label={`${DAY_NAMES.en[d]}, from`}
-                  defaultValue={profile.availableHours[d]?.from}
-                  className={timeClass}
+                  type="checkbox"
+                  name="languages"
+                  value={l}
+                  defaultChecked={profile.languages.includes(l)}
+                  className={boxClass}
                 />
-                to
-                <input
-                  type="time"
-                  name={`to_${d}`}
-                  aria-label={`${DAY_NAMES.en[d]}, to`}
-                  defaultValue={profile.availableHours[d]?.to}
-                  className={timeClass}
-                />
-              </span>
-            </div>
-          ))}
-        </div>
-      </Card>
+                {languageNames([l], "en")}
+              </label>
+            ))}
+          </div>
+        </Card>
+
+        <Card icon={CalendarClock} title="When students can reach you" hint="Tick a day to set its time.">
+          <div className="divide-y divide-black/5 dark:divide-white/10">
+            {WEEK_DAYS.map((d) => (
+              <div
+                key={d}
+                className="group flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 py-1.5 text-sm text-brand-dark dark:text-white"
+              >
+                <label className="flex min-h-9 w-32 cursor-pointer items-center gap-2.5 has-[:checked]:font-medium">
+                  <input
+                    type="checkbox"
+                    name="availableDays"
+                    value={d}
+                    defaultChecked={d in profile.availableHours}
+                    className={boxClass}
+                  />
+                  {DAY_NAMES.en[d]}
+                </label>
+                {/* Only shown once the day is ticked. */}
+                <span className="hidden items-center gap-2 group-has-[:checked]:flex">
+                  <input
+                    type="time"
+                    name={`from_${d}`}
+                    aria-label={`${DAY_NAMES.en[d]}, from`}
+                    defaultValue={profile.availableHours[d]?.from}
+                    className={timeClass}
+                  />
+                  to
+                  <input
+                    type="time"
+                    name={`to_${d}`}
+                    aria-label={`${DAY_NAMES.en[d]}, to`}
+                    defaultValue={profile.availableHours[d]?.to}
+                    className={timeClass}
+                  />
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+      </div>
 
       {state && !pending && (
         <p role="status" className={`px-1 text-sm ${state.ok ? "text-status-good" : "text-status-critical"}`}>
@@ -154,7 +157,7 @@ export default function TeacherProfileForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-12 w-full rounded-full bg-brand-red px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+        className="min-h-12 w-full rounded-full sm:w-auto sm:px-10 bg-brand-red px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Saving..." : "Save my profile"}
       </button>

@@ -32,11 +32,11 @@ export default async function GetHelpPage() {
       ) : (
         // One card per kit, so a client with several sites asks for help on
         // the right one (each card names the site and its kit ID).
-        <div className="mt-10 grid w-full max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 flex w-full max-w-6xl flex-wrap justify-center gap-5">
           {client.sites.map((site) => (
             <div
               key={site.id}
-              className="flex flex-col items-center rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2"
+              className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-black/5 bg-white p-6 sm:w-72 dark:border-white/10 dark:bg-brand-dark-2"
             >
               <div className="mb-4 flex items-center gap-2 text-brand-dark dark:text-white">
                 <MapPin size={16} className="shrink-0 text-brand-blue" />

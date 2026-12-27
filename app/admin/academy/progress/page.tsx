@@ -28,7 +28,7 @@ export default async function ProgressReportPage() {
   const overall = lessonsTotal ? Math.round((lessonsDone / lessonsTotal) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.progress.title}</h1>
 
       {rows.length > 0 && (
@@ -48,12 +48,12 @@ export default async function ProgressReportPage() {
         </div>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul className="mt-6 grid gap-3 *:min-w-0 sm:gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {rows.map(({ e, course, percent, total }) => (
           <li key={e.id}>
             <Link
               href={`/admin/academy/my-courses/${e.id}`}
-              className="flex items-center gap-4 rounded-2xl border border-black/5 bg-white p-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:border-white/10 dark:bg-brand-dark-2"
+              className="flex h-full items-center gap-4 rounded-2xl border border-black/5 bg-white p-4 transition-shadow hover:shadow-md active:bg-black/[0.02] dark:border-white/10 dark:bg-brand-dark-2"
             >
               <ProgressRing percent={percent} size={52} stroke={5} />
               <div className="min-w-0 flex-1">
@@ -74,7 +74,7 @@ export default async function ProgressReportPage() {
           </li>
         ))}
         {rows.length === 0 && (
-          <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
+          <li className="col-span-full rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
             {t.progress.notEnrolled}
           </li>
         )}

@@ -37,7 +37,7 @@ export default async function MyInformationPage() {
   const answers = describeAnswers(profile ?? {}, locale, "learner");
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-6xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.profile.title}</h1>
 
       {enrollment ? (
@@ -86,12 +86,14 @@ export default async function MyInformationPage() {
           </p>
 
           <MyNumbers />
-          <WhatsappCard />
-
-          <div className="mt-6 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2">
-            <p className="text-sm font-semibold text-brand-dark dark:text-white">{t.profile.language}</p>
-            <p className="mb-3 mt-0.5 text-xs text-brand-gray dark:text-white/60">{t.profile.languageHint}</p>
-            <LanguageToggle />
+          {/* Side by side; the language card takes the row if WhatsApp isn't set up. */}
+          <div className="flex flex-wrap gap-x-5 *:min-w-0 *:grow *:basis-96">
+            <WhatsappCard />
+            <div className="mt-5 rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-brand-dark-2">
+              <p className="font-semibold text-brand-dark dark:text-white">{t.profile.language}</p>
+              <p className="mb-3 mt-0.5 text-sm text-brand-gray dark:text-white/60">{t.profile.languageHint}</p>
+              <LanguageToggle />
+            </div>
           </div>
         </>
       ) : (

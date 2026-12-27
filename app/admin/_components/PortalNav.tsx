@@ -15,16 +15,14 @@ const STAGGER_MS = 60;
 /** The portal's menu entries, in the sidebar and in the phone menu. */
 export default function PortalNav({
   entries,
-  branded,
   onNavigate,
 }: {
   entries: NavEntry[];
-  branded: boolean;
   onNavigate?: () => void;
 }) {
   const [denied, setDenied] = useState<string | null>(null);
   const closeDenied = useCallback(() => setDenied(null), []);
-  const shared = { branded, onNavigate, onDenied: setDenied };
+  const shared = { onNavigate, onDenied: setDenied };
 
   return (
     <nav className="flex-1 space-y-1">
@@ -42,12 +40,12 @@ export default function PortalNav({
   );
 }
 
-type Shared = { branded: boolean; onNavigate?: () => void; onDenied: (label: string) => void };
+type Shared = { onNavigate?: () => void; onDenied: (label: string) => void };
 
-function Entry({ item, branded, onNavigate, onDenied }: { item: NavItem } & Shared) {
+function Entry({ item, onNavigate, onDenied }: { item: NavItem } & Shared) {
   if (item.locked) return <LockedEntry icon={item.icon} label={item.label} onDenied={onDenied} />;
   return (
-    <AdminNavLink href={item.href} onClick={onNavigate} className={navLinkClass(branded)}>
+    <AdminNavLink href={item.href} onClick={onNavigate} className={navLinkClass}>
       {item.icon}
       {item.label}
       <Badge count={item.badge} />
@@ -87,7 +85,7 @@ function Submenu({ group, ...shared }: { group: NavGroup } & Shared) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={`w-full text-left ${navLinkClass(shared.branded)} ${
+        className={`w-full text-left ${navLinkClass} ${
           hasCurrent ? "font-semibold text-brand-blue dark:text-white" : ""
         }`}
       >

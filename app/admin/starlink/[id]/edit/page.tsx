@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import { notFound } from "next/navigation";
 import { getStarlinkClientById, getHelpHistoryForClient } from "@/lib/db/starlink";
 import { getReceiptsForReference } from "@/lib/db/receipts";
@@ -95,16 +96,18 @@ export default async function EditStarlinkClientPage({
 
       <div className="mt-6 space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">Receipts</h2>
-        {client.sites.map((site) => (
-          <div
-            key={site.id}
-            className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6"
-          >
-            <p className="text-sm font-semibold text-brand-dark dark:text-white">{site.siteName}</p>
-            <ReceiptsList receipts={receiptsBySiteId.get(site.id) ?? []} />
-            <ReceiptUploadForm referenceType="starlink_subscription" referenceId={site.id} clientId={client.id} />
-          </div>
-        ))}
+        <div className={cardGrid}>
+          {client.sites.map((site) => (
+            <div
+              key={site.id}
+              className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6"
+            >
+              <p className="text-sm font-semibold text-brand-dark dark:text-white">{site.siteName}</p>
+              <ReceiptsList receipts={receiptsBySiteId.get(site.id) ?? []} />
+              <ReceiptUploadForm referenceType="starlink_subscription" referenceId={site.id} clientId={client.id} />
+            </div>
+          ))}
+        </div>
         {client.sites.length === 0 && (
           <p className="rounded-xl border border-dashed border-black/15 dark:border-white/15 p-6 text-center text-sm text-brand-gray dark:text-white/60">
             No sites on file yet.

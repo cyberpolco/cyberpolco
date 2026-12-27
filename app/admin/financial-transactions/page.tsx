@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAllPawaPayTransactions, computePaymentsStats, teacherShareTransactions, type PawaPayTransaction } from "@/lib/db/payments";
 import { TEACHER_SHARE_PERCENT } from "@/lib/academy/pricing";
@@ -5,7 +6,7 @@ import { getStarlinkClients } from "@/lib/db/starlink";
 import { getAcademyEnrollments, getAcademyCourses } from "@/lib/db/academy";
 import { getAcademyApplications } from "@/lib/db/academy-applications";
 import { getDonations } from "@/lib/db/donations";
-import PaymentStatusTiles from "@/app/admin/dashboard/_components/PaymentStatusTiles";
+import StatTile, { STATUS_TONE_ICON } from "@/app/admin/dashboard/_components/StatTile";
 import TransactionsTable, { type ResolvedTransaction } from "./_components/TransactionsTable";
 
 export default async function FinancialTransactionsPage() {
@@ -122,14 +123,11 @@ export default async function FinancialTransactionsPage() {
             : "Every PawaPay transaction across Starlink, Academy and donations."}
       </p>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
-          <p className="text-3xl font-bold text-brand-dark dark:text-white">{stats.totalCollectedLabel}</p>
-          <p className="mt-1 text-sm text-brand-gray dark:text-white/60">{isTeacher ? "Your share collected" : "Total collected"}</p>
-        </div>
-        <div className="sm:col-span-1 lg:col-span-2">
-          <PaymentStatusTiles tiles={stats.byStatus} />
-        </div>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile label={isTeacher ? "Your share collected" : "Total collected"} value={stats.totalCollectedLabel} icon={Wallet} />
+        {stats.byStatus.map((s) => (
+          <StatTile key={s.label} label={s.label} value={s.value} icon={STATUS_TONE_ICON[s.tone]} tone={s.tone} />
+        ))}
       </div>
 
       <div className="mt-6">

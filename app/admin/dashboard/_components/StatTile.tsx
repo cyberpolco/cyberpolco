@@ -1,38 +1,52 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, type LucideIcon } from "lucide-react";
 
 const TONE_CLASS = {
-  neutral: "text-brand-blue",
-  good: "text-status-good",
-  warning: "text-status-warning",
-  critical: "text-status-critical",
+  blue: "bg-brand-blue text-white",
+  red: "bg-brand-red text-white",
+  yellow: "bg-brand-yellow text-brand-black",
+  good: "bg-status-good/15 text-status-good",
+  warning: "bg-status-warning/20 text-status-warning",
+  critical: "bg-status-critical/15 text-status-critical",
 } as const;
 
+type StatTone = keyof typeof TONE_CLASS;
+
+/** Icons for payment states, so a colour never carries the meaning alone. */
+export const STATUS_TONE_ICON = { good: CheckCircle2, warning: Clock, critical: AlertTriangle } as const;
+
+/** Icon on the left, number and label on the right. */
 export default function StatTile({
   label,
   value,
   icon: Icon,
   href,
   hint,
-  tone = "neutral",
+  tone = "blue",
 }: {
   label: string;
   value: string | number;
   icon: LucideIcon;
   href?: string;
   hint?: string;
-  tone?: keyof typeof TONE_CLASS;
+  tone?: StatTone;
 }) {
   const body = (
     <>
-      <Icon className={TONE_CLASS[tone]} size={20} />
-      <p className="mt-3 text-2xl font-bold tabular-nums text-brand-dark dark:text-white">{value}</p>
-      <p className="mt-0.5 text-sm text-brand-gray dark:text-white/60">{label}</p>
-      {hint && <p className="mt-1 text-xs text-brand-gray/80 dark:text-white/40">{hint}</p>}
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE_CLASS[tone]}`}>
+        <Icon size={20} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-xl font-bold leading-tight tabular-nums text-brand-dark dark:text-white">{value}</p>
+        <p className="mt-0.5 text-xs leading-snug text-brand-gray dark:text-white/60 sm:text-sm">
+          {label}
+          {hint && <span className="text-brand-gray/80 dark:text-white/40"> · {hint}</span>}
+        </p>
+      </div>
     </>
   );
   const className =
-    "block rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-5";
+    "flex h-full flex-col gap-2.5 rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-brand-dark-2 sm:flex-row sm:items-center sm:gap-3";
   return href ? (
     <Link href={href} className={`${className} transition-shadow hover:shadow-md`}>
       {body}

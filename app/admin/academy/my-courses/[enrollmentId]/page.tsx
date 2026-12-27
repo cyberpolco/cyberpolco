@@ -74,7 +74,7 @@ export default async function CourseDetailPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <BackLink href="/admin/academy/my-courses" label={t.courses.title} />
 
       <section className="mt-4 overflow-hidden rounded-3xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
@@ -183,7 +183,7 @@ export default async function CourseDetailPage({
       )}
 
       <h2 className="mt-8 text-lg font-bold text-brand-dark dark:text-white">{t.course.content}</h2>
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-3 grid gap-3 *:min-w-0 *:*:h-full lg:grid-cols-2 xl:grid-cols-3">
         {course.modules.map((m, i) => {
           const total = m.lessons.length;
           const done = m.lessons.filter((l) => completed.has(l.id)).length;
@@ -236,7 +236,7 @@ export default async function CourseDetailPage({
           );
         })}
         {course.modules.length === 0 && (
-          <li className="rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
+          <li className="col-span-full rounded-2xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60">
             {t.course.noModules}
           </li>
         )}
@@ -258,7 +258,7 @@ export default async function CourseDetailPage({
             {t.course.paymentsReceipts}
             <ChevronRight size={16} className="ml-auto transition-transform group-open:rotate-90" />
           </summary>
-          <div className="px-4 pb-4">
+          <div className="grid gap-x-6 px-4 pb-4 *:min-w-0 lg:grid-cols-2">
             {hasFee && <PaymentHistoryList transactions={paymentHistory} />}
             <ReceiptsList receipts={receipts} />
           </div>

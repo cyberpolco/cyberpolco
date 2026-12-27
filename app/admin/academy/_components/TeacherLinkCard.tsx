@@ -23,7 +23,7 @@ export default function TeacherLinkCard({ links }: { links: { label: string; url
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
         Learners who register through it are assigned to you once their account is created.
       </p>
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-4 grid gap-3 *:min-w-0 xl:grid-cols-2">
         {links.map(({ label, url }) => (
           <li
             key={url}

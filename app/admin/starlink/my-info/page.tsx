@@ -67,14 +67,14 @@ export default async function MyInfoPage() {
       ) : (
         <>
           {/* Profile */}
-          <section className="mt-6 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2 md:flex-row md:items-center">
+          <section className="logo-surface mt-6 flex flex-col gap-5 rounded-3xl border-4 border-brand-dark-2 p-5 md:flex-row md:items-center">
             <div className="flex items-center gap-4 md:min-w-0 md:flex-1">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-blue to-[#22d3ee] text-lg font-bold text-white">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-red text-lg font-bold text-white">
                 {initials(client.name)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-lg font-semibold text-brand-dark dark:text-white">{client.name}</p>
-                <span className="mt-1 inline-block rounded-md bg-black/5 px-2 py-0.5 font-mono text-xs text-brand-gray dark:bg-white/10 dark:text-white/70">
+                <p className="truncate text-lg font-semibold text-white">{client.name}</p>
+                <span className="mt-1 inline-block font-mono text-xs text-brand-yellow">
                   {m.clientId} · {client.clientId}
                 </span>
               </div>
@@ -154,7 +154,7 @@ export default async function MyInfoPage() {
                       </div>
                     </div>
 
-                    <aside className="flex flex-col rounded-xl bg-gradient-to-br from-brand-blue/[0.07] to-[#22d3ee]/[0.05] p-5 dark:from-white/[0.06] dark:to-white/[0.02]">
+                    <aside className="flex flex-col rounded-xl bg-brand-blue/[0.07] p-5 dark:bg-white/[0.05]">
                       <p className="text-xs font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60">
                         {openInvoice ? m.amountDue : m.nextPayment}
                       </p>
@@ -300,10 +300,10 @@ function Spec({ icon, label, value }: { icon: React.ReactNode; label: string; va
 function Contact({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">{icon}</span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-brand-yellow">{icon}</span>
       <div className="min-w-0">
-        <dt className="text-xs text-brand-gray dark:text-white/60">{label}</dt>
-        <dd className="truncate text-sm font-medium text-brand-dark dark:text-white">{value || "—"}</dd>
+        <dt className="text-xs text-white/70">{label}</dt>
+        <dd className="truncate text-sm font-medium text-white">{value || "—"}</dd>
       </div>
     </div>
   );

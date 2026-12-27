@@ -35,7 +35,7 @@ export default async function CourseViewPage({ params }: { params: Promise<{ id:
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <BackLink href="/admin/academy/courses" label="Back to Courses" />
 
       <section className="mt-4 overflow-hidden rounded-3xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
@@ -58,7 +58,7 @@ export default async function CourseViewPage({ params }: { params: Promise<{ id:
             Module {i + 1} of {course.modules.length}
           </p>
           <h2 className="mt-1 text-lg font-bold leading-snug text-brand-dark dark:text-white">{m.title}</h2>
-          <ol className="mt-3 space-y-2.5">
+          <ol className="mt-3 grid gap-3 *:min-w-0 *:*:h-full lg:grid-cols-2 xl:grid-cols-3">
             {m.lessons.map((l, n) => (
               <li key={l.id}>
                 <Link href={`${path}/lessons/${l.id}`} className={rowClass}>

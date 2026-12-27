@@ -121,7 +121,7 @@ const pages: PageEntry[] = [
 
 const card =
   "rounded-2xl border border-black/5 bg-white transition-shadow hover:shadow-md dark:border-white/10 dark:bg-brand-dark-2";
-const iconTile = "flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue";
+const iconTile = "flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-blue text-white";
 const groupHeading = "text-sm font-semibold uppercase tracking-wide text-brand-gray dark:text-white/60";
 
 export default async function CmsHubPage() {

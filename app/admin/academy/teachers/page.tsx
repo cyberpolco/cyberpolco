@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyCourses, getAcademyEnrollments } from "@/lib/db/academy";
 import { getCourseTeachers } from "@/lib/db/course-teachers";
@@ -25,7 +26,7 @@ export default async function AcademyTeachersPage() {
   const unassigned = new Set(enrollments.filter((e) => !e.teacherId).map((e) => e.studentId)).size;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <BackLink href="/admin/academy" label="Back to Academy" />
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">Teachers</h1>
       <p className="mt-1 text-brand-gray dark:text-white/60">
@@ -39,7 +40,7 @@ export default async function AcademyTeachersPage() {
         </p>
       )}
 
-      <div className="mt-6 space-y-4">
+      <div className={`mt-6 ${cardGrid}`}>
         {teachers.map((t) => {
           const profile = profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE;
           const students = new Set(enrollments.filter((e) => e.teacherId === t.id).map((e) => e.studentId)).size;

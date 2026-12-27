@@ -266,7 +266,7 @@ export default function SpeedTestRunner() {
           <button
             type="button"
             onClick={runTest}
-            className="st-start group relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-[#22d3ee] text-white shadow-lg shadow-brand-blue/30 outline-offset-4 transition-transform duration-300 hover:scale-105 active:scale-95"
+            className="st-start group relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-brand-dark-2 text-white shadow-lg shadow-brand-blue/30 outline-offset-4 transition-transform duration-300 hover:scale-105 active:scale-95"
           >
             <span className="st-start-ring absolute inset-0 rounded-full border-2 border-brand-blue/50" />
             <span className="st-start-ring absolute inset-0 rounded-full border-2 border-brand-blue/50 [animation-delay:1.2s]" />
@@ -358,7 +358,7 @@ export default function SpeedTestRunner() {
               type="button"
               onClick={shareResults}
               disabled={sharing}
-              className="flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-blue to-[#22d3ee] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-blue/25 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-full bg-brand-red px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-red/25 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-60"
             >
               <Download size={15} />
               {sharing ? st.sharing : st.share}

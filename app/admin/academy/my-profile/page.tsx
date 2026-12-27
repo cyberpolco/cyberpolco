@@ -23,7 +23,7 @@ export default async function MyTeacherProfilePage() {
   const titles = courses.filter((c) => taught.has(c.id)).map((c) => c.en.title);
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-6xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Profile</h1>
       <ProfileHeader name={user.name || user.email} line="Teacher · Cyber PolCo Academy" />
 

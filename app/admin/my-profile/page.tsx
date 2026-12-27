@@ -25,7 +25,7 @@ export default async function MyProfilePage({
   const unlockDate = editable ? null : nextPhoneUpdateDate(user.phoneUpdatedAt);
 
   return (
-    <div className="max-w-lg">
+    <div className="mx-auto max-w-6xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">My Profile</h1>
       <ProfileHeader name={user.name || user.email} line={`${ROLE_LABELS[user.role]} · Cyber PolCo`} />
 

@@ -1,3 +1,4 @@
+import { cardGrid } from "@/app/admin/_components/card-layout";
 import { notFound } from "next/navigation";
 import { canGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
@@ -28,7 +29,7 @@ export default async function QuizGradingDetailPage({
   const freeTextAnswers = submission.answers.filter((a) => a.questionType === "free_text");
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <BackLink href="/admin/academy/grading" label="Back to Quiz Grading" />
       <h1 className="mt-4 text-2xl font-bold text-brand-dark dark:text-white">
         {enrollment?.studentName ?? "Unknown student"} — {quiz?.title ?? "Quiz"}
@@ -37,7 +38,7 @@ export default async function QuizGradingDetailPage({
         {course?.en.title ?? "Unknown course"} · Submitted {formatDateTime(submission.submittedAt)}
       </p>
 
-      <div className="mt-6 space-y-4">
+      <div className={`mt-6 ${cardGrid}`}>
         {freeTextAnswers.map((answer, i) => {
           const question = quiz?.questions.find((q) => q.id === answer.questionId);
           const rubric = question && question.type === "free_text" ? question.rubric : null;

@@ -21,9 +21,11 @@ export default function MyNumbersForm({ own, main }: { own: OwnNumbers; main: st
           const data = new FormData(e.currentTarget);
           startTransition(() => save(data));
         }}
-        className="mt-4 space-y-4"
+        className="@container mt-4 space-y-4"
       >
-        <NumberFields numbers={own} main={main} labels={n} />
+        <div className="grid gap-4 @xl:grid-cols-3">
+          <NumberFields numbers={own} main={main} labels={n} />
+        </div>
         {state && (
           <p role="status" className={`text-sm ${state.ok ? "text-status-good" : "text-brand-red"}`}>
             {state.message}

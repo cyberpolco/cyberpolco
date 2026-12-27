@@ -42,7 +42,7 @@ export default async function MyCoursesPage({
   const availableCourses = courses.filter((c) => !enrolledCourseIds.has(c.id));
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <h1 className="text-2xl font-bold text-brand-dark dark:text-white">{t.courses.title}</h1>
       <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
         {enrollments.length === 0 ? t.courses.pickToStart : t.courses.count(enrollments.length)}
@@ -57,7 +57,7 @@ export default async function MyCoursesPage({
       <ProfilePrompt enrollments={enrollments} courses={courses} />
       <WhatsappCard onlyIfUnanswered />
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {enrollments.map((enrollment) => {
           const ownCourse = courseById.get(enrollment.courseId);
           const course =
@@ -136,7 +136,7 @@ export default async function MyCoursesPage({
           );
         })}
         {enrollments.length === 0 && (
-          <p className="rounded-3xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60 sm:col-span-2">
+          <p className="rounded-3xl border border-dashed border-black/15 p-6 text-center text-sm text-brand-gray dark:border-white/15 dark:text-white/60 sm:col-span-full">
             {t.courses.notEnrolled}
           </p>
         )}
@@ -145,7 +145,7 @@ export default async function MyCoursesPage({
       {availableCourses.length > 0 && (
         <>
           <h2 className="mt-10 text-lg font-bold text-brand-dark dark:text-white">{t.courses.explore}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid gap-3 *:min-w-0 sm:gap-4 lg:grid-cols-2">
             {availableCourses.map((course) => {
               const question = intakeQuestion(course, intakes, today);
               const closed = !!question && question.options.length === 0 && !question.selfPaced;

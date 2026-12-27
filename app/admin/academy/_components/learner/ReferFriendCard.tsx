@@ -49,7 +49,7 @@ export default function ReferFriendCard({
   return (
     <section
       aria-labelledby="refer-friend-title"
-      className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-3xl border border-brand-red/15 bg-gradient-to-br from-brand-red/10 via-brand-yellow/10 to-transparent p-5 sm:p-6"
+      className="mx-auto mt-10 max-w-6xl overflow-hidden rounded-3xl border border-brand-red/15 bg-gradient-to-br from-brand-red/10 via-brand-yellow/10 to-transparent p-5 sm:p-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-red text-white">
@@ -74,36 +74,38 @@ export default function ReferFriendCard({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-black/10 bg-white p-1.5 pl-4 dark:border-white/15 dark:bg-brand-dark-2">
-        <span className="min-w-0 flex-1 truncate text-sm text-brand-dark dark:text-white" title={link}>
-          {link.replace(/^https?:\/\//, "")}
-        </span>
-        <button
-          type="button"
-          onClick={copy}
-          className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-dark px-3 text-xs font-semibold text-white dark:bg-white dark:text-brand-dark"
-        >
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? t.referral.copied : t.referral.copy}
-        </button>
-      </div>
+      <div className="mt-4 lg:mt-0">
+        <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white p-1.5 pl-4 dark:border-white/15 dark:bg-brand-dark-2">
+          <span className="min-w-0 flex-1 truncate text-sm text-brand-dark dark:text-white" title={link}>
+            {link.replace(/^https?:\/\//, "")}
+          </span>
+          <button
+            type="button"
+            onClick={copy}
+            className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-dark px-3 text-xs font-semibold text-white dark:bg-white dark:text-brand-dark"
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? t.referral.copied : t.referral.copy}
+          </button>
+        </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white"
-        >
-          WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={share}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold text-brand-dark dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
-        >
-          <Share2 size={16} /> {t.referral.share}
-        </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white"
+          >
+            WhatsApp
+          </a>
+          <button
+            type="button"
+            onClick={share}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold text-brand-dark dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+          >
+            <Share2 size={16} /> {t.referral.share}
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -26,10 +26,11 @@ export function ProfileHeader({ name, line }: { name: string; line: string }) {
   );
 }
 
+/** The details, next to each other when there's room, with thin lines between them. */
 export function ProfileRows({ children, className }: { children: ReactNode; className: string }) {
   return (
     <dl
-      className={`divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/5 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-brand-dark-2 ${className}`}
+      className={`flex flex-wrap gap-px overflow-hidden rounded-2xl border border-black/5 bg-[#f1f1f2] dark:border-white/10 dark:bg-[#444966] ${className}`}
     >
       {children}
     </dl>
@@ -39,7 +40,7 @@ export function ProfileRows({ children, className }: { children: ReactNode; clas
 // Label above value, so long emails wrap instead of overflowing on phones.
 export function ProfileRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex min-w-0 grow basis-72 items-start gap-3 bg-white px-4 py-3 dark:bg-brand-dark-2">
       <span className="mt-0.5 text-brand-blue">{icon}</span>
       <div className="min-w-0">
         <dt className="text-xs text-brand-gray dark:text-white/60">{label}</dt>
