@@ -1,5 +1,5 @@
 import { getPhoneConsent } from "@/lib/db/phone-consents";
-import { createPhoneMessage, markSentBySms, settlePhoneMessage } from "@/lib/db/phone-messages";
+import { createPhoneMessage, markSentBySms, markSmsFailed, settlePhoneMessage } from "@/lib/db/phone-messages";
 import { getSettings, type WhatsappMode } from "@/lib/db/settings";
 import { renderTemplate } from "@/lib/email/templates";
 import type { TemplateKey } from "@/lib/email/template-registry";
@@ -90,16 +90,30 @@ export async function phoneMessageFailed(id: string, reason: string, smsAllowed 
 
   if (smsAllowed && smsConfigured()) {
     try {
-      if (await sendSms({ to: message.smsPhone ?? message.phone, body: message.body })) return await markSentBySms(message.id);
+      const to = message.smsPhone ?? message.phone;
+      // They may have opted out by SMS, on a number that isn't their WhatsApp one.
+      if ((await getPhoneConsent(to))?.status === "off") return;
+      const sms = await sendSms({ to, body: message.body });
+      if (sms) return await markSentBySms(message.id, sms.smsId);
     } catch (err) {
       console.error(`SMS backup failed for phone message ${message.id}:`, err);
     }
   }
+  await reportUnreached(message.id, "WhatsApp failed and no SMS went out. The reminder was also sent by email.");
+}
+
+/** The phone network couldn't deliver an SMS that Africa's Talking had accepted. */
+export async function smsNotDelivered(smsId: string): Promise<void> {
+  const id = await markSmsFailed(smsId);
+  if (id) await reportUnreached(id, "WhatsApp failed and the SMS wasn't delivered. The reminder was also sent by email.");
+}
+
+async function reportUnreached(id: string, details: string): Promise<void> {
   await reportProblem({
-    key: `phone-message:${message.id}`,
+    key: `phone-message:${id}`,
     severity: "daily",
     title: "A payment reminder didn't reach a client's phone",
-    details: "WhatsApp failed and no SMS went out. The reminder was also sent by email.",
+    details,
     link: "/admin/whatsapp",
   });
 }

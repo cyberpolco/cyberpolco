@@ -928,6 +928,9 @@ export const phoneMessages = pgTable(
     channel: text("channel", { enum: ["whatsapp", "sms"] }).notNull().default("whatsapp"),
     // Why WhatsApp failed: a short code, never message text.
     reason: text("reason"),
+    // Africa's Talking's id for the SMS, and what it reported since (null = nothing final yet).
+    smsId: text("sms_id").unique(),
+    smsStatus: text("sms_status", { enum: ["delivered", "failed"] }),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },

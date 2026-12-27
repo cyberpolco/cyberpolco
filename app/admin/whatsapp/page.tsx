@@ -150,7 +150,11 @@ export default async function WhatsappPage({ searchParams }: { searchParams: Pro
 function describeResult(m: PhoneMessage): string {
   const why = m.reason ? (REASONS[m.reason] ?? "WhatsApp service error") : "";
   if (m.status === "queued") return "Waiting";
-  if (m.status === "sent") return m.channel === "sms" ? `Sent by SMS (${why})` : "Sent";
+  if (m.status === "sent") {
+    if (m.channel !== "sms") return "Sent";
+    if (m.smsStatus === "failed") return `SMS not delivered (${why})`;
+    return `${m.smsStatus === "delivered" ? "Delivered" : "Sent"} by SMS (${why})`;
+  }
   return `Not sent: ${why}`;
 }
 

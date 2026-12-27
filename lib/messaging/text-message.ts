@@ -6,7 +6,7 @@
  *   WHATSAPP_GATEWAY_SECRET.
  * - SMS: Africa's Talking, only as a backup for urgent messages.
  *   AFRICASTALKING_USERNAME, AFRICASTALKING_API_KEY and, once registered,
- *   AFRICASTALKING_SENDER_ID.
+ *   AFRICASTALKING_SENDER_ID. It reports back to app/api/messaging/sms-report.
  *
  * Moving to Meta's official WhatsApp API would only change this file (and
  * need Meta's approval of each message). Callers use ./notify, not this.
@@ -81,10 +81,13 @@ export async function isOnWhatsapp(phone: string): Promise<boolean | undefined> 
   }
 }
 
-type AfricasTalkingResponse = { SMSMessageData?: { Recipients?: { statusCode?: number }[] } };
+type AfricasTalkingResponse = { SMSMessageData?: { Recipients?: { statusCode?: number; messageId?: string }[] } };
 
-/** True once Africa's Talking has accepted the SMS (100-102 = accepted). */
-export async function sendSms(message: { to: string; body: string }): Promise<boolean> {
+/**
+ * Undefined unless Africa's Talking accepted the SMS (100-102). Accepted isn't
+ * delivered: that comes later, in a report that quotes this id.
+ */
+export async function sendSms(message: { to: string; body: string }): Promise<{ smsId: string | null } | undefined> {
   const username = process.env.AFRICASTALKING_USERNAME ?? "";
   const host = username === "sandbox" ? "api.sandbox.africastalking.com" : "api.africastalking.com";
   const params = new URLSearchParams({ username, to: message.to, message: message.body });
@@ -100,7 +103,9 @@ export async function sendSms(message: { to: string; body: string }): Promise<bo
     body: params,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) return false;
-  const code = ((await res.json()) as AfricasTalkingResponse).SMSMessageData?.Recipients?.[0]?.statusCode;
-  return code !== undefined && code >= 100 && code <= 102;
+  if (!res.ok) return undefined;
+  const recipient = ((await res.json()) as AfricasTalkingResponse).SMSMessageData?.Recipients?.[0];
+  const code = recipient?.statusCode;
+  if (code === undefined || code < 100 || code > 102) return undefined;
+  return { smsId: recipient?.messageId ?? null };
 }

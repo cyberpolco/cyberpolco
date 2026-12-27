@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { and, desc, eq, lt, ne } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne } from "drizzle-orm";
 import { db } from "./client";
 import { phoneMessages } from "./schema";
 
@@ -36,11 +36,28 @@ export async function settlePhoneMessage(
   return row;
 }
 
-export async function markSentBySms(id: string): Promise<void> {
+export async function markSentBySms(id: string, smsId: string | null): Promise<void> {
   await db
     .update(phoneMessages)
-    .set({ status: "sent", channel: "sms", updatedAt: new Date().toISOString() })
+    .set({ status: "sent", channel: "sms", smsId, updatedAt: new Date().toISOString() })
     .where(eq(phoneMessages.id, id));
+}
+
+export async function markSmsDelivered(smsId: string): Promise<void> {
+  await db
+    .update(phoneMessages)
+    .set({ smsStatus: "delivered", updatedAt: new Date().toISOString() })
+    .where(eq(phoneMessages.smsId, smsId));
+}
+
+/** Returns the message's id the first time only; undefined for an SMS we don't know. */
+export async function markSmsFailed(smsId: string): Promise<string | undefined> {
+  const [row] = await db
+    .update(phoneMessages)
+    .set({ smsStatus: "failed", updatedAt: new Date().toISOString() })
+    .where(and(eq(phoneMessages.smsId, smsId), isNull(phoneMessages.smsStatus)))
+    .returning({ id: phoneMessages.id });
+  return row?.id;
 }
 
 export async function getUnreportedPhoneMessages(before: Date): Promise<PhoneMessage[]> {

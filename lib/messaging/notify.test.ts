@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/settings", () => ({ getSettings: vi.fn() }));
 vi.mock("@/lib/db/phone-consents", () => ({ getPhoneConsent: vi.fn() }));
-vi.mock("@/lib/db/phone-messages", () => ({ createPhoneMessage: vi.fn(), settlePhoneMessage: vi.fn(), markSentBySms: vi.fn() }));
+vi.mock("@/lib/db/phone-messages", () => ({ createPhoneMessage: vi.fn(), settlePhoneMessage: vi.fn(), markSentBySms: vi.fn(), markSmsFailed: vi.fn() }));
 vi.mock("@/lib/db/users", () => ({ getOwnNumbers: vi.fn() }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateRow: vi.fn(async () => undefined) }));
 vi.mock("./text-message", async (original) => ({
@@ -16,10 +16,10 @@ vi.mock("./text-message", async (original) => ({
 const { getSettings } = await import("@/lib/db/settings");
 const { getPhoneConsent } = await import("@/lib/db/phone-consents");
 const { getOwnNumbers } = await import("@/lib/db/users");
-const { createPhoneMessage, settlePhoneMessage, markSentBySms } = await import("@/lib/db/phone-messages");
+const { createPhoneMessage, settlePhoneMessage, markSentBySms, markSmsFailed } = await import("@/lib/db/phone-messages");
 const { queueWhatsapp, sendSms, smsConfigured, whatsappConfigured } = await import("./text-message");
 const { reportProblem } = await import("@/lib/problems/report");
-const { notifyByPhone, phoneMessageFailed } = await import("./notify");
+const { notifyByPhone, phoneMessageFailed, smsNotDelivered } = await import("./notify");
 
 const PHONE = "+243991234567";
 const due = {
@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.mocked(createPhoneMessage).mockImplementation(async (m) => ({ ...m, id: "m1" }) as never);
   vi.mocked(settlePhoneMessage).mockResolvedValue({ id: "m1", phone: PHONE, body: "text", urgent: true } as never);
   vi.mocked(queueWhatsapp).mockResolvedValue({ result: "queued" });
-  vi.mocked(sendSms).mockResolvedValue(true);
+  vi.mocked(sendSms).mockResolvedValue({ smsId: "ATXid_1" });
 });
 
 describe("notifyByPhone", () => {
@@ -132,7 +132,7 @@ describe("phoneMessageFailed", () => {
     vi.mocked(settlePhoneMessage).mockResolvedValue(undefined);
     await phoneMessageFailed("m1", "not_on_whatsapp");
     expect(sendSms).toHaveBeenCalledExactlyOnceWith({ to: PHONE, body: "text" });
-    expect(markSentBySms).toHaveBeenCalledExactlyOnceWith("m1");
+    expect(markSentBySms).toHaveBeenCalledExactlyOnceWith("m1", "ATXid_1");
     expect(reportProblem).not.toHaveBeenCalled();
   });
 
@@ -149,8 +149,22 @@ describe("phoneMessageFailed", () => {
     expect(reportProblem).not.toHaveBeenCalled();
   });
 
+  it("sends no SMS to a number that opted out", async () => {
+    consent("off");
+    await phoneMessageFailed("m1", "expired");
+    expect(sendSms).not.toHaveBeenCalled();
+    expect(reportProblem).not.toHaveBeenCalled();
+  });
+
+  it("tells the team once when the network didn't deliver the SMS", async () => {
+    vi.mocked(markSmsFailed).mockResolvedValueOnce("m1").mockResolvedValue(undefined);
+    await smsNotDelivered("ATXid_1");
+    await smsNotDelivered("ATXid_1");
+    expect(reportProblem).toHaveBeenCalledTimes(1);
+  });
+
   it("tells the team when an urgent message reached nobody", async () => {
-    vi.mocked(sendSms).mockResolvedValueOnce(false);
+    vi.mocked(sendSms).mockResolvedValueOnce(undefined);
     await phoneMessageFailed("m1", "expired");
     await phoneMessageFailed("m1", "no_report", false);
     expect(sendSms).toHaveBeenCalledTimes(1);

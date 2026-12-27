@@ -1,4 +1,4 @@
-import { count, eq, sql } from "drizzle-orm";
+import { count, eq, or, sql } from "drizzle-orm";
 import { db } from "./client";
 import { phoneConsents, phoneMessages } from "./schema";
 
@@ -29,7 +29,7 @@ export async function grantPhoneConsentFromRegistration(phone: string, locale: "
 }
 
 /**
- * Someone replied STOP. Returns their language, or undefined when we never
+ * Someone replied STOP, or opted out of our SMS. Returns their language, or undefined when we never
  * wrote to that number: then it's an ordinary chat that happens to say "stop".
  */
 export async function stopPhone(phone: string): Promise<"fr" | "en" | undefined> {
@@ -39,7 +39,7 @@ export async function stopPhone(phone: string): Promise<"fr" | "en" | undefined>
     const [sent] = await db
       .select({ id: phoneMessages.id })
       .from(phoneMessages)
-      .where(eq(phoneMessages.phone, phone))
+      .where(or(eq(phoneMessages.phone, phone), eq(phoneMessages.smsPhone, phone)))
       .limit(1);
     if (!sent) return undefined;
   }
