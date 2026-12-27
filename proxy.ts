@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { routing } from "@/i18n/routing";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { isRouteAllowed } from "@/lib/auth/roles";
+import { mustAgreeToPolicy, SECURITY_POLICY_PATH } from "@/lib/policy/security-policy";
 import { newNonce, portalCsp } from "@/lib/security/csp";
 
 const intlProxy = createMiddleware(routing);
@@ -43,6 +44,12 @@ export default function proxy(request: NextRequest) {
       }
       if (!session.mustChangePassword && isChangePasswordPage) {
         return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+      }
+      // Staff and teachers agree to the security policy first. Only when
+      // opening a page, so a form being saved isn't lost to the redirect.
+      const isRead = request.method === "GET" || request.method === "HEAD";
+      if (!session.mustChangePassword && isRead && pathname !== SECURITY_POLICY_PATH && mustAgreeToPolicy(session)) {
+        return NextResponse.redirect(new URL(SECURITY_POLICY_PATH, request.url));
       }
       if (!isRouteAllowed(pathname, session.role)) {
         return NextResponse.redirect(new URL("/admin/dashboard", request.url));

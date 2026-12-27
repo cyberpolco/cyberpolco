@@ -23,6 +23,8 @@ const loadSession = cache(async (token: string | undefined): Promise<SessionPayl
     viewerType: account.viewerType,
     linkedId: account.linkedId,
     sessionVersion: account.sessionVersion,
+    // From the cookie, so that pages and proxy.ts always agree on it.
+    policyVersion: result.policyVersion,
   };
 });
 

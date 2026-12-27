@@ -8,7 +8,8 @@ import LogoutEverywhereButton from "./LogoutEverywhereButton";
 import { deleteUserAction } from "@/lib/actions/users";
 import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import type { PublicUser } from "@/lib/db/users";
-import { formatDateTime } from "@/lib/utils/date-format";
+import { isPolicyRole, mustAgreeToPolicy } from "@/lib/policy/security-policy";
+import { formatDate, formatDateTime } from "@/lib/utils/date-format";
 
 const MAIN_EMAIL_PROVIDERS = [
   { domain: "gmail.com", label: "Gmail (@gmail.com)" },
@@ -21,6 +22,12 @@ const MAIN_EMAIL_PROVIDERS = [
 
 type StatusFilter = "" | "active" | "pending";
 type LastLoginFilter = "" | "never" | "today" | "week" | "month" | "year";
+
+function policyStatus(user: PublicUser): string {
+  if (!isPolicyRole(user.role)) return "Not needed";
+  if (mustAgreeToPolicy(user) || !user.policyAgreedAt) return "Not agreed yet";
+  return `Agreed ${formatDate(user.policyAgreedAt)} (v${user.policyVersion})`;
+}
 
 function emailDomain(email: string): string {
   return email.slice(email.lastIndexOf("@") + 1).toLowerCase();
@@ -164,6 +171,7 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
                 <th className="px-5 py-3">Role</th>
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Last login</th>
+                <th className="px-5 py-3">Security policy</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -186,6 +194,7 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">
                     {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}
                   </td>
+                  <td className="px-5 py-3 text-brand-gray dark:text-white/60">{policyStatus(u)}</td>
                   <td className="px-5 py-3">
                     <div className="flex justify-end gap-3">
                       <Link href={`/admin/users/${u.id}/edit`} className="text-brand-blue">
@@ -206,7 +215,7 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
+                  <td colSpan={6} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
                     {users.length === 0 ? "No users yet." : "No users match these filters."}
                   </td>
                 </tr>

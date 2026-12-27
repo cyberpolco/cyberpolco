@@ -31,6 +31,7 @@ type RouteRule = { prefix: string; roles: Role[] };
 const ROUTE_RULES: RouteRule[] = [
   { prefix: "/admin/dashboard", roles: ALL_ROLES },
   { prefix: "/admin/change-password", roles: ALL_ROLES },
+  { prefix: "/admin/security-policy", roles: ALL_ROLES.filter((role) => role !== "viewer") },
   { prefix: "/admin/my-profile", roles: ["technician", "hr_recruiter", "content_editor"] },
   { prefix: "/admin/whatsapp", roles: ["super_admin"] },
   { prefix: "/admin/articles", roles: ["super_admin", "content_editor"] },

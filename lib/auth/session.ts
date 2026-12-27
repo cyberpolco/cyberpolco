@@ -28,6 +28,8 @@ export type SessionPayload = {
   linkedId?: string | null;
   // Must match the account's current one — see getSession in rbac.ts.
   sessionVersion: number;
+  // The security policy version agreed to, for staff and teachers.
+  policyVersion?: string | null;
 };
 
 function getSecret(): string {

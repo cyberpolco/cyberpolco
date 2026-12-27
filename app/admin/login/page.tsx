@@ -1,3 +1,4 @@
+import { mustAgreeToPolicy, SECURITY_POLICY_PATH } from "@/lib/policy/security-policy";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import Image from "next/image";
@@ -91,6 +92,7 @@ async function login(formData: FormData) {
       viewerType: user.viewerType,
       linkedId: user.linkedId,
       sessionVersion: user.sessionVersion,
+      policyVersion: user.policyVersion,
     });
   } catch {
     redirect("/admin/login?error=config");
@@ -108,7 +110,8 @@ async function login(formData: FormData) {
   await touchLastLogin(user.id);
   await logActivity(actor, "login.success");
 
-  redirect(user.mustChangePassword ? "/admin/change-password" : "/admin/dashboard");
+  if (user.mustChangePassword) redirect("/admin/change-password");
+  redirect(mustAgreeToPolicy(user) ? SECURITY_POLICY_PATH : "/admin/dashboard");
 }
 
 export default async function AdminLoginPage({

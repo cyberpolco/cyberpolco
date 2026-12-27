@@ -7,6 +7,7 @@ import LogoutButton from "./LogoutButton";
 import PortalWordmark from "./PortalWordmark";
 import PortalNav from "./PortalNav";
 import type { NavEntry } from "./nav-entries";
+import PolicyLink from "./PolicyLink";
 import { logoutAction } from "@/lib/actions/auth";
 import { APP_VERSION } from "@/lib/version";
 import LanguageToggle from "./LanguageToggle";
@@ -17,12 +18,14 @@ export default function MobileNav({
   roleBadge,
   isDark,
   showLanguage = false,
+  showPolicyLink = false,
   branded = false,
 }: {
   entries: NavEntry[];
   roleBadge: string;
   isDark: boolean;
   showLanguage?: boolean;
+  showPolicyLink?: boolean;
   branded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,6 +68,7 @@ export default function MobileNav({
             </div>
             <PortalNav entries={entries} branded={branded} onNavigate={() => setOpen(false)} />
             {showLanguage && <LanguageToggle className="mb-3 px-1" />}
+            {showPolicyLink && <PolicyLink onClick={() => setOpen(false)} />}
             <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
             <ThemeToggle initialTheme={isDark ? "dark" : "light"} />
             <form action={logoutAction}>

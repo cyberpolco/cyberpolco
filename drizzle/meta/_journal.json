@@ -400,6 +400,13 @@
       "when": 1798361066229,
       "tag": "0056_own_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798367162640,
+      "tag": "0057_security_policy",
+      "breakpoints": true
     }
   ]
 }

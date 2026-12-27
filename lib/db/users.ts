@@ -22,6 +22,9 @@ export type User = {
   phone: string | null;
   phoneUpdatedAt: string | null;
   sessionVersion: number;
+  // Left out when creating an account: nobody has agreed yet.
+  policyVersion?: string | null;
+  policyAgreedAt?: string | null;
 } & OwnNumbers;
 
 /**
@@ -170,6 +173,16 @@ export async function updateUserPassword(
     .returning({ sessionVersion: usersTable.sessionVersion });
   if (!updated) throw new Error("Password not changed: the account no longer exists.");
   return updated.sessionVersion;
+}
+
+/** False when they had already agreed to it: the first date is kept. */
+export async function recordPolicyAgreement(id: string, version: string): Promise<boolean> {
+  const updated = await db
+    .update(usersTable)
+    .set({ policyVersion: version, policyAgreedAt: new Date().toISOString() })
+    .where(and(eq(usersTable.id, id), sql`${usersTable.policyVersion} is distinct from ${version}`))
+    .returning({ id: usersTable.id });
+  return updated.length > 0;
 }
 
 export async function touchLastLogin(id: string): Promise<void> {

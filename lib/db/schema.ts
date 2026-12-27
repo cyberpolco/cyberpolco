@@ -175,6 +175,10 @@ export const users = pgTable("users", {
   // Copied into every session cookie; a cookie carrying an older number no
   // longer works. Raised in lib/db/users.ts to log an account out everywhere.
   sessionVersion: integer("session_version").notNull().default(1),
+  // Staff and teachers: the last security policy version they agreed to, and
+  // when (lib/policy/security-policy.ts). Null = not yet, or a viewer.
+  policyVersion: text("policy_version"),
+  policyAgreedAt: text("policy_agreed_at"),
 }, (t) => [
   // One person can be staff and a Starlink client with the same email: two
   // accounts, each with its own password, told apart by the login tab.

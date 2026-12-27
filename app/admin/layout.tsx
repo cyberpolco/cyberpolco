@@ -30,6 +30,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getSession } from "@/lib/auth/rbac";
+import { isPolicyRole, mustAgreeToPolicy } from "@/lib/policy/security-policy";
+import PolicyLink from "./_components/PolicyLink";
 import { logoutAction } from "@/lib/actions/auth";
 import type { Role } from "@/lib/auth/roles";
 import type { ViewerType } from "@/lib/db/users";
@@ -239,7 +241,8 @@ async function getRoleBadge(
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  const showChrome = Boolean(session) && !session?.mustChangePassword;
+  const showChrome = Boolean(session) && !session?.mustChangePassword && !mustAgreeToPolicy(session!);
+  const showPolicyLink = Boolean(session) && isPolicyRole(session!.role);
   const isStudent = session?.role === "viewer" && session.viewerType === "academy_student";
   const isStarlinkClient = session?.role === "viewer" && session.viewerType === "starlink_client";
   // Viewers (learners and Starlink clients) pick FR/EN; staff stay English.
@@ -341,6 +344,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   roleBadge={roleBadge}
                   isDark={isDark}
                   showLanguage={showLanguage}
+                  showPolicyLink={showPolicyLink}
                   branded={branded}
                 />
                 <aside
@@ -355,6 +359,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   </div>
                   <PortalNav entries={navEntries} branded={branded} />
                   {showLanguage && <LanguageToggle className="mb-3 px-1" />}
+                  {showPolicyLink && <PolicyLink />}
                   <p className="mb-1 text-center text-[11px] text-brand-gray/60 dark:text-white/30">v{APP_VERSION}</p>
                   <ThemeToggle initialTheme={isDark ? "dark" : "light"} />
                   <form action={logoutAction}>
