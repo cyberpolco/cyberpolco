@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { getAcademyEnrollments, getAcademyCourses, getLatestSubmissionResults } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
 import { progressPercent } from "@/lib/academy/progress";
+import { gradeSummary, testGrades } from "@/lib/academy/grades";
 import { courseStanding } from "@/lib/academy/standing";
 import { possibleTeachers } from "@/lib/certificates/teacher";
 import { getIntakes } from "@/lib/db/intakes";
@@ -31,14 +32,22 @@ export default async function AcademyStudentsPage({
   const enrollments = allEnrollments.filter((e) => canOpenStudent(session, e));
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const now = new Date();
-  const readyIds = new Set(
-    enrollments
-      .filter((e) => {
-        const course = courseById.get(e.courseId);
-        const own = submissions.filter((s) => s.enrollmentId === e.id);
-        return !e.certificateIssued && course && courseStanding(e, course, own, now).eligible;
-      })
-      .map((e) => e.id)
+  const readyIds = new Set<string>();
+  const rows = Object.fromEntries(
+    enrollments.map((e) => {
+      const course = courseById.get(e.courseId);
+      const own = submissions.filter((s) => s.enrollmentId === e.id);
+      const standing = course && courseStanding(e, course, own, now);
+      if (standing?.eligible && !e.certificateIssued) readyIds.add(e.id);
+      return [
+        e.id,
+        {
+          course: course?.en.title ?? "—",
+          progress: progressPercent(e, course),
+          grade: course && standing ? gradeSummary(testGrades(course, own), standing) : null,
+        },
+      ];
+    })
   );
   const pendingTargetIds = new Set(
     pendingChanges.filter((c) => c.targetTable === "academy_enrollment").map((c) => c.targetId)
@@ -69,12 +78,7 @@ export default async function AcademyStudentsPage({
       <div className="mt-6">
         <StudentsTable
           enrollments={enrollments}
-          rows={Object.fromEntries(
-            enrollments.map((e) => {
-              const course = courseById.get(e.courseId);
-              return [e.id, { course: course?.en.title ?? "—", progress: progressPercent(e, course) }];
-            })
-          )}
+          rows={rows}
           // Only those with students here: a teacher sees their own groups.
           intakes={intakes
             .filter((i) => enrollments.some((e) => e.intakeId === i.id))

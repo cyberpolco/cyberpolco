@@ -6,12 +6,29 @@ import { Search, BadgeCheck } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { deleteEnrollmentAction } from "@/lib/actions/academy";
 import { isValidStudentId } from "@/lib/content/academy-options";
+import type { GradeSummary } from "@/lib/academy/grades";
 import type { AcademyEnrollment } from "@/lib/db/academy";
 
 // Length of a fully-formed CPCYYFDDLNNN id — used to decide when a partial
 // search query has "enough" characters to judge as invalid rather than just
 // incomplete.
 const STUDENT_ID_LENGTH = 12;
+
+function GradeCell({ grade }: { grade: GradeSummary | null }) {
+  if (!grade) return <span className="text-brand-gray dark:text-white/60">—</span>;
+  const tone =
+    grade.score === null || grade.passed === false
+      ? "text-status-warning"
+      : grade.passed
+        ? "text-status-good"
+        : "text-brand-dark dark:text-white";
+  return (
+    <>
+      <span className={`whitespace-nowrap font-semibold ${tone}`}>{grade.score === null ? "To grade" : `${grade.score}%`}</span>
+      <span className="block text-xs text-brand-gray dark:text-white/60">{grade.label}</span>
+    </>
+  );
+}
 
 export default function StudentsTable({
   enrollments,
@@ -25,7 +42,7 @@ export default function StudentsTable({
 }: {
   enrollments: AcademyEnrollment[];
   // By enrollment id. Never pass whole courses here: they hold test answers.
-  rows: Record<string, { course: string; progress: number }>;
+  rows: Record<string, { course: string; progress: number; grade: GradeSummary | null }>;
   intakes: { id: string; name: string; course: string }[];
   pendingTargetIds: Set<string>;
   // Everything done, certificate not issued yet.
@@ -120,6 +137,7 @@ export default function StudentsTable({
                 <th className="px-5 py-3">Course</th>
                 {showTeachers && <th className="px-5 py-3">Teacher</th>}
                 <th className="px-5 py-3">Progress</th>
+                <th className="px-5 py-3">Grade</th>
                 <th className="px-5 py-3">Certificate</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
@@ -155,6 +173,9 @@ export default function StudentsTable({
                     )}
                     <td className="px-5 py-3 text-brand-gray dark:text-white/60">{row?.progress ?? 0}%</td>
                     <td className="px-5 py-3">
+                      <GradeCell grade={row?.grade ?? null} />
+                    </td>
+                    <td className="px-5 py-3">
                       {e.certificateIssued && <BadgeCheck size={16} className="text-brand-blue" />}
                       {readyIds.has(e.id) && (
                         <span className="whitespace-nowrap rounded-full bg-status-good/15 px-2 py-0.5 text-xs font-semibold text-status-good">
@@ -182,7 +203,7 @@ export default function StudentsTable({
               }))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={showTeachers ? 7 : 6} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
+                  <td colSpan={showTeachers ? 8 : 7} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
                     {enrollments.length === 0 ? (showTeachers ? "No students enrolled yet." : "No students assigned to you yet.") : "No students match."}
                   </td>
                 </tr>

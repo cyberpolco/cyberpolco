@@ -25,6 +25,7 @@ import ReceiptUploadForm from "@/app/admin/_components/ReceiptUploadForm";
 import { TeacherForm } from "@/app/admin/academy/_components/CertificateForms";
 import { possibleTeachers, teacherFor } from "@/lib/certificates/teacher";
 import CertificatePanel from "./CertificatePanel";
+import GradesPanel from "./GradesPanel";
 import StudentLessonList from "./StudentLessonList";
 import IntakeSelect from "./IntakeSelect";
 import LessonAvailabilityForm, { type AvailabilityRow } from "./LessonAvailabilityForm";
@@ -96,6 +97,7 @@ export default async function StudentDetailPage({
       id: i.id,
       label: `${i.nameEn} (${formatShortDate(i.startDate, "en")} to ${formatShortDate(i.endDate, "en")})`,
     }));
+  const standing = course && courseStanding(enrollment, course, submissions, now);
   const hasLinkedAccount = users.some((u) => u.linkedId === enrollment.id);
   const teachers = possibleTeachers(users);
   const assignedTeacher = teachers.find((u) => u.id === enrollment.teacherId);
@@ -192,11 +194,11 @@ export default async function StudentDetailPage({
             </div>
           )}
 
-          {course && (
+          {course && standing && (
             <CertificatePanel
               enrollment={enrollment}
               course={course}
-              standing={courseStanding(enrollment, course, submissions, now)}
+              standing={standing}
               certificates={certificates}
               users={users}
               language={registrationLocale ?? "fr"}
@@ -286,6 +288,8 @@ export default async function StudentDetailPage({
               completedLessonIds={enrollment.completedLessonIds}
             />
           </div>
+
+          {course && standing && <GradesPanel course={course} submissions={submissions} standing={standing} />}
 
           <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
             <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">
