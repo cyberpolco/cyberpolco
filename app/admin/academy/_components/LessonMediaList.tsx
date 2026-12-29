@@ -2,12 +2,18 @@ import { Headphones, SquarePlay } from "lucide-react";
 import { youtubeEmbedUrl, type LessonMedia } from "@/lib/academy/lesson-media";
 import { fileHref } from "@/lib/files/href";
 
-/** A lesson's videos and audios, in order. Nothing loads until it's played or, for videos, scrolled to. */
-export default function LessonMediaList({ media }: { media: LessonMedia[] | undefined }) {
+/** Videos and audios of a lesson, test or question, in order. Nothing loads until it's played or, for videos, scrolled to. */
+export default function LessonMediaList({
+  media,
+  className = "mt-6 max-w-3xl",
+}: {
+  media: LessonMedia[] | undefined;
+  className?: string;
+}) {
   if (!media?.length) return null;
 
   return (
-    <ul className="mt-6 max-w-3xl space-y-5">
+    <ul className={`space-y-5 ${className}`}>
       {media.map((m) => {
         const Icon = m.kind === "video" ? SquarePlay : Headphones;
         return (

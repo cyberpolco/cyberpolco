@@ -15,6 +15,7 @@ import LockedTest from "@/app/admin/academy/_components/learner/LockedTest";
 import HandInSaved from "@/app/admin/academy/_components/learner/HandInSaved";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
+import LessonMediaList from "@/app/admin/academy/_components/LessonMediaList";
 import QuizQuestions from "@/app/admin/academy/_components/QuizQuestions";
 import NextStepLink from "@/app/admin/academy/_components/NextStepLink";
 import { formatDateTime } from "@/lib/utils/date-format";
@@ -133,6 +134,7 @@ export default async function QuizPage({
           </Link>
         )}
 
+        <LessonMediaList media={quiz.media} />
         <div className="mt-6 space-y-4">
           {quiz.questions.map((q, i) => {
             const answer = answersByQuestion.get(q.id);
@@ -141,6 +143,7 @@ export default async function QuizPage({
                 <p className="text-sm font-medium text-brand-dark dark:text-white">
                   {i + 1}. {q.text}
                 </p>
+                <LessonMediaList media={q.media} className="mt-3" />
 
                 {q.type === "multiple_choice" && (
                   <div className="mt-2 space-y-1 text-sm">

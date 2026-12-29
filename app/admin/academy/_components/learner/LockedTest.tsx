@@ -87,7 +87,7 @@ export default function LockedTest({
   const facts = [
     ...(opensOn ? [{ icon: CalendarClock, name: l.opensOn, value: opensOn, wide: true }] : []),
     { icon: Timer, name: l.timeToAnswer, value: minutes ? t.quiz.minutes(minutes) : l.noLimit },
-    { icon: DoorOpen, name: l.staysOpen, value: l.untilDone },
+    { icon: DoorOpen, name: l.closes, value: l.neverCloses },
     { icon: Repeat, name: l.attempts, value: String(attempts) },
     ...(questions > 0 ? [{ icon: FileQuestion, name: l.questions, value: String(questions) }] : []),
   ];

@@ -26,8 +26,16 @@ function toItem(m: LessonMedia): Item {
     : { ...blank, id: m.id, kind: m.kind, title: m.title, url: m.url, fileName: m.fileName };
 }
 
-/** A lesson's videos and audios in the course form. parseLessonMedia reads its fields. */
-export default function LessonMediaEditor({ namePrefix, media }: { namePrefix: string; media?: LessonMedia[] }) {
+/** Videos and audios of a lesson, test or question in the course form. parseLessonMedia reads its fields. */
+export default function LessonMediaEditor({
+  namePrefix,
+  media,
+  hint,
+}: {
+  namePrefix: string;
+  media?: LessonMedia[];
+  hint?: string;
+}) {
   const [items, setItems] = useState<Item[]>(() => (media ?? []).map(toItem));
 
   function add(kind: Item["kind"]) {
@@ -53,6 +61,7 @@ export default function LessonMediaEditor({ namePrefix, media }: { namePrefix: s
     <div className="mt-2 rounded-lg border border-black/10 p-2.5 dark:border-white/15">
       <input type="hidden" name={`${namePrefix}_mediaCount`} value={items.length} />
       <p className="text-xs font-bold uppercase tracking-wide text-brand-blue">Videos and audios</p>
+      {hint && <p className="mt-0.5 text-xs text-brand-gray dark:text-white/60">{hint}</p>}
 
       {items.map((item, k) => {
         const name = (field: string) => `${namePrefix}_media_${k}_${field}`;

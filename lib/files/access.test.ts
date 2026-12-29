@@ -143,6 +143,22 @@ describe("canOpenFile", () => {
     expect(await canOpenFile(student, "lesson-materials", URL_)).toBe(false);
   });
 
+  it("opens a test's audio only once the test is open, to students who paid", async () => {
+    const media = [{ id: "a", kind: "audio", title: "A", url: URL_, fileName: "a.mp3" }];
+    const setUpTest = (availableAt: string | null, feePaid = true) => {
+      setUp({ enrollment: { feePaid } });
+      vi.mocked(academy.getAcademyCourseById).mockResolvedValue({
+        id: "k1", selfPacedFeeCents: 1000, classroomFeeCents: 1000, finalExam: null,
+        modules: [{ lessons: [], test: { id: "t", title: "T", availableAt, questions: [{ id: "q", media }] } }],
+      } as never);
+      return canOpenFile(student, "lesson-audio", URL_);
+    };
+    expect(await setUpTest("2020-01-01T00:00:00.000Z")).toBe(true);
+    expect(await setUpTest("2020-01-01T00:00:00.000Z", false)).toBe(false);
+    expect(await setUpTest("2999-01-01T00:00:00.000Z")).toBe(false);
+    expect(await setUpTest(null)).toBe(false);
+  });
+
   it("opens a lesson's audio by the same rules as its document", async () => {
     const audio = { materialUrl: null, media: [{ id: "a", kind: "audio", title: "A", url: URL_, fileName: "a.mp3" }] };
     setUp({ lesson: audio });

@@ -91,7 +91,7 @@ export default async function PendingChangesPage() {
                   <span className="font-semibold capitalize text-brand-dark dark:text-white">
                     {m.media.kind} {m.change}
                   </span>{" "}
-                  · {m.lessonTitle}
+                  · {m.title}
                 </p>
                 <LessonMediaList media={[m.media]} />
               </div>

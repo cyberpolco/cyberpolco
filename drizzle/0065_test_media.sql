@@ -1,0 +1,1 @@
+ALTER TABLE "academy_quiz_questions" ADD COLUMN "media" jsonb;

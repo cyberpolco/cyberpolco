@@ -29,7 +29,12 @@ export type Lesson = {
   availableAt?: string | null;
 };
 
-type QuizQuestionBase = { id: string; text: string };
+type QuizQuestionBase = {
+  id: string;
+  text: string;
+  // Videos and audios for this question, e.g. "Listen, then choose".
+  media?: LessonMedia[];
+};
 
 export type MultipleChoiceQuestion = QuizQuestionBase & {
   type: "multiple_choice";
@@ -63,6 +68,8 @@ export type Quiz = {
   // Module tests only: 1 (also when absent) or 2. The final exam has its own
   // retake rule, see lib/academy/standing.ts.
   maxAttempts?: number;
+  // Videos and audios for the whole test, above the questions.
+  media?: LessonMedia[];
   questions: QuizQuestion[];
 };
 export type Module = { id: string; title: string; lessons: Lesson[]; test: Quiz | null };
@@ -159,7 +166,7 @@ export type AcademyEnrollment = {
 // row shape mirrors QuizQuestion's discriminated union with flat nullable
 // columns per variant (see schema.ts for why).
 function questionRowToQuizQuestion(row: typeof academyQuizQuestionsTable.$inferSelect): QuizQuestion {
-  const base = { id: row.id, text: row.text };
+  const base = { id: row.id, text: row.text, ...(row.media?.length && { media: row.media }) };
   if (row.type === "multiple_choice") {
     return {
       ...base,
@@ -186,6 +193,7 @@ function quizQuestionToRow(quizId: string, order: number, q: QuizQuestion) {
     order,
     type: q.type,
     text: q.text,
+    media: q.media?.length ? q.media : null,
     options: q.type === "free_text" ? null : q.options,
     correctOptionIndex: q.type === "multiple_choice" ? q.correctOptionIndex : null,
     correctOptionIndexes: q.type === "multiple_select" ? q.correctOptionIndexes : null,
@@ -268,12 +276,13 @@ export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<Acad
   return hydrated;
 }
 
-const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts }: Quiz) => ({
+const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts, media }: Quiz) => ({
   id,
   title,
   availableAt,
   timeLimitMinutes: timeLimitMinutes ?? null,
   maxAttempts: maxAttempts ?? 1,
+  media: media ?? [],
 });
 
 // Full-replace semantics for a course's quiz questions, matching QuizEditor's

@@ -378,6 +378,8 @@ type AcademyQuiz = {
   timeLimitMinutes?: number | null;
   // Module tests only: 1 (also when absent) or 2, the best mark counting.
   maxAttempts?: number;
+  // Videos and audios above the questions. A question can have its own too.
+  media?: LessonMedia[];
 };
 type AcademyModule = { id: string; title: string; lessons: AcademyLesson[]; test: AcademyQuiz | null };
 type LocalizedCourseText = { title: string; description: string };
@@ -428,6 +430,7 @@ export const academyQuizQuestions = pgTable("academy_quiz_questions", {
   order: integer("order").notNull(),
   type: text("type", { enum: ["multiple_choice", "multiple_select", "free_text"] }).notNull(),
   text: text("text").notNull(),
+  media: jsonb("media").$type<LessonMedia[] | null>(),
   options: jsonb("options").$type<string[] | null>(), // multiple_choice / multiple_select only
   correctOptionIndex: integer("correct_option_index"), // multiple_choice only
   correctOptionIndexes: jsonb("correct_option_indexes").$type<number[] | null>(), // multiple_select only, all-or-nothing set

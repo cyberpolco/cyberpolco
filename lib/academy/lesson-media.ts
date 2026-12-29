@@ -1,4 +1,4 @@
-// Videos and audios in a lesson. No server code here: the course editor uses it too.
+// Videos and audios in a lesson or a test. No server code here: the course editor uses it too.
 
 /** Videos are YouTube links (only the id is kept); audios are files in our private store. */
 export type LessonMedia =
@@ -69,15 +69,38 @@ export function lessonUsesFile(lesson: { materialUrl: string | null; media?: Les
   return lesson.materialUrl === url || (lesson.media ?? []).some((m) => m.kind === "audio" && m.url === url);
 }
 
-type WithLessons = { modules: { lessons: { title: string; media?: LessonMedia[] }[] }[] };
-export type MediaChange = { change: "added" | "changed" | "removed"; lessonTitle: string; media: LessonMedia };
+type WithMedia = { media?: LessonMedia[] };
+type TestWithMedia = WithMedia & { title: string; questions?: WithMedia[] };
+
+/** Everything played in a test: its own, then each question's. */
+function testMedia(test: TestWithMedia): { title: string; media: LessonMedia }[] {
+  return [
+    ...(test.media ?? []).map((media) => ({ title: test.title, media })),
+    ...(test.questions ?? []).flatMap((q, i) =>
+      (q.media ?? []).map((media) => ({ title: `${test.title}, question ${i + 1}`, media }))
+    ),
+  ];
+}
+
+export function testUsesFile(test: TestWithMedia, url: string): boolean {
+  return testMedia(test).some(({ media }) => media.kind === "audio" && media.url === url);
+}
+
+type CourseWithMedia = {
+  modules: { lessons: (WithMedia & { title: string })[]; test?: TestWithMedia | null }[];
+  finalExam?: TestWithMedia | null;
+};
+export type MediaChange = { change: "added" | "changed" | "removed"; title: string; media: LessonMedia };
 
 /** What a proposed course edit does to its videos and audios, for the approval page. */
-export function mediaChanges(before: WithLessons | undefined, after: WithLessons): MediaChange[] {
-  const all = (course: WithLessons | undefined) =>
-    (course?.modules ?? []).flatMap((m) =>
-      m.lessons.flatMap((l) => (l.media ?? []).map((media) => ({ lessonTitle: l.title, media })))
-    );
+export function mediaChanges(before: CourseWithMedia | undefined, after: CourseWithMedia): MediaChange[] {
+  const all = (course: CourseWithMedia | undefined) => [
+    ...(course?.modules ?? []).flatMap((m) => [
+      ...m.lessons.flatMap((l) => (l.media ?? []).map((media) => ({ title: l.title, media }))),
+      ...(m.test ? testMedia(m.test) : []),
+    ]),
+    ...(course?.finalExam ? testMedia(course.finalExam) : []),
+  ];
   const content = (m: LessonMedia) => [m.kind, m.title, m.kind === "video" ? m.youtubeId : m.url].join("\n");
   const old = new Map(all(before).map((x) => [x.media.id, x]));
   const kept = new Set<string>();

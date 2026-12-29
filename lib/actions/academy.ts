@@ -112,19 +112,20 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
   const title = field(formData, `${prefix}_title`);
   const availableAtRaw = field(formData, `${prefix}_availableAt`);
   const questionCount = Number(formData.get(`${prefix}_questionCount`) || 0);
-  if (!title && !availableAtRaw && questionCount === 0) return null;
+  const media = parseLessonMedia(formData, prefix, isLessonAudio);
+  if (!title && !availableAtRaw && questionCount === 0 && media.length === 0) return null;
 
   const questions: QuizQuestion[] = [];
   for (let j = 0; j < questionCount; j++) {
     const id = field(formData, `${prefix}_question_${j}_id`) || crypto.randomUUID();
     const text = field(formData, `${prefix}_question_${j}_text`);
+    const shared = { id, text, media: parseLessonMedia(formData, `${prefix}_question_${j}`, isLessonAudio) };
     const type = field(formData, `${prefix}_question_${j}_type`) || "multiple_choice";
 
     if (type === "free_text") {
       questions.push({
-        id,
+        ...shared,
         type: "free_text",
-        text,
         rubric: field(formData, `${prefix}_question_${j}_rubric`),
         modelAnswer: field(formData, `${prefix}_question_${j}_modelAnswer`),
       });
@@ -141,12 +142,11 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
       const correctOptionIndexes = formData
         .getAll(`${prefix}_question_${j}_correctOptionIndexes`)
         .map((v) => Number(v));
-      questions.push({ id, type: "multiple_select", text, options, correctOptionIndexes });
+      questions.push({ ...shared, type: "multiple_select", options, correctOptionIndexes });
     } else {
       questions.push({
-        id,
+        ...shared,
         type: "multiple_choice",
-        text,
         options,
         correctOptionIndex: Number(formData.get(`${prefix}_question_${j}_correctOption`) || 0),
       });
@@ -160,6 +160,7 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
     // The final exam's form has no such field.
     maxAttempts: field(formData, `${prefix}_maxAttempts`) === "2" ? 2 : 1,
     timeLimitMinutes: parseWholeNumber(formData, `${prefix}_timeLimitMinutes`, "time limit", 1, MAX_TIME_LIMIT_MINUTES),
+    media,
     questions,
   };
 }

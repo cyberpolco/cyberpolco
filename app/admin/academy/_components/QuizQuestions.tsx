@@ -1,5 +1,6 @@
 import type { GivenAnswers } from "@/lib/academy/timed-test";
 import type { Quiz } from "@/lib/db/academy";
+import LessonMediaList from "./LessonMediaList";
 import { getPortalI18n } from "@/lib/i18n/portal";
 
 /**
@@ -24,6 +25,7 @@ export default async function QuizQuestions({
 
   return (
     <>
+      <LessonMediaList media={quiz.media} className="" />
       {quiz.questions.map((q, i) => (
         <fieldset
           key={q.id}
@@ -35,6 +37,7 @@ export default async function QuizQuestions({
             {t.quiz.questionOf(i + 1, quiz.questions.length)}
           </p>
           <p className="mt-1 font-medium leading-snug text-brand-dark dark:text-white">{q.text}</p>
+          <LessonMediaList media={q.media} className="mt-3" />
 
           {q.type === "multiple_choice" && (
             <div className="mt-3 space-y-2">

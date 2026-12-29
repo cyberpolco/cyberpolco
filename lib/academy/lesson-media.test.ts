@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mediaChanges, parseLessonMedia, parseYoutubeId, type LessonMedia } from "./lesson-media";
+import { mediaChanges, parseLessonMedia, parseYoutubeId, testUsesFile, type LessonMedia } from "./lesson-media";
 
 const ID = "dQw4w9WgXcQ";
 
@@ -77,4 +77,22 @@ describe("mediaChanges", () => {
     expect(mediaChanges(course(), course())).toEqual([]);
     expect(mediaChanges(undefined, course([video("a")]))).toHaveLength(1);
   });
+
+  it("covers module tests, their questions and the final exam", () => {
+    const after = {
+      modules: [{ lessons: [], test: { title: "Test 1", media: [video("a")], questions: [{}, { media: [video("b")] }] } }],
+      finalExam: { title: "Exam", questions: [{ media: [video("c")] }] },
+    };
+    expect(mediaChanges(undefined, after).map((c) => [c.title, c.media.id])).toEqual([
+      ["Test 1", "a"],
+      ["Test 1, question 2", "b"],
+      ["Exam, question 1", "c"],
+    ]);
+  });
+});
+
+it("finds an audio on the test or on one of its questions", () => {
+  const audio = (url: string): LessonMedia => ({ id: url, kind: "audio", title: "A", url, fileName: "a.mp3" });
+  const test = { title: "T", media: [audio("one")], questions: [{}, { media: [audio("two")] }] };
+  expect(["one", "two", "three"].map((url) => testUsesFile(test, url))).toEqual([true, true, false]);
 });

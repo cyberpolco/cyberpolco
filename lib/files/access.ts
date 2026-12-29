@@ -2,14 +2,16 @@ import type { SessionPayload } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
 import { canOpenStudent, reachableCourseIds } from "@/lib/academy/teacher-access";
 import { courseHasFee } from "@/lib/academy/pricing";
-import { lessonUsesFile } from "@/lib/academy/lesson-media";
+import { lessonUsesFile, testUsesFile } from "@/lib/academy/lesson-media";
 import { lessonAvailability } from "@/lib/academy/availability";
+import { isQuizAvailable } from "@/lib/academy/quiz";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import {
   getAcademyCourses,
   getAcademyEnrollmentById,
   getAcademyEnrollments,
   getEnrollmentsByStudentId,
+  type AcademyCourse,
   type AcademyEnrollment,
 } from "@/lib/db/academy";
 import { getReceiptsByFileUrl } from "@/lib/db/receipts";
@@ -80,16 +82,21 @@ async function canOpenReceipt(session: SessionPayload, url: string): Promise<boo
   return receipts.some((r) => r.referenceType === "academy_fee" && enrollmentIds.includes(r.referenceId));
 }
 
+const testsOf = (course: AcademyCourse) =>
+  [...course.modules.map((m) => m.test), course.finalExam].filter((t) => !!t);
+
 /** Files in the courses they teach, once a super admin has approved them. */
 async function teachesLesson(session: SessionPayload, url: string): Promise<boolean> {
   const taught = await reachableCourseIds(session);
-  const using = (await getAcademyCourses()).filter((c) =>
-    c.modules.some((m) => m.lessons.some((l) => lessonUsesFile(l, url)))
+  const using = (await getAcademyCourses()).filter(
+    (c) =>
+      c.modules.some((m) => m.lessons.some((l) => lessonUsesFile(l, url))) ||
+      testsOf(c).some((t) => testUsesFile(t, url))
   );
   return using.some((c) => taught === null || taught.has(c.id));
 }
 
-/** The lesson page's own rules: enrolled, fee paid, lesson open. */
+/** The lesson and test pages' own rules: enrolled, fee paid, lesson or test open. */
 async function canOpenLesson(session: SessionPayload, url: string): Promise<boolean> {
   const now = new Date();
   for (const enrollment of await ownEnrollments(session)) {
@@ -97,6 +104,7 @@ async function canOpenLesson(session: SessionPayload, url: string): Promise<bool
     if (!course || (courseHasFee(course) && !enrollment.feePaid)) continue;
     const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => lessonUsesFile(l, url));
     if (lessons.some((l) => lessonAvailability(enrollment, l, now).available)) return true;
+    if (testsOf(course).some((t) => isQuizAvailable(t, now) && testUsesFile(t, url))) return true;
   }
   return false;
 }

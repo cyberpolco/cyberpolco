@@ -3,15 +3,19 @@
 import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { MAX_TIME_LIMIT_MINUTES } from "@/lib/academy/timed-test";
+import type { LessonMedia } from "@/lib/academy/lesson-media";
 import type { Quiz } from "@/lib/db/academy";
+import LessonMediaEditor from "./LessonMediaEditor";
 import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 type QuestionType = "multiple_choice" | "multiple_select" | "free_text";
 
-type QuestionRow =
+// `media` is what was saved: LessonMediaEditor keeps the changes.
+type QuestionRow = { media?: LessonMedia[] } & (
   | { key: string; id?: string; type: "multiple_choice"; text: string; options: string[]; correctOptionIndex: number }
   | { key: string; id?: string; type: "multiple_select"; text: string; options: string[]; correctOptionIndexes: number[] }
-  | { key: string; id?: string; type: "free_text"; text: string; rubric: string; modelAnswer: string };
+  | { key: string; id?: string; type: "free_text"; text: string; rubric: string; modelAnswer: string }
+);
 
 const TYPE_LABELS: Record<QuestionType, string> = {
   multiple_choice: "Multiple choice (single answer)",
@@ -72,7 +76,7 @@ export default function QuizEditor({
     setQuestions((qs) =>
       qs.map((q): QuestionRow => {
         if (q.key !== key) return q;
-        const shared = { key: q.key, id: q.id, text: q.text };
+        const shared = { key: q.key, id: q.id, text: q.text, media: q.media };
         if (type === "multiple_choice") return { ...shared, type, options: ["", ""], correctOptionIndex: 0 };
         if (type === "multiple_select") return { ...shared, type, options: ["", ""], correctOptionIndexes: [] };
         return { ...shared, type, rubric: "", modelAnswer: "" };
@@ -191,6 +195,12 @@ export default function QuizEditor({
           " The exam has one attempt, plus one retake 72 hours after a result below the pass mark."}
       </p>
 
+      <LessonMediaEditor
+        namePrefix={namePrefix}
+        media={quiz?.media}
+        hint="Shown above the questions, for example one recording for several questions. Students can replay it."
+      />
+
       <div className="mt-3 space-y-3">
         {questions.map((q, qi) => (
           <div key={q.key} className="rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-brand-dark-2 p-3">
@@ -231,6 +241,12 @@ export default function QuizEditor({
                 <Trash2 size={14} />
               </button>
             </div>
+
+            <LessonMediaEditor
+              namePrefix={`${namePrefix}_question_${qi}`}
+              media={q.media}
+              hint="For this question only."
+            />
 
             {(q.type === "multiple_choice" || q.type === "multiple_select") && (
               <div className="mt-2 space-y-1.5">
