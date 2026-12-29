@@ -118,6 +118,24 @@ export default function CourseForm({
       {course && <input type="hidden" name="createdAt" value={course.createdAt} />}
       <input type="hidden" name="moduleCount" value={modules.length} />
 
+      <label className="block max-w-xl">
+        <span className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Slug</span>
+        <input
+          name="slug"
+          value={slug}
+          onChange={(e) => {
+            setSlug(typedSlug(e.target.value));
+            // Emptied: back to following the title.
+            setSlugEdited(e.target.value !== "");
+          }}
+          className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
+        />
+        <span className="mt-1 block text-xs text-brand-gray dark:text-white/60">
+          Filled in from the English title. Edit it to choose your own, or leave it blank to use the title. If another
+          course already has it, a number is added.
+        </span>
+      </label>
+
       <div>
         <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Course ID</label>
         {course?.courseId ? (
@@ -264,24 +282,6 @@ export default function CourseForm({
           </div>
         </fieldset>
       </div>
-
-      <label className="block max-w-xl">
-        <span className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Slug</span>
-        <input
-          name="slug"
-          value={slug}
-          onChange={(e) => {
-            setSlug(typedSlug(e.target.value));
-            // Emptied: back to following the title.
-            setSlugEdited(e.target.value !== "");
-          }}
-          className="w-full rounded-lg border border-black/10 dark:border-white/15 px-4 py-2.5 dark:bg-white/5 dark:text-white"
-        />
-        <span className="mt-1 block text-xs text-brand-gray dark:text-white/60">
-          Filled in from the English title. Edit it to choose your own, or leave it blank to use the title. If another
-          course already has it, a number is added.
-        </span>
-      </label>
 
       <div>
         <div className="flex items-center justify-between">
