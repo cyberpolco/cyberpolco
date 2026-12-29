@@ -62,7 +62,8 @@ export default function AuthPageBackground({
         {homeLabel}
       </Link>
 
-      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-white/10 bg-white p-8 shadow-xl">
+      {/* White in dark mode too, so its text must stay dark. */}
+      <div className="always-light relative z-10 w-full max-w-sm rounded-2xl border border-white/10 bg-white p-8 text-brand-dark shadow-xl">
         {children}
       </div>
 

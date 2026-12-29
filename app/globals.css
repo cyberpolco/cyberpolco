@@ -5,9 +5,10 @@
  * Toggle-controlled (not OS-controlled) dark mode: `dark:` variants apply
  * whenever a `.dark` class is present on an ancestor. Only the admin
  * section's own <html> (app/admin/layout.tsx) ever gets that class, so the
- * public marketing site is unaffected.
+ * public marketing site is unaffected. `.always-light` keeps a part light in
+ * dark mode, like the white card of the login pages.
  */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.always-light, .always-light *)));
 
 /*
   Display font (Infinite Justice) and heading font (Telegraf) are licensed
