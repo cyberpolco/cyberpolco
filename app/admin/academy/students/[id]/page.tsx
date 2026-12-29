@@ -300,6 +300,13 @@ export default async function StudentDetailPage({
               submissions={submissions}
               standing={standing}
               started={started}
+              noClosingReason={
+                isSelfPaced
+                  ? "this student is self-paced"
+                  : enrollment.intakeId
+                    ? "none is set in this student's intake"
+                    : "none is set on the course"
+              }
               now={now}
             />
           )}

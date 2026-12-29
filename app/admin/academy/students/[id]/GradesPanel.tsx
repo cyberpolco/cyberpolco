@@ -7,6 +7,7 @@ import { GiveZeroForm, ReopenTestForm } from "./MissedTestForms";
 
 export default function GradesPanel({
   enrollmentId,
+  noClosingReason,
   started,
   now,
   course,
@@ -14,6 +15,8 @@ export default function GradesPanel({
   standing,
 }: {
   enrollmentId: string;
+  /** Why a test has no closing date for this student. */
+  noClosingReason: string;
   /** Tests they started, handed in or not. */
   started: Set<string>;
   now: Date;
@@ -30,6 +33,7 @@ export default function GradesPanel({
       ...g,
       inProgress,
       zeroGiven,
+      closes: quiz?.closesAt ? `Closes ${formatDateTime(quiz.closesAt)} (Kinshasa time)` : `No closing date: ${noClosingReason}`,
       closedAt: ((g.status === "not_taken" && !inProgress) || (zeroGiven && g.attemptsUsed === 1)) && isQuizClosed(quiz, now) ? quiz!.closesAt! : null,
     };
   });
@@ -54,6 +58,9 @@ export default function GradesPanel({
                       {g.isExam && g.attemptsUsed > 1 ? "Retake handed in" : "Handed in"} {formatDateTime(g.submittedAt)}
                       {!g.isExam && g.attemptsUsed > 1 && g.status === "graded" && " · best of 2 attempts"}
                     </p>
+                  )}
+                  {g.status === "not_taken" && !g.closedAt && (
+                    <p className="text-xs text-brand-gray dark:text-white/60">{g.closes}</p>
                   )}
                   {g.closedAt && (
                     <>
