@@ -68,7 +68,8 @@ export type Quiz = {
   // Module tests only: 1 (also when absent) or 2. The final exam has its own
   // retake rule, see lib/academy/standing.ts.
   maxAttempts?: number;
-  // When it closes for whoever hasn't started it; null or absent = never.
+  // When it closes for whoever hasn't started it; null or absent = never. Comes
+  // from the student's intake (courseForLearner), never stored on the course.
   closesAt?: string | null;
   // Videos and audios for the whole test, above the questions.
   media?: LessonMedia[];
@@ -280,13 +281,12 @@ export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<Acad
   return hydrated;
 }
 
-const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts, closesAt, media }: Quiz) => ({
+const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts, media }: Quiz) => ({
   id,
   title,
   availableAt,
   timeLimitMinutes: timeLimitMinutes ?? null,
   maxAttempts: maxAttempts ?? 1,
-  closesAt: closesAt ?? null,
   media: media ?? [],
 });
 

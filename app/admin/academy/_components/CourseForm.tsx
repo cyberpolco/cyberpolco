@@ -32,9 +32,12 @@ const PRICE_FIELDS: { name: string; mode: LearningMode; cents: (c?: AcademyCours
 
 export default function CourseForm({
   course,
+  hasIntakes = false,
   isSuperAdmin,
 }: {
   course?: AcademyCourse;
+  /** Classroom learners then follow the intake's dates, not the ones here. */
+  hasIntakes?: boolean;
   isSuperAdmin: boolean;
 }) {
   const creationYY = siteDay().slice(2, 4);
@@ -406,7 +409,7 @@ export default function CourseForm({
               </div>
 
               <div className="mt-4">
-                <QuizEditor namePrefix={`module_${i}_test`} label="Module Test" quiz={row.module?.test} choosesAttempts />
+                <QuizEditor namePrefix={`module_${i}_test`} label="Module Test" quiz={row.module?.test} choosesAttempts hasIntakes={hasIntakes} />
               </div>
             </div>
           ))}
@@ -420,7 +423,7 @@ export default function CourseForm({
 
       <div>
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-blue">Final Exam</h2>
-        <QuizEditor namePrefix="finalExam" label="Final Exam" quiz={course?.finalExam} />
+        <QuizEditor namePrefix="finalExam" label="Final Exam" quiz={course?.finalExam} hasIntakes={hasIntakes} />
       </div>
 
       <div>

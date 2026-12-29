@@ -378,8 +378,6 @@ type AcademyQuiz = {
   timeLimitMinutes?: number | null;
   // Module tests only: 1 (also when absent) or 2, the best mark counting.
   maxAttempts?: number;
-  // When it closes for whoever hasn't started it. Null or absent = never.
-  closesAt?: string | null;
   // Videos and audios above the questions. A question can have its own too.
   media?: LessonMedia[];
 };

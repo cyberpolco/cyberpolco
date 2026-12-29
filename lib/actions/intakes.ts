@@ -2,7 +2,6 @@
 
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
 import { fromDatetimeLocalValue } from "@/lib/utils/date-format";
 import { teacherAfterIntake, type Intake } from "@/lib/academy/intakes";
@@ -12,8 +11,6 @@ import { getAcademyCourseById, getAcademyEnrollmentById, setEnrollmentChoice } f
 import { deleteIntake, getIntakeById, saveIntake, setIntakeLearnersTeacher } from "@/lib/db/intakes";
 import { getUsers } from "@/lib/db/users";
 import { isIsoDate } from "@/lib/starlink/billing";
-
-const PAGE = "/admin/academy/intakes";
 
 export type IntakeFormState = { ok: boolean; message: string } | null;
 
@@ -100,18 +97,19 @@ export async function saveIntakeAction(_: IntakeFormState, formData: FormData): 
   }
   await logActivity(session, "intake.saved", { target: nameEn, targetId: intake.id, details: course.en.title });
   revalidatePath("/admin/academy", "layout");
-  redirect(`${PAGE}?saved=1`);
+  // No redirect: the course form on the same page may hold unsaved changes.
+  return { ok: true, message: "Intake saved." };
 }
 
 export async function deleteIntakeAction(formData: FormData) {
   const session = await requireRole(["super_admin"]);
   const id = field(formData, "id");
   const intake = await getIntakeById(id);
-  if (!intake) redirect(PAGE);
-  if (!(await deleteIntake(id))) redirect(`${PAGE}?error=has-learners`);
-  await logActivity(session, "intake.deleted", { target: intake.nameEn, targetId: id });
+  const deleted = intake && (await deleteIntake(id));
   revalidatePath("/admin/academy", "layout");
-  redirect(PAGE);
+  // The page offers this only for an empty intake: a student joined meanwhile.
+  if (!deleted) throw new Error("This intake has students.");
+  await logActivity(session, "intake.deleted", { target: intake.nameEn, targetId: id });
 }
 
 /** Puts a student in an intake, moves them to another, or takes them out. */

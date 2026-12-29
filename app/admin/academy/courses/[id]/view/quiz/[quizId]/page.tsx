@@ -21,13 +21,12 @@ export default async function QuizViewPage({ params }: { params: Promise<{ id: s
         {quiz.timeLimitMinutes ? ` Time limit: ${quiz.timeLimitMinutes} minutes.` : " No time limit."}
         {quiz.maxAttempts === 2 && " Learners have 2 attempts: the best mark counts."}
         <span className="mt-1 block font-semibold">
-          {quiz.availableAt ? `Opens ${formatDateTime(quiz.availableAt)}` : "No opening date: hidden from learners"}
-          {" · "}
-          {quiz.closesAt ? `Closes ${formatDateTime(quiz.closesAt)}` : "No closing date"} (Kinshasa time)
+          {quiz.availableAt
+            ? `Opens ${formatDateTime(quiz.availableAt)} (Kinshasa time)`
+            : "No opening date: hidden from learners"}
         </span>
         <span className="mt-1 block text-xs">
-          These are the course&apos;s own dates. Learners in an intake follow the intake&apos;s dates, and tests never close
-          for self-paced learners.
+          This is the course&apos;s own date. Learners in an intake follow the opening and closing dates of that intake.
         </span>
       </p>
       {/* No form around it, and every field is disabled. */}

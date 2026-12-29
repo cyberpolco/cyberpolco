@@ -121,6 +121,9 @@ describe("withIntakeDates", () => {
     expect(closing("classroom", { t1: later })).toBe(later);
     expect(closing("classroom", { t1: "2027-02-01T00:00:00.000Z", exam: later })).toBe(closed);
     expect(closing("self_paced", {})).toBeNull();
+    // One saved on the course itself, before closing dates moved to intakes.
+    const old = { ...full, finalExam: { ...full.finalExam, closesAt: closed } };
+    expect(courseForLearner(old, undefined, { learningMode: "classroom", testReopenings: {} }).finalExam?.closesAt).toBeNull();
   });
 
   it("changes nothing without an intake", () => {

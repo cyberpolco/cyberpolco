@@ -305,7 +305,7 @@ export default async function StudentDetailPage({
                   ? "this student is self-paced"
                   : enrollment.intakeId
                     ? "none is set in this student's intake"
-                    : "none is set on the course"
+                    : "this student isn't in an intake"
               }
               now={now}
             />

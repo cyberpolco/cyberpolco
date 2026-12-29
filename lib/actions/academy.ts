@@ -112,11 +112,6 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
   if (!title && !availableAtRaw && questionCount === 0 && media.length === 0) return null;
 
   const availableAt = fromDatetimeLocalValue(availableAtRaw);
-  const closesAt = fromDatetimeLocalValue(field(formData, `${prefix}_closesAt`));
-  if (availableAt && closesAt && closesAt <= availableAt) {
-    throw new Error(`"${title || "A test"}" closes before it opens. Check its dates.`);
-  }
-
   const questions: QuizQuestion[] = [];
   for (let j = 0; j < questionCount; j++) {
     const id = field(formData, `${prefix}_question_${j}_id`) || crypto.randomUUID();
@@ -159,7 +154,6 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
     id: field(formData, `${prefix}_id`) || crypto.randomUUID(),
     title,
     availableAt,
-    closesAt,
     // The final exam's form has no such field.
     maxAttempts: field(formData, `${prefix}_maxAttempts`) === "2" ? 2 : 1,
     timeLimitMinutes: parseWholeNumber(formData, `${prefix}_timeLimitMinutes`, "time limit", 1, MAX_TIME_LIMIT_MINUTES),

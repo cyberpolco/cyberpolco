@@ -3,7 +3,6 @@ import { ChevronRight, FileQuestion } from "lucide-react";
 import BackLink from "@/app/admin/_components/BackLink";
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
 import { courseViewPath, requireCourseView } from "@/lib/academy/course-view";
-import { isQuizClosed } from "@/lib/academy/quiz";
 import { formatDateTime } from "@/lib/utils/date-format";
 import type { Quiz } from "@/lib/db/academy";
 
@@ -28,8 +27,7 @@ export default async function CourseViewPage({ params }: { params: Promise<{ id:
         <span className="block text-xs font-semibold uppercase tracking-wide text-brand-gray dark:text-white/50">{label}</span>
         <span className="block font-medium leading-snug text-brand-dark dark:text-white">{quiz.title}</span>
         <span className="mt-0.5 block text-xs text-brand-gray dark:text-white/60">
-          {quiz.availableAt ? (opens(quiz.availableAt) ?? (isQuizClosed(quiz, now) ? "Closed to the class" : "Open to the class")) : "Not scheduled for the class yet"}
-          {quiz.availableAt && quiz.closesAt && !isQuizClosed(quiz, now) && `, closes on ${formatDateTime(quiz.closesAt)}`}
+          {quiz.availableAt ? (opens(quiz.availableAt) ?? "Open to the class") : "Not scheduled for the class yet"}
         </span>
       </span>
       <ChevronRight size={18} className="shrink-0 text-brand-gray/50" />

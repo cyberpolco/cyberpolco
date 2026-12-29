@@ -1,5 +1,4 @@
 import type { AcademyCourse, Quiz } from "@/lib/db/academy";
-import { formatDateTime } from "@/lib/utils/date-format";
 
 // Type-only imports from lib/db/academy: see the note in ./progress.ts.
 
@@ -61,15 +60,14 @@ export function answersToMark(
   return useSaved || !inTime(attempt.expiresAt, now) ? attempt.answers : sent;
 }
 
-export type TestRuleChange = { title: string; rule: "Time limit" | "Attempts" | "Closing date"; before: string; after: string };
+export type TestRuleChange = { title: string; rule: "Time limit" | "Attempts"; before: string; after: string };
 
-/** Time limits, attempts and closing dates a proposed course changes, for whoever approves it. */
+/** Time limits and attempts a proposed course changes, for whoever approves it. */
 export function testRuleChanges(live: AcademyCourse | undefined, proposed: AcademyCourse): TestRuleChange[] {
   const quizzes = (c: AcademyCourse | undefined) =>
     c ? [...c.modules.map((m) => m.test), c.finalExam].filter((q): q is Quiz => !!q) : [];
   const limit = (q: Quiz | undefined) => (q?.timeLimitMinutes ? `${q.timeLimitMinutes} min` : "none");
   const attempts = (q: Quiz | undefined) => String(q?.maxAttempts ?? 1);
-  const closing = (q: Quiz | undefined) => (q?.closesAt ? formatDateTime(q.closesAt) : "none");
   const before = new Map(quizzes(live).map((q) => [q.id, q]));
   return quizzes(proposed)
     .flatMap((q): TestRuleChange[] => {
@@ -78,7 +76,6 @@ export function testRuleChanges(live: AcademyCourse | undefined, proposed: Acade
       return [
         { title, rule: "Time limit", before: limit(old), after: limit(q) },
         { title, rule: "Attempts", before: attempts(old), after: attempts(q) },
-        { title, rule: "Closing date", before: closing(old), after: closing(q) },
       ];
     })
     .filter((c) => c.before !== c.after);

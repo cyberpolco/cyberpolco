@@ -6,7 +6,7 @@ import { MAX_TIME_LIMIT_MINUTES } from "@/lib/academy/timed-test";
 import type { LessonMedia } from "@/lib/academy/lesson-media";
 import type { Quiz } from "@/lib/db/academy";
 import LessonMediaEditor from "./LessonMediaEditor";
-import { fromDatetimeLocalValue, toDatetimeLocalValue } from "@/lib/utils/date-format";
+import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 type QuestionType = "multiple_choice" | "multiple_select" | "free_text";
 
@@ -33,12 +33,15 @@ export default function QuizEditor({
   label,
   quiz,
   choosesAttempts = false,
+  hasIntakes = false,
 }: {
   namePrefix: string;
   label: string;
   quiz?: Quiz | null;
   // Module tests only: the final exam's retake follows the certificate rules.
   choosesAttempts?: boolean;
+  /** Then most students follow the intake's dates, not the ones here. */
+  hasIntakes?: boolean;
 }) {
   const counter = useRef(0);
   const [questions, setQuestions] = useState<QuestionRow[]>(() =>
@@ -109,8 +112,6 @@ export default function QuizEditor({
     );
   }
 
-  const [opensAt, setOpensAt] = useState(toDatetimeLocalValue(quiz?.availableAt ?? null));
-
   function toggleMultipleSelectCorrect(key: string, index: number) {
     setQuestions((qs) =>
       qs.map((q) => {
@@ -123,10 +124,6 @@ export default function QuizEditor({
     );
   }
 
-  // One minute after it opens.
-  const opens = fromDatetimeLocalValue(opensAt);
-  const firstClosing = opens ? toDatetimeLocalValue(new Date(new Date(opens).getTime() + 60_000).toISOString()) : undefined;
-
   return (
     <div className="rounded-xl border border-brand-blue/30 dark:border-brand-blue/40 bg-brand-blue/5 dark:bg-brand-blue/10 p-4">
       <input type="hidden" name={`${namePrefix}_id`} value={quiz?.id ?? ""} />
@@ -135,7 +132,7 @@ export default function QuizEditor({
       <h4 className="text-xs font-bold uppercase tracking-wide text-brand-blue">{label}</h4>
 
       <div className="mt-2 flex flex-wrap items-end gap-3">
-        <div className="flex-1">
+        <div className="min-w-56 flex-1">
           <label className="mb-1 block text-xs font-medium text-brand-gray dark:text-white/60">Title</label>
           <input
             name={`${namePrefix}_title`}
@@ -152,25 +149,6 @@ export default function QuizEditor({
             type="datetime-local"
             name={`${namePrefix}_availableAt`}
             defaultValue={toDatetimeLocalValue(quiz?.availableAt ?? null)}
-            onChange={(e) => setOpensAt(e.target.value)}
-            className="rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor={`${namePrefix}_closesAt`}
-            className="mb-1 block text-xs font-medium text-brand-gray dark:text-white/60"
-          >
-            Closes on (Kinshasa time)
-          </label>
-          {/* `min` stops a wrong date before the form is sent, where an error would lose what was typed. */}
-          <input
-            id={`${namePrefix}_closesAt`}
-            type="datetime-local"
-            name={`${namePrefix}_closesAt`}
-            min={firstClosing}
-            defaultValue={toDatetimeLocalValue(quiz?.closesAt ?? null)}
-            title="Leave empty: the test never closes"
             className="rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
@@ -221,9 +199,14 @@ export default function QuizEditor({
       </p>
 
       <p className="mt-2 text-xs text-brand-gray dark:text-white/60">
-        Without a closing date, the test never closes. An intake uses its own dates, and tests never close for self-paced
-        students.
+        The closing date is set in each intake. For students without an intake, the test never closes.
       </p>
+      {hasIntakes && (
+        <p className="mt-2 rounded-lg bg-status-warning/20 px-3 py-2 text-xs font-medium text-brand-dark dark:text-white">
+          This course has intakes. Students in an intake follow the opening and closing dates a super admin
+          sets in that intake, at the top of this page. The opening date here is only for students without an intake.
+        </p>
+      )}
 
       <LessonMediaEditor
         namePrefix={namePrefix}

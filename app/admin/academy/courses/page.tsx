@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getAcademyCourses } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { getIntakes } from "@/lib/db/intakes";
 import { reachableCourseIds } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -15,10 +16,11 @@ export default async function AcademyCoursesPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [allCourses, pendingChanges, reachable] = await Promise.all([
+  const [allCourses, pendingChanges, reachable, intakes] = await Promise.all([
     getAcademyCourses(),
     getPendingChanges("pending"),
     reachableCourseIds(session),
+    getIntakes(),
   ]);
   const courses = reachable ? allCourses.filter((c) => reachable.has(c.id)) : allCourses;
   const pendingTargetIds = new Set(
@@ -55,6 +57,7 @@ export default async function AcademyCoursesPage({
       <div className="mt-6">
         <CoursesTable
           courses={courses}
+          intakes={intakes}
           pendingTargetIds={pendingTargetIds}
           canDelete={session.role === "super_admin"}
         />

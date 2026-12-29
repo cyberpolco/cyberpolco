@@ -4,18 +4,29 @@ import DeleteButton from "@/app/admin/_components/DeleteButton";
 import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
 import { deleteAcademyCourseAction } from "@/lib/actions/academy";
 import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
+import { intakeStatus, type IntakeWithPlaces } from "@/lib/academy/intakes";
+import { todayIso } from "@/lib/starlink/billing";
 import type { AcademyCourse } from "@/lib/db/academy";
 
 // Must stay a server component: `courses` holds the tests' right answers.
 export default function CoursesTable({
   courses,
+  intakes,
   pendingTargetIds,
   canDelete,
 }: {
   courses: AcademyCourse[];
+  intakes: IntakeWithPlaces[];
   pendingTargetIds: Set<string>;
   canDelete: boolean;
 }) {
+  const today = todayIso();
+  const intakesLabel = (courseId: string) => {
+    const own = intakes.filter((i) => i.courseId === courseId);
+    const open = own.filter((i) => intakeStatus(i, today) === "open").length;
+    return own.length ? `${own.length} (${open} open)` : "None";
+  };
+
   return (
     <ListFilter
       placeholder="Search by title, Course ID or slug"
@@ -45,6 +56,7 @@ export default function CoursesTable({
                 <th className="px-5 py-3">Slug</th>
                 <th className="px-5 py-3">Modules</th>
                 <th className="px-5 py-3">Lessons</th>
+                <th className="px-5 py-3">Intakes</th>
                 <th className="px-5 py-3">Pricing</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
@@ -66,6 +78,7 @@ export default function CoursesTable({
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">
                     {c.modules.reduce((n, m) => n + m.lessons.length, 0)}
                   </td>
+                  <td className="px-5 py-3 text-brand-gray dark:text-white/60">{intakesLabel(c.id)}</td>
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">
                     {formatCoursePricing(c)}
                   </td>
@@ -94,7 +107,7 @@ export default function CoursesTable({
               ))}
               {courses.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
+                  <td colSpan={8} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
                     No courses yet.
                   </td>
                 </tr>

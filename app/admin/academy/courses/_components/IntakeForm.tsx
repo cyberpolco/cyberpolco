@@ -8,17 +8,15 @@ const FIELD =
   "w-full rounded-lg border border-black/10 px-3 py-2 text-sm dark:border-white/15 dark:bg-white/5 dark:text-white";
 const LABEL = "mb-1 block text-sm font-medium text-brand-dark dark:text-white";
 const HINT = "mt-1 block text-xs text-brand-gray dark:text-white/60";
-const CARD = "space-y-4 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2";
+const CARD = "space-y-4";
 
 export default function IntakeForm({
   courseId,
-  courseTitle,
   intake,
   teachers,
   groups,
 }: {
   courseId: string;
-  courseTitle: string;
   intake?: Intake;
   teachers: { id: string; name: string }[];
   groups: { id: string; title: string; items: { id: string; kind: "lesson" | "test"; title: string; opensAt: string; closesAt: string }[] }[];
@@ -36,14 +34,11 @@ export default function IntakeForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {intake && <input type="hidden" name="id" value={intake.id} />}
       <input type="hidden" name="courseId" value={courseId} />
 
       <div className={CARD}>
-        <p className="text-sm text-brand-gray dark:text-white/60">
-          Course: <span className="font-semibold text-brand-dark dark:text-white">{courseTitle}</span>
-        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <span className={LABEL}>Name in French</span>
@@ -141,8 +136,11 @@ export default function IntakeForm({
         )}
       </div>
 
-      {state && !state.ok && !pending && (
-        <p role="alert" className="text-sm text-status-critical">
+      {state && !pending && (
+        <p
+          role={state.ok ? "status" : "alert"}
+          className={`text-sm ${state.ok ? "text-status-good" : "text-status-critical"}`}
+        >
           {state.message}
         </p>
       )}

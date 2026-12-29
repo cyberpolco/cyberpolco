@@ -113,8 +113,8 @@ export function withIntakeDates<C extends Pick<AcademyCourse, "modules" | "final
 
 /**
  * The course as one learner follows it: their intake's dates, and the tests
- * reopened for them. Self-paced learners have no timetable, so tests never
- * close for them: someone joining late would find them all closed.
+ * reopened for them. Only an intake closes tests: self-paced learners have no
+ * timetable, and someone joining late would find them all closed.
  */
 export function courseForLearner<C extends Pick<AcademyCourse, "modules" | "finalExam">>(
   course: C,
@@ -123,8 +123,7 @@ export function courseForLearner<C extends Pick<AcademyCourse, "modules" | "fina
 ): C {
   const dated = withIntakeDates(course, intake);
   const own = (test: Quiz): Quiz => {
-    if (!test.closesAt) return test;
-    if (learningMode === "self_paced") return { ...test, closesAt: null };
+    if (!intake || !test.closesAt || learningMode === "self_paced") return { ...test, closesAt: null };
     const reopened = testReopenings[test.id];
     // The class's date may have been moved past the student's own since.
     return reopened && new Date(reopened) > new Date(test.closesAt) ? { ...test, closesAt: reopened } : test;
