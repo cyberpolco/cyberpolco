@@ -1,13 +1,17 @@
 import crypto from "crypto";
-import { and, desc, eq, ilike, lt, or } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "./client";
 import { activityLog } from "./schema";
 import type { ActivityAction } from "@/lib/activity/actions";
+import { searchWords } from "@/lib/utils/search";
 
 export type ActivityEntry = typeof activityLog.$inferSelect;
 
 export const ACTIVITY_PAGE_SIZE = 50;
 const RETENTION_MONTHS = 12;
+// The database's version of what lib/utils/search.ts does: letter for letter.
+const ACCENTED = "àáâãäçèéêëìíîïñòóôõöùúûüýÿÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ";
+const PLAIN = "aaaaaceeeeiiiinooooouuuuyyAAAAACEEEEIIIINOOOOOUUUUY";
 
 export async function addActivity(
   entry: Omit<ActivityEntry, "id" | "at" | "action"> & { action: ActivityAction }
@@ -21,20 +25,15 @@ export async function getActivity(filter: {
   search?: string;
   page: number;
 }): Promise<{ entries: ActivityEntry[]; hasMore: boolean }> {
-  const pattern = filter.search ? `%${filter.search.replace(/[\\%_]/g, "\\$&")}%` : undefined;
+  const text = sql`lower(translate(concat_ws(' ', ${activityLog.actorEmail}, ${activityLog.target}, ${activityLog.details}, ${activityLog.ip}), ${ACCENTED}, ${PLAIN}))`;
+  const words = searchWords(filter.search ?? "").map((word) => `%${word.replace(/[\\%_]/g, "\\$&")}%`);
   const rows = await db
     .select()
     .from(activityLog)
     .where(
       and(
         filter.action ? eq(activityLog.action, filter.action) : undefined,
-        pattern
-          ? or(
-              ilike(activityLog.actorEmail, pattern),
-              ilike(activityLog.target, pattern),
-              ilike(activityLog.ip, pattern)
-            )
-          : undefined
+        ...words.map((word) => sql`${text} like ${word}`)
       )
     )
     .orderBy(desc(activityLog.at), desc(activityLog.id))

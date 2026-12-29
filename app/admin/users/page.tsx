@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireRole } from "@/lib/auth/rbac";
+import { getAcademyEnrollments } from "@/lib/db/academy";
+import { getStarlinkClients } from "@/lib/db/starlink";
 import { getUsers, toPublicUser } from "@/lib/db/users";
 import ErrorToast from "@/app/admin/_components/ErrorToast";
 import UsersTable from "@/app/admin/users/_components/UsersTable";
@@ -17,7 +19,15 @@ export default async function AdminUsersPage({
 }) {
   const session = await requireRole(["super_admin"]);
   const { error } = await searchParams;
-  const users = (await getUsers()).map(toPublicUser);
+  const [allUsers, enrollments, clients] = await Promise.all([getUsers(), getAcademyEnrollments(), getStarlinkClients()]);
+  const users = allUsers.map(toPublicUser);
+  const linkedPeople = new Map([
+    ...enrollments.map((e) => [e.id, `${e.studentName} · ${e.studentId}`] as const),
+    ...clients.map((c) => [c.id, `${c.name} · ${c.clientId}`] as const),
+  ]);
+  const people = Object.fromEntries(
+    users.map((u) => [u.id, (u.linkedId && linkedPeople.get(u.linkedId)) || u.name || ""])
+  );
 
   return (
     <div>
@@ -37,7 +47,7 @@ export default async function AdminUsersPage({
       <ErrorToast message={error ? ERROR_MESSAGES[error] : undefined} />
 
       <div className="mt-6">
-        <UsersTable users={users} currentUserId={session.userId} />
+        <UsersTable users={users} people={people} currentUserId={session.userId} />
       </div>
     </div>
   );

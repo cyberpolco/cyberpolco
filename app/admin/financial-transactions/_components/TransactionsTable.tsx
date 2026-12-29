@@ -6,6 +6,7 @@ import { Download, Search, Check, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import ConfirmDialog from "@/app/admin/_components/ConfirmDialog";
 import PaymentStatusChip from "@/app/admin/_components/PaymentStatusChip";
+import { matchesSearch } from "@/lib/utils/search";
 import { formatDateTime } from "@/lib/utils/date-format";
 import { reconcileTransactionAction } from "@/lib/actions/payments";
 import type { PaymentReferenceType } from "@/lib/db/payments";
@@ -80,15 +81,9 @@ export default function TransactionsTable({
     [transactions]
   );
 
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const filtered = transactions.filter((t) => {
-    if (
-      q &&
-      !t.personName.toLowerCase().includes(q) &&
-      !(t.payerMsisdn ?? "").toLowerCase().includes(q) &&
-      !t.pawapayId.toLowerCase().includes(q)
-    )
-      return false;
+    if (!matchesSearch(q, [t.personName, t.productLabel, t.payerMsisdn, t.pawapayId].join(" "))) return false;
     if (status && t.status !== status) return false;
     if (product && t.personType !== product) return false;
     if (course && t.courseId !== course) return false;
@@ -114,10 +109,11 @@ export default function TransactionsTable({
         <div className="relative w-full max-w-xs">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search transactions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, phone, or ID..."
+            placeholder="Search by name, product, phone or ID..."
             className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>

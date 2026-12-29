@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import GooeyInput from "@/components/ui/GooeyInput";
+import { matchesSearch } from "@/lib/utils/search";
 
 export type LinkedRecordOption = {
   id: string;
@@ -44,10 +45,7 @@ export default function LinkedRecordSearch({
   }, [showResults]);
 
   const selected = items.find((i) => i.id === selectedId);
-  const q = query.trim().toLowerCase();
-  const results = q
-    ? items.filter((i) => i.primary.toLowerCase().includes(q) || i.secondary.toLowerCase().includes(q))
-    : items;
+  const results = items.filter((i) => matchesSearch(query, `${i.primary} ${i.secondary}`));
 
   function handleSelect(item: LinkedRecordOption) {
     setSelectedId(item.id);

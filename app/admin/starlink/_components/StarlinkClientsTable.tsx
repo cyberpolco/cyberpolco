@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Pencil, Search } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { FilterBar, useListFilter } from "@/app/admin/_components/ListFilter";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import HelpRequestBadge from "@/app/admin/starlink/_components/HelpRequestBadge";
 import { deleteStarlinkClientAction } from "@/lib/actions/starlink";
-import { isValidClientId, isValidKitClientId } from "@/lib/content/starlink-options";
 import type { StarlinkClient, StarlinkSite } from "@/lib/db/starlink";
 
 // Only what the table shows: everything passed here reaches the browser.
@@ -15,12 +14,6 @@ type ClientRow = Pick<StarlinkClient, "id" | "clientId" | "name"> & {
   /** See HelpRequestBadge. */
   openReports: string[];
 };
-
-// Exact lengths of a fully-formed id in each format (STK-0001 / STK260154E18RE)
-// — used to decide when a query has "enough" characters at a checkpoint to
-// judge it invalid, rather than mid-way through typing the other format.
-const CLIENT_ID_LENGTH = 8;
-const KIT_CLIENT_ID_LENGTH = 14;
 
 export default function StarlinkClientsTable({
   clients,
@@ -31,36 +24,22 @@ export default function StarlinkClientsTable({
   pendingTargetIds: Set<string>;
   canDelete: boolean;
 }) {
-  const [query, setQuery] = useState("");
-
-  const q = query.trim().toUpperCase();
-  const matches = (c: ClientRow) =>
-    c.clientId.toUpperCase().includes(q) || c.sites.some((s) => s.kitClientId?.toUpperCase().includes(q));
-  const filtered = q ? clients.filter(matches) : clients;
-
-  const isValid = isValidClientId(q) || isValidKitClientId(q);
-  const looksComplete =
-    q.length === CLIENT_ID_LENGTH || q.length === KIT_CLIENT_ID_LENGTH || q.length > KIT_CLIENT_ID_LENGTH;
-  const showFormatHint = looksComplete && !isValid;
+  const items = clients.map((c) => ({
+    id: c.id,
+    text: [c.name, c.clientId, ...c.sites.flatMap((s) => [s.siteName, s.kitClientId])].join(" "),
+  }));
+  const filter = useListFilter(items, []);
+  const filtered = clients.filter((c) => filter.visible.has(c.id));
 
   return (
     <div>
-      <div className="relative w-full max-w-xs">
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by Client ID or Site ID..."
-          className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
-        />
-      </div>
-      {showFormatHint && (
-        <p className="mt-1 text-xs text-brand-red">
-          Doesn&apos;t match either format — Client ID: STK-NNNN (e.g. STK-0001) or Site ID: STKYYNNNNTDDSS (e.g.
-          STK260154E18RE)
-        </p>
-      )}
+      <FilterBar
+        filter={filter}
+        selects={[]}
+        placeholder="Search by name, Client ID, site or Site ID"
+        shown={filtered.length}
+        total={clients.length}
+      />
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2">
         <div className="overflow-x-auto">
@@ -113,7 +92,7 @@ export default function StarlinkClientsTable({
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
-                    {clients.length === 0 ? "No Starlink clients yet." : "No clients or sites match that ID."}
+                    {clients.length === 0 ? "No Starlink clients yet." : "Nothing matches."}
                   </td>
                 </tr>
               )}

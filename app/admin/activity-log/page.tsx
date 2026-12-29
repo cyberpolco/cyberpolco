@@ -67,7 +67,7 @@ export default async function ActivityLogPage({
           name="q"
           defaultValue={search}
           aria-label="Search"
-          placeholder="Search person, target or IP..."
+          placeholder="Search person, target, details or IP..."
           className={`${FIELD_CLASS} w-full max-w-xs`}
         />
         <select name="action" defaultValue={action ?? ""} aria-label="Action" className={FIELD_CLASS}>

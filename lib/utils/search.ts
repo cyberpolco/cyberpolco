@@ -2,12 +2,15 @@ function normalize(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+/** The words to look for, without capitals or accents. */
+export function searchWords(query: string): string[] {
+  return normalize(query).split(/\s+/).filter(Boolean);
+}
+
 /** True when the text has every word of the query, in any order, ignoring capitals and accents. */
 export function matchesSearch(query: string, text: string): boolean {
   const haystack = normalize(text);
-  return normalize(query)
-    .split(/\s+/)
-    .every((word) => haystack.includes(word));
+  return searchWords(query).every((word) => haystack.includes(word));
 }
 
 export type FilterItemData = {

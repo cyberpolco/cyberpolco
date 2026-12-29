@@ -9,6 +9,7 @@ import { deleteUserAction } from "@/lib/actions/users";
 import { ROLES, ROLE_LABELS, roleLabel, VIEWER_TYPE_LABELS } from "@/lib/auth/roles";
 import type { PublicUser } from "@/lib/db/users";
 import { agreementFor, pendingAgreement } from "@/lib/policy/agreement";
+import { matchesSearch } from "@/lib/utils/search";
 import { formatDate, formatDateTime } from "@/lib/utils/date-format";
 
 const MAIN_EMAIL_PROVIDERS = [
@@ -59,7 +60,16 @@ function matchesLastLogin(lastLoginAt: string | null, filter: LastLoginFilter): 
   }
 }
 
-export default function UsersTable({ users, currentUserId }: { users: PublicUser[]; currentUserId: string }) {
+export default function UsersTable({
+  users,
+  people,
+  currentUserId,
+}: {
+  users: PublicUser[];
+  /** Whose account it is, by user id. */
+  people: Record<string, string>;
+  currentUserId: string;
+}) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
@@ -74,9 +84,9 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
     return [...MAIN_EMAIL_PROVIDERS, ...extra.map((d) => ({ domain: d, label: `@${d}` }))];
   }, [users]);
 
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const filtered = users.filter((u) => {
-    if (q && !u.email.toLowerCase().includes(q)) return false;
+    if (!matchesSearch(q, `${u.email} ${people[u.id] ?? ""}`)) return false;
     if (role && roleLabel(u) !== role) return false;
     if (status === "active" && u.mustChangePassword) return false;
     if (status === "pending" && !u.mustChangePassword) return false;
@@ -101,10 +111,11 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
         <div className="relative w-full max-w-xs">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search users"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by email..."
+            placeholder="Search by name, email or ID..."
             className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
@@ -185,7 +196,12 @@ export default function UsersTable({ users, currentUserId }: { users: PublicUser
             <tbody>
               {filtered.map((u) => (
                 <tr key={u.id} className="border-t border-black/5 dark:border-white/10">
-                  <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">{u.email}</td>
+                  <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
+                    {u.email}
+                    {people[u.id] && (
+                      <span className="block text-xs font-normal text-brand-gray dark:text-white/60">{people[u.id]}</span>
+                    )}
+                  </td>
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">{roleLabel(u)}</td>
                   <td className="px-5 py-3">
                     {u.mustChangePassword ? (

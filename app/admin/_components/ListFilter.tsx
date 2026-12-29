@@ -113,7 +113,6 @@ export default function ListFilter({
   children: React.ReactNode;
 }) {
   const filter = useListFilter(items, selects);
-  if (items.length === 0) return children;
   return (
     <VisibleIds value={filter.visible}>
       <div className="mb-4">
@@ -126,7 +125,7 @@ export default function ListFilter({
         />
       </div>
       {children}
-      {filter.visible.size === 0 && (
+      {items.length > 0 && filter.visible.size === 0 && (
         <p className="mt-4 text-center text-sm text-brand-gray dark:text-white/60">Nothing matches.</p>
       )}
     </VisibleIds>
