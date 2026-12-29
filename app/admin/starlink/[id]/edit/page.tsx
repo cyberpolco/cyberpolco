@@ -1,10 +1,11 @@
 import { cardGrid } from "@/app/admin/_components/card-layout";
 import { notFound } from "next/navigation";
-import { getStarlinkClientById, getHelpHistoryForClient } from "@/lib/db/starlink";
+import { getStarlinkClientById } from "@/lib/db/starlink";
 import { getReceiptsForReference } from "@/lib/db/receipts";
 import { getUsers } from "@/lib/db/users";
 import { requireRole } from "@/lib/auth/rbac";
 import StarlinkClientForm from "@/app/admin/starlink/_components/StarlinkClientForm";
+import { getReportsBy } from "@/lib/db/reports";
 import HelpRequestHistoryList from "@/app/admin/starlink/_components/HelpRequestHistoryList";
 import BackLink from "@/app/admin/_components/BackLink";
 import ResetLinkedPasswordButton from "@/app/admin/_components/ResetLinkedPasswordButton";
@@ -27,9 +28,9 @@ export default async function EditStarlinkClientPage({
   const client = await getStarlinkClientById(id);
   if (!client) notFound();
 
-  const [users, helpHistory, receiptsBySiteId, invoices, settings] = await Promise.all([
+  const [users, reports, receiptsBySiteId, invoices, settings] = await Promise.all([
     getUsers(),
-    getHelpHistoryForClient(client.id),
+    getReportsBy("client", client.id),
     Promise.all(client.sites.map((site) => getReceiptsForReference("starlink_subscription", site.id))).then(
       (lists) => new Map(client.sites.map((site, i) => [site.id, lists[i]]))
     ),
@@ -115,7 +116,7 @@ export default async function EditStarlinkClientPage({
         )}
       </div>
 
-      <HelpRequestHistoryList entries={helpHistory} resolvedByName={resolvedByName} />
+      <HelpRequestHistoryList reports={reports} resolvedByName={resolvedByName} />
     </div>
   );
 }

@@ -38,6 +38,8 @@ export const ACTIVITY_LABELS = {
   "job_application.deleted": "Deleted a job application",
   "job.deleted": "Deleted a job",
   "inquiry.deleted": "Deleted an inquiry",
+  "report.status_changed": "Changed the status of a reported issue",
+  "report.deleted": "Deleted a reported issue",
   "article.deleted": "Deleted an article",
   "subscriber.deleted": "Deleted an article subscriber",
   "service.deleted": "Deleted a service",

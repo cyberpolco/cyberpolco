@@ -27,6 +27,7 @@ function GradeCell({ grade }: { grade: GradeSummary | null }) {
 export default function StudentsTable({
   enrollments,
   rows,
+  loginIds,
   intakes,
   pendingTargetIds,
   readyIds,
@@ -37,6 +38,8 @@ export default function StudentsTable({
   enrollments: AcademyEnrollment[];
   // By enrollment id. Never pass whole courses here: they hold test answers.
   rows: Record<string, { course: string; progress: number; grade: GradeSummary | null }>;
+  // What they log in with (cpcac…), by Student ID.
+  loginIds: Record<string, string>;
   intakes: { id: string; name: string; course: string }[];
   pendingTargetIds: Set<string>;
   // Everything done, certificate not issued yet.
@@ -52,7 +55,7 @@ export default function StudentsTable({
 
   const items = enrollments.map((e) => ({
     id: e.id,
-    text: [e.studentName, e.studentId, e.email, e.phone].join(" "),
+    text: [e.studentName, e.studentId, loginIds[e.studentId], e.email, e.phone].join(" "),
     tags: {
       course: rows[e.id]?.course ?? "",
       intake: e.intakeId ?? "none",
@@ -92,7 +95,7 @@ export default function StudentsTable({
       <FilterBar
         filter={filter}
         selects={selects}
-        placeholder="Search by name, Student ID, email or phone"
+        placeholder="Search by name, Student ID, login ID (cpcac...), email or phone"
         shown={filtered.length}
         total={enrollments.length}
       />
@@ -121,6 +124,11 @@ export default function StudentsTable({
                       <>
                         <td rowSpan={own.length} className="px-5 py-3 align-top font-medium text-brand-dark dark:text-white">
                           {e.studentId}
+                          {loginIds[e.studentId] && (
+                            <span className="block text-xs font-normal text-brand-gray dark:text-white/60">
+                              {loginIds[e.studentId]}
+                            </span>
+                          )}
                         </td>
                         <td rowSpan={own.length} className="px-5 py-3 align-top text-brand-gray dark:text-white/60">
                           {e.studentName}

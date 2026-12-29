@@ -13,7 +13,6 @@ import {
   deleteStarlinkClient,
   getNextClientId,
   getNextKitClientIds,
-  recordHelpResolution,
   type StarlinkClient,
   type StarlinkSite,
 } from "@/lib/db/starlink";
@@ -21,7 +20,7 @@ import { isValidKitNumber, SUBSCRIPTION_TYPE_OPTIONS, type SubscriptionPricingCe
 import { parseUsdToCents } from "@/lib/content/money";
 import { getSettings, saveSettings } from "@/lib/db/settings";
 import { isSubscriptionPayable } from "@/lib/starlink/subscription";
-import { notifyTechniciansOfHelpRequest } from "@/lib/notifications/notify-technicians";
+import { deleteReportsBy } from "@/lib/db/reports";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 import { initiateDeposit, predictProvider, checkDepositStatus } from "@/lib/pawapay/client";
 import {
@@ -142,6 +141,7 @@ export async function deleteStarlinkClientAction(formData: FormData) {
   const id = field(formData, "id");
   const client = await getStarlinkClientById(id);
   await deleteStarlinkClient(id);
+  await deleteReportsBy("client", id);
   await logActivity(session, "starlink_client.deleted", { target: client?.clientId, targetId: id });
   revalidatePath("/admin/starlink");
 }
@@ -320,79 +320,4 @@ export async function refreshStarlinkDepositStatusAction(pawapayId: string): Pro
   }
 
   return { status: result.deposit.status };
-}
-
-// Self-service — the client raises a flag on one of their own sites
-// (resolved via session.linkedId, never a submitted client id; only the
-// siteId — scoped to look up within that already-session-resolved client's
-// own sites — comes from the form). No approval queue: this is an
-// operational alert, not a business-data edit.
-export async function requestTechnicianHelpAction(formData: FormData) {
-  const session = await requireRole(["viewer"]);
-  if (session.viewerType !== "starlink_client" || !session.linkedId) redirect("/admin/dashboard");
-
-  const client = await getStarlinkClientById(session.linkedId);
-  if (!client) redirect("/admin/dashboard");
-
-  const siteId = field(formData, "siteId");
-  if (!client.sites.some((s) => s.id === siteId)) redirect("/admin/starlink/get-help");
-
-  const requestedAt = new Date().toISOString();
-  const sites = client.sites.map((s) =>
-    s.id === siteId ? { ...s, helpRequestedAt: requestedAt } : s
-  );
-  await saveStarlinkClient({ ...client, sites });
-
-  // A notification failure must never block recording the help request
-  // itself (the DB write above already succeeded) — the helper already
-  // catches per-technician send errors; this outer catch guards against the
-  // whole lookup/dispatch failing (e.g. DB down for getTechnicianEmails).
-  try {
-    await notifyTechniciansOfHelpRequest({
-      clientName: client.name,
-      clientId: client.clientId,
-      siteName: sites.find((s) => s.id === siteId)?.siteName ?? "",
-      siteId,
-      requestedAt,
-    });
-  } catch (err) {
-    console.error("Failed to notify technicians of help request:", err);
-  }
-
-  revalidatePath("/admin/starlink/get-help");
-  revalidatePath("/admin/starlink");
-  redirect("/admin/starlink/get-help");
-}
-
-// Resolves every open help request for this client in one action (a
-// technician visit typically addresses all of a client's open issues at
-// once) rather than requiring one click per site. Each resolved site gets
-// its own history row before helpRequestedAt is cleared, since that's the
-// only place "who resolved it, when" ever gets recorded.
-export async function resolveTechnicianHelpAction(formData: FormData) {
-  const session = await requireRole(["super_admin", "technician"]);
-
-  const id = field(formData, "id");
-  const client = await getStarlinkClientById(id);
-  if (!client) return;
-
-  const resolvedAt = new Date().toISOString();
-  const sitesNeedingHelp = client.sites.filter((s) => s.helpRequestedAt);
-  await Promise.all(
-    sitesNeedingHelp.map((s) =>
-      recordHelpResolution({
-        clientId: client.id,
-        siteId: s.id,
-        siteName: s.siteName,
-        requestedAt: s.helpRequestedAt!,
-        resolvedAt,
-        resolvedBy: session.userId,
-      })
-    )
-  );
-
-  const sites = client.sites.map((s) => (s.helpRequestedAt ? { ...s, helpRequestedAt: null } : s));
-  await saveStarlinkClient({ ...client, sites });
-  revalidatePath("/admin/starlink");
-  revalidatePath(`/admin/starlink/${id}/edit`);
 }

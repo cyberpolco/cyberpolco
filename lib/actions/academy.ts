@@ -45,6 +45,7 @@ import { courseStanding, takeAgain } from "@/lib/academy/standing";
 import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
 import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
+import { deleteReportsBy } from "@/lib/db/reports";
 import { deleteLearnerProfile, getLearnerProfile, saveLearnerProfile } from "@/lib/db/learner-profiles";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { courseSlug } from "@/lib/academy/course-slug";
@@ -405,6 +406,7 @@ export async function deleteEnrollmentAction(formData: FormData) {
   // Don't keep personal answers for someone who is no longer a student.
   if (enrollment && (await getEnrollmentsByStudentId(enrollment.studentId)).length === 0) {
     await deleteLearnerProfile(enrollment.studentId);
+    await deleteReportsBy("student", enrollment.studentId);
   }
   revalidatePath("/admin/academy/students");
 }

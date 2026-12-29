@@ -60,6 +60,9 @@ const ROUTE_RULES: RouteRule[] = [
   // enforced in lib/actions/inquiries.ts, same pattern as Starlink/Academy below.
   // Teachers only get Academy inquiries (lib/inquiries-topic.ts).
   { prefix: "/admin/inquiries", roles: ["super_admin", "hr_recruiter", "technician", "teacher"] },
+  // Technicians only get Starlink clients' reports (lib/reports/rules.ts).
+  { prefix: "/admin/reports", roles: ["super_admin", "technician"] },
+  { prefix: "/admin/report-issue", roles: ["viewer"] },
   { prefix: "/admin/users", roles: ["super_admin"] },
   { prefix: "/admin/activity-log", roles: ["super_admin"] },
   // Donor contact details and wall moderation — matches requireRole in
@@ -71,7 +74,7 @@ const ROUTE_RULES: RouteRule[] = [
   // that finer-grained distinction is enforced in the Server Actions
   // themselves (lib/actions/starlink.ts, lib/actions/academy.ts), not here.
   // "viewer" here is for the starlink_client self-service portal
-  // (my-info/speed-test/get-help) — those pages check session.viewerType
+  // (my-info/speed-test) — those pages check session.viewerType
   // themselves; the technician/admin management pages under this prefix
   // still gate to super_admin/technician individually, unaffected.
   { prefix: "/admin/starlink", roles: ["super_admin", "technician", "viewer"] },

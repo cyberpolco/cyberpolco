@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getStarlinkClients } from "@/lib/db/starlink";
 import { getPendingChanges } from "@/lib/db/pending-changes";
+import { getReports } from "@/lib/db/reports";
 import { getSettings } from "@/lib/db/settings";
 import { requireRole } from "@/lib/auth/rbac";
 import StarlinkClientsTable from "./_components/StarlinkClientsTable";
@@ -15,10 +16,11 @@ export default async function StarlinkClientsPage({
   const session = await requireRole(["super_admin", "technician"]);
   const { pending } = await searchParams;
 
-  const [clients, pendingChanges, settings] = await Promise.all([
+  const [clients, pendingChanges, settings, reports] = await Promise.all([
     getStarlinkClients(),
     getPendingChanges("pending"),
     getSettings(),
+    getReports(["client"]),
   ]);
   const pendingTargetIds = new Set(
     pendingChanges.filter((c) => c.targetTable === "starlink_client").map((c) => c.targetId)
@@ -57,12 +59,10 @@ export default async function StarlinkClientsPage({
             id: c.id,
             clientId: c.clientId,
             name: c.name,
-            sites: c.sites.map(({ id, siteName, kitClientId, helpRequestedAt }) => ({
-              id,
-              siteName,
-              kitClientId,
-              helpRequestedAt,
-            })),
+            sites: c.sites.map(({ id, siteName, kitClientId }) => ({ id, siteName, kitClientId })),
+            openReports: reports
+              .filter((r) => r.reporterId === c.id && r.status !== "resolved")
+              .map((r) => r.subjectName),
           }))}
           pendingTargetIds={pendingTargetIds}
           canDelete={session.role === "super_admin"}

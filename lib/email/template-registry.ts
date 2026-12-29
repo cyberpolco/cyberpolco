@@ -29,6 +29,8 @@ export type TemplateKey =
   | "starlink_overdue_text"
   | "starlink_invoice_text"
   | "starlink_help_text"
+  | "student_report_notify"
+  | "student_report_text"
   | "grading_needed_text"
   | "academy_inquiry_text"
   | "job_application_text"
@@ -81,6 +83,8 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "starlink_overdue_text",
   "starlink_invoice_text",
   "starlink_help_text",
+  "student_report_notify",
+  "student_report_text",
   "grading_needed_text",
   "academy_inquiry_text",
   "job_application_text",
@@ -224,16 +228,20 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
     },
   },
   starlink_help_notify_technician: {
-    label: "Technician alert — client requested help",
-    description: "Sent to every technician and super admin when a Starlink client requests on-site assistance.",
-    variables: ["clientName", "clientId", "siteName"],
+    label: "Staff alert: Starlink client reported an issue",
+    description: "Sent to every technician and super admin when a Starlink client reports an issue.",
+    variables: ["clientName", "clientId", "siteName", "category", "message"],
     defaultFr: {
-      subject: "Nouvelle demande d'assistance Starlink",
-      body: `<p>{{clientName}} ({{clientId}}) a besoin d'assistance sur le site <strong>{{siteName}}</strong>.</p>`,
+      subject: "Un client Starlink signale un problème",
+      body: `<p>{{clientName}} ({{clientId}}) signale un problème : <strong>{{category}}</strong>.</p>
+        <p>Site : {{siteName}}</p>
+        <p>{{message}}</p>`,
     },
     defaultEn: {
-      subject: "New Starlink assistance request",
-      body: `<p>{{clientName}} ({{clientId}}) needs assistance at site <strong>{{siteName}}</strong>.</p>`,
+      subject: "A Starlink client reported an issue",
+      body: `<p>{{clientName}} ({{clientId}}) reported an issue: <strong>{{category}}</strong>.</p>
+        <p>Site: {{siteName}}</p>
+        <p>{{message}}</p>`,
     },
   },
   payment_receipt: {
@@ -720,18 +728,49 @@ export const TEMPLATE_REGISTRY: Record<TemplateKey, TemplateDefinition> = {
       body: "Hello {{clientName}}, your Starlink invoice {{invoiceNumber}} for {{amount}} is due by {{dueDate}}. The PDF is in your email. To pay: {{payUrl}} — Cyber PolCo",
     },
   },
-  starlink_help_text: {
-    label: "Technician alert — WhatsApp",
+  student_report_notify: {
+    label: "Staff alert: student reported an issue",
+    description: "Sent to every super admin when a student reports an issue from their portal.",
+    variables: ["studentName", "studentId", "courseTitle", "category", "message"],
+    defaultFr: {
+      subject: "Un étudiant signale un problème",
+      body: `<p>{{studentName}} ({{studentId}}) signale un problème : <strong>{{category}}</strong>.</p>
+        <p>Cours : {{courseTitle}}</p>
+        <p>{{message}}</p>`,
+    },
+    defaultEn: {
+      subject: "A student reported an issue",
+      body: `<p>{{studentName}} ({{studentId}}) reported an issue: <strong>{{category}}</strong>.</p>
+        <p>Course: {{courseTitle}}</p>
+        <p>{{message}}</p>`,
+    },
+  },
+  student_report_text: {
+    label: "Staff alert: student reported an issue (WhatsApp)",
     description:
-      "Sent to technicians and super admins who turned WhatsApp on, when a Starlink client asks for help. Plain text; the subject is unused. The line about replying STOP is added for you.",
-    variables: ["clientName", "clientId", "siteName"],
+      "Sent to super admins who turned WhatsApp on, when a student reports an issue. It doesn't name the student. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: [],
     defaultFr: {
       subject: "WhatsApp",
-      body: "Demande d'assistance Starlink : {{clientName}} ({{clientId}}), site {{siteName}}. Détails dans l'espace admin.",
+      body: "Nouveau problème signalé par un étudiant. Détails dans l'espace admin.",
     },
     defaultEn: {
       subject: "WhatsApp",
-      body: "Starlink help request: {{clientName}} ({{clientId}}), site {{siteName}}. Details in the admin area.",
+      body: "New student report. Details in the admin area.",
+    },
+  },
+  starlink_help_text: {
+    label: "Staff alert: Starlink client reported an issue (WhatsApp)",
+    description:
+      "Sent to technicians and super admins who turned WhatsApp on, when a Starlink client reports an issue. Plain text; the subject is unused. The line about replying STOP is added for you.",
+    variables: ["clientName", "clientId", "siteName"],
+    defaultFr: {
+      subject: "WhatsApp",
+      body: "Problème Starlink signalé : {{clientName}} ({{clientId}}), site {{siteName}}. Détails dans l'espace admin.",
+    },
+    defaultEn: {
+      subject: "WhatsApp",
+      body: "Starlink issue reported: {{clientName}} ({{clientId}}), site {{siteName}}. Details in the admin area.",
     },
   },
   grading_needed_text: {

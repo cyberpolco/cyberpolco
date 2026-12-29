@@ -7,11 +7,14 @@ vi.mock("@/lib/email/templates", () => ({ sendTemplatedEmail: vi.fn() }));
 const { getTechnicianEmails, getSuperAdminEmails } = await import("@/lib/db/users");
 const { sendTemplatedEmail } = await import("@/lib/email/templates");
 const { notifyStaffByPhone } = await import("@/lib/messaging/notify-staff");
-const { notifyTechniciansOfHelpRequest } = await import("./notify-technicians");
+const { notifyStaffOfReport } = await import("./notify-report");
 
-const request = { siteId: "s1", requestedAt: "2027-01-05T09:00:00.000Z" };
+const report = {
+  id: "r1", type: "client", name: "Ada", code: "CL-001",
+  category: "connection", subjectName: "HQ", message: "No internet\nsince Monday",
+} as const;
 
-describe("notifyTechniciansOfHelpRequest", () => {
+describe("notifyStaffOfReport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSuperAdminEmails).mockResolvedValue([]);
@@ -21,7 +24,7 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getTechnicianEmails).mockResolvedValue(["tech1@example.com", "tech2@example.com"]);
     vi.mocked(sendTemplatedEmail).mockResolvedValue({ simulated: true });
 
-    await notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request });
+    await notifyStaffOfReport(report);
 
     expect(sendTemplatedEmail).toHaveBeenCalledTimes(2);
     expect(sendTemplatedEmail).toHaveBeenCalledWith(
@@ -40,7 +43,7 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getSuperAdminEmails).mockResolvedValue(["admin1@example.com", "admin2@example.com"]);
     vi.mocked(sendTemplatedEmail).mockResolvedValue({ simulated: true });
 
-    await notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request });
+    await notifyStaffOfReport(report);
 
     expect(sendTemplatedEmail).toHaveBeenCalledTimes(3);
     expect(sendTemplatedEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "admin1@example.com" }));
@@ -52,7 +55,7 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getSuperAdminEmails).mockResolvedValue(["both@example.com"]);
     vi.mocked(sendTemplatedEmail).mockResolvedValue({ simulated: true });
 
-    await notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request });
+    await notifyStaffOfReport(report);
 
     expect(sendTemplatedEmail).toHaveBeenCalledTimes(1);
   });
@@ -61,13 +64,10 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getTechnicianEmails).mockResolvedValue(["tech1@example.com"]);
     vi.mocked(sendTemplatedEmail).mockResolvedValue({ simulated: true });
 
-    await notifyTechniciansOfHelpRequest({
-      clientName: '<script>alert("x")</script>',
-      clientId: "CL-001",
-      siteName: "HQ", ...request });
+    await notifyStaffOfReport({ ...report, name: "<script>", message: "<script>\nsecond line" });
 
     expect(sendTemplatedEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ vars: expect.objectContaining({ clientName: expect.not.stringContaining("<script>") }) })
+      expect.objectContaining({ vars: expect.objectContaining({ clientName: "&lt;script&gt;", message: "&lt;script&gt;<br>second line" }) })
     );
   });
 
@@ -78,7 +78,7 @@ describe("notifyTechniciansOfHelpRequest", () => {
       .mockResolvedValueOnce({ simulated: true });
 
     await expect(
-      notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request })
+      notifyStaffOfReport(report)
     ).resolves.toBeUndefined();
 
     expect(sendTemplatedEmail).toHaveBeenCalledTimes(2);
@@ -88,7 +88,7 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getTechnicianEmails).mockResolvedValue([]);
 
     await expect(
-      notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request })
+      notifyStaffOfReport(report)
     ).resolves.toBeUndefined();
     expect(sendTemplatedEmail).not.toHaveBeenCalled();
   });
@@ -97,11 +97,27 @@ describe("notifyTechniciansOfHelpRequest", () => {
     vi.mocked(getTechnicianEmails).mockResolvedValue(["tech1@example.com"]);
     vi.mocked(sendTemplatedEmail).mockRejectedValue(new Error("Resend is down"));
 
-    await notifyTechniciansOfHelpRequest({ clientName: "Ada", clientId: "CL-001", siteName: "HQ", ...request });
+    await notifyStaffOfReport(report);
 
     expect(notifyStaffByPhone).toHaveBeenCalledExactlyOnceWith(
       { roles: ["technician", "super_admin"] },
-      expect.objectContaining({ dedupeKey: `help:s1:${request.requestedAt}` })
+      expect.objectContaining({ dedupeKey: "report:r1" })
+    );
+  });
+
+  it("tells only super admins about a student, without naming them on WhatsApp", async () => {
+    vi.mocked(getTechnicianEmails).mockResolvedValue(["tech1@example.com"]);
+    vi.mocked(getSuperAdminEmails).mockResolvedValue(["admin1@example.com"]);
+    vi.mocked(sendTemplatedEmail).mockResolvedValue({ simulated: true });
+
+    await notifyStaffOfReport({ ...report, type: "student", category: "test", subjectName: "" });
+
+    expect(sendTemplatedEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ key: "student_report_notify", to: "admin1@example.com" })
+    );
+    expect(notifyStaffByPhone).toHaveBeenCalledExactlyOnceWith(
+      { roles: ["super_admin"] },
+      { template: "student_report_text", dedupeKey: "report:r1", vars: {} }
     );
   });
 });

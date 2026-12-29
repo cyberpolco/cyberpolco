@@ -303,7 +303,7 @@ export const starlinkClients = pgTable("starlink_clients", {
   createdBy: text("created_by"),
 });
 
-// One row per resolved help request, written when resolveTechnicianHelpAction
+// No longer used (see issueReports). One row per resolved help request, written when resolveTechnicianHelpAction
 // clears a site's helpRequestedAt — the timestamp itself carries no history
 // once cleared, so this is the only record of "who resolved what, when" for
 // a client's profile.
@@ -320,6 +320,32 @@ export const starlinkHelpHistory = pgTable("starlink_help_history", {
   // deleted, or (in principle) by a system process with no session.
   resolvedBy: text("resolved_by"),
 });
+
+// Problems students and Starlink clients report from their portal. Replaces
+// starlinkHelpHistory and StarlinkSite.helpRequestedAt, which are no longer
+// used: migration 0064 copied them here.
+export const issueReports = pgTable("issue_reports", {
+  id: text("id").primaryKey(),
+  reporterType: text("reporter_type", { enum: ["student", "client"] }).notNull(),
+  // academyEnrollments.studentId, or starlinkClients.id.
+  reporterId: text("reporter_id").notNull(),
+  // The course or kit it's about, if any, and its name at that time.
+  subjectId: text("subject_id"),
+  subjectName: text("subject_name").notNull().default(""),
+  category: text("category", { enum: ["login", "lesson", "test", "payment", "connection", "account", "other"] }).notNull(),
+  // Empty on the old help requests, which had no text.
+  message: text("message").notNull(),
+  status: text("status", { enum: ["new", "in_progress", "resolved"] }).notNull().default("new"),
+  // Shown to the person who sent it.
+  answer: text("answer").notNull().default(""),
+  // Staff only.
+  staffNote: text("staff_note").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  resolvedAt: text("resolved_at"),
+  // users.id
+  resolvedBy: text("resolved_by"),
+}, (t) => [index("issue_reports_reporter").on(t.reporterType, t.reporterId)]);
 
 type AcademyLesson = {
   id: string;

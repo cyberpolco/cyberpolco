@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   computeStarlinkStats,
-  countOpenHelpRequests,
   type StarlinkClient,
   type StarlinkSite,
 } from "./starlink";
@@ -121,32 +120,5 @@ describe("computeStarlinkStats", () => {
       { label: "Roam", value: 0 },
       { label: "250GB", value: 1 },
     ]);
-  });
-});
-
-describe("countOpenHelpRequests", () => {
-  it("counts sites, not clients — one client with 2 requesting sites counts as 2", () => {
-    const client = makeClient([
-      makeSite({ id: "site-1", helpRequestedAt: "2026-01-01T00:00:00.000Z" }),
-      makeSite({ id: "site-2", helpRequestedAt: "2026-01-02T00:00:00.000Z" }),
-    ]);
-    expect(countOpenHelpRequests([client])).toBe(2);
-  });
-
-  it("sums across multiple clients", () => {
-    const a = makeClient([makeSite({ id: "site-1", helpRequestedAt: "2026-01-01T00:00:00.000Z" })]);
-    const b = makeClient([makeSite({ id: "site-2", helpRequestedAt: "2026-01-02T00:00:00.000Z" })], {
-      id: "client-2",
-    });
-    expect(countOpenHelpRequests([a, b])).toBe(2);
-  });
-
-  it("ignores sites with no open request", () => {
-    const client = makeClient([makeSite({ id: "site-1", helpRequestedAt: null })]);
-    expect(countOpenHelpRequests([client])).toBe(0);
-  });
-
-  it("returns 0 for no clients", () => {
-    expect(countOpenHelpRequests([])).toBe(0);
   });
 });

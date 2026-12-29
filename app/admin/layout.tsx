@@ -35,7 +35,9 @@ import PolicyLink from "./_components/PolicyLink";
 import { logoutAction } from "@/lib/actions/auth";
 import type { Role } from "@/lib/auth/roles";
 import type { ViewerType } from "@/lib/db/users";
-import { getStarlinkClientById, getOpenHelpRequestsCount } from "@/lib/db/starlink";
+import { getStarlinkClientById } from "@/lib/db/starlink";
+import { countNewReports } from "@/lib/db/reports";
+import { reporterTypesFor } from "@/lib/reports/rules";
 import { getAcademyEnrollmentById } from "@/lib/db/academy";
 import { getUnreadInquiriesCount } from "@/lib/db/inquiries";
 import { inquiryTopicLimit } from "@/lib/inquiries-topic";
@@ -115,6 +117,13 @@ const navItems: {
     group: "messages",
   },
   {
+    href: "/admin/reports",
+    label: "Reported issues",
+    icon: LifeBuoy,
+    roles: ["super_admin", "technician"],
+    group: "messages",
+  },
+  {
     href: "/admin/applications",
     label: "Applications",
     icon: FileText,
@@ -139,13 +148,6 @@ const navItems: {
     href: "/admin/starlink/speed-test",
     label: "Speed Test",
     icon: Gauge,
-    roles: ["viewer"],
-    viewerTypes: ["starlink_client"],
-  },
-  {
-    href: "/admin/starlink/get-help",
-    label: "Get Help",
-    icon: LifeBuoy,
     roles: ["viewer"],
     viewerTypes: ["starlink_client"],
   },
@@ -182,6 +184,7 @@ const navItems: {
     icon: UserCircle,
     roles: ["teacher"],
   },
+  { href: "/admin/report-issue", label: "Report an issue", icon: LifeBuoy, roles: ["viewer"] },
   {
     href: "/admin/pending-changes",
     label: "Pending changes",
@@ -257,12 +260,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     "/admin/academy/my-courses": t.nav.myCourses,
     "/admin/academy/progress": t.nav.progressReport,
     "/admin/academy/profile": t.nav.myInformation,
+    "/admin/report-issue": t.reports.title,
   };
   const STARLINK_CLIENT_LABELS: Record<string, string> = {
     "/admin/dashboard": t.starlink.nav.dashboard,
     "/admin/starlink/my-info": t.starlink.nav.myInfo,
     "/admin/starlink/speed-test": t.starlink.nav.speedTest,
-    "/admin/starlink/get-help": t.starlink.nav.getHelp,
+    "/admin/report-issue": t.reports.title,
   };
   const visibleNavItems = session
     ? navItems
@@ -286,14 +290,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pendingChangesCount =
     session?.role === "super_admin" ? await getPendingChangesCount("pending") : 0;
 
-  // Only super_admin/technician manage Starlink clients at all.
-  const canSeeStarlink = session?.role === "super_admin" || session?.role === "technician";
-  const openHelpRequestCount = canSeeStarlink ? await getOpenHelpRequestsCount() : 0;
+  const newReportsCount = session ? await countNewReports(reporterTypesFor(session.role)) : 0;
 
   const BADGE_COUNTS_BY_HREF: Record<string, number> = {
     "/admin/inquiries": unreadInquiriesCount,
     "/admin/pending-changes": pendingChangesCount,
-    "/admin/starlink": openHelpRequestCount,
+    "/admin/reports": newReportsCount,
   };
   const labelledNavItems = visibleNavItems.map((item) => {
     const count = BADGE_COUNTS_BY_HREF[item.href];

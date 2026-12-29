@@ -50,7 +50,7 @@ const STAFF_STEPS: Record<Exclude<Role, "viewer">, WalkthroughStep[]> = {
     },
     {
       title: "Manage Starlink clients",
-      body: "Add clients and their kits, set prices and send invoices. A number on this entry means clients are waiting for help.",
+      body: "Add clients and their kits, set prices and send invoices.",
       page: "/admin/starlink",
     },
     {
@@ -156,9 +156,9 @@ const STAFF_STEPS: Record<Exclude<Role, "viewer">, WalkthroughStep[]> = {
       page: DASHBOARD,
     },
     {
-      title: "Answer help requests",
-      body: "Clients ask for a call back from their account. You get an email, and the client is marked in the list. Once it's solved, mark the request as resolved.",
-      page: "/admin/starlink",
+      title: "Answer reported issues",
+      body: "Clients report problems from their account. You get an email, and a number shows here. Write a short answer for them, and mark the report as resolved once it's solved.",
+      page: "/admin/reports",
     },
     {
       title: "Manage clients and kits",
@@ -267,6 +267,12 @@ const VIEWER_STEPS: Record<ViewerType, Record<PortalLocale, WalkthroughStep[]>> 
         page: "/admin/academy/profile",
       },
       {
+        title: "Report an issue",
+        body: "If something doesn't work, tell us here, then follow our answer on the same page. You'll find this page in the menu.",
+        page: "/admin/report-issue",
+        section: "report-issue",
+      },
+      {
         title: "Invite a friend",
         body: "This link is yours. When a friend registers with it, you get a discount on your next course. You're ready to start.",
         page: DASHBOARD,
@@ -299,6 +305,12 @@ const VIEWER_STEPS: Record<ViewerType, Record<PortalLocale, WalkthroughStep[]>> 
         page: "/admin/academy/profile",
       },
       {
+        title: "Signalez un problème",
+        body: "Si quelque chose ne marche pas, dites-le-nous ici, puis suivez notre réponse sur la même page. Vous la trouverez dans le menu.",
+        page: "/admin/report-issue",
+        section: "report-issue",
+      },
+      {
         title: "Invitez un ami",
         body: "Ce lien est le vôtre. Quand un ami s'inscrit avec ce lien, vous obtenez une réduction sur votre prochain cours. Vous pouvez commencer.",
         page: DASHBOARD,
@@ -328,9 +340,9 @@ const VIEWER_STEPS: Record<ViewerType, Record<PortalLocale, WalkthroughStep[]>> 
         page: "/admin/starlink/speed-test",
       },
       {
-        title: "Ask for help",
-        body: "Choose the kit that has a problem and press the button: a technician will call you back. You're ready to start.",
-        page: "/admin/starlink/get-help",
+        title: "Report an issue",
+        body: "Tell us what is wrong with a kit, a payment or your account, then follow our answer on the same page. You're ready to start.",
+        page: "/admin/report-issue",
       },
     ],
     fr: [
@@ -354,9 +366,9 @@ const VIEWER_STEPS: Record<ViewerType, Record<PortalLocale, WalkthroughStep[]>> 
         page: "/admin/starlink/speed-test",
       },
       {
-        title: "Demandez de l'aide",
-        body: "Choisissez le kit qui pose problème et appuyez sur le bouton : un technicien vous rappellera. Vous pouvez commencer.",
-        page: "/admin/starlink/get-help",
+        title: "Signalez un problème",
+        body: "Dites-nous ce qui ne va pas avec un kit, un paiement ou votre compte, puis suivez notre réponse sur la même page. Vous pouvez commencer.",
+        page: "/admin/report-issue",
       },
     ],
   },

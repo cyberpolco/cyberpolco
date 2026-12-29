@@ -31,6 +31,17 @@ export default async function AcademyStudentsPage({
   ]);
   const enrollments = allEnrollments.filter((e) => canOpenStudent(session, e));
   const courseById = new Map(courses.map((c) => [c.id, c]));
+  // An account is linked to one enrollment, but the student may have others.
+  const loginByEnrollment = new Map(
+    users.filter((u) => u.viewerType === "academy_student").map((u) => [u.linkedId, u.email])
+  );
+  const loginIds = Object.fromEntries(
+    enrollments.flatMap((e) => {
+      const own = allEnrollments.filter((o) => o.studentId === e.studentId);
+      const login = own.map((o) => loginByEnrollment.get(o.id)).find(Boolean);
+      return login ? [[e.studentId, login]] : [];
+    })
+  );
   const now = new Date();
   const readyIds = new Set<string>();
   const rows = Object.fromEntries(
@@ -79,6 +90,7 @@ export default async function AcademyStudentsPage({
         <StudentsTable
           enrollments={enrollments}
           rows={rows}
+          loginIds={loginIds}
           // Only those with students here: a teacher sees their own groups.
           intakes={intakes
             .filter((i) => enrollments.some((e) => e.intakeId === i.id))

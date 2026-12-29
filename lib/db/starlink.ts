@@ -1,6 +1,6 @@
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "./client";
-import { starlinkClients as starlinkClientsTable, starlinkHelpHistory as starlinkHelpHistoryTable } from "./schema";
+import { starlinkClients as starlinkClientsTable } from "./schema";
 import { kitPaymentStatus } from "@/lib/starlink/billing";
 import { withEncryptedPasswords } from "@/lib/starlink/site-passwords";
 import {
@@ -92,29 +92,6 @@ export async function saveStarlinkClient(client: StarlinkClient): Promise<void> 
 
 export async function deleteStarlinkClient(id: string): Promise<void> {
   await db.delete(starlinkClientsTable).where(eq(starlinkClientsTable.id, id));
-}
-
-export type StarlinkHelpHistoryEntry = {
-  id: string;
-  clientId: string;
-  siteId: string;
-  siteName: string;
-  requestedAt: string;
-  resolvedAt: string;
-  resolvedBy: string | null;
-};
-
-export async function recordHelpResolution(entry: Omit<StarlinkHelpHistoryEntry, "id">): Promise<void> {
-  await db.insert(starlinkHelpHistoryTable).values({ id: crypto.randomUUID(), ...entry });
-}
-
-export async function getHelpHistoryForClient(clientId: string): Promise<StarlinkHelpHistoryEntry[]> {
-  const rows = await db
-    .select()
-    .from(starlinkHelpHistoryTable)
-    .where(eq(starlinkHelpHistoryTable.clientId, clientId))
-    .orderBy(desc(starlinkHelpHistoryTable.resolvedAt));
-  return rows as StarlinkHelpHistoryEntry[];
 }
 
 // Sites live inside each client's `sites` jsonb array, not their own table,
@@ -213,19 +190,5 @@ export function computeStarlinkStats(clients: StarlinkClient[], now = new Date()
 
 export async function getStarlinkStats(): Promise<StarlinkStats> {
   return computeStarlinkStats(await getStarlinkClients());
-}
-
-// Total number of sites (across every client) with an open help request —
-// counts sites, not clients, so one client with 2 sites both requesting
-// help contributes 2, not 1. Used for the admin nav badge.
-export function countOpenHelpRequests(clients: { sites: StarlinkSite[] }[]): number {
-  return clients.reduce((sum, c) => sum + c.sites.filter((s) => s.helpRequestedAt).length, 0);
-}
-
-// Count-only variant for the nav badge — selects just the sites column
-// instead of every client's name/email/phone/etc.
-export async function getOpenHelpRequestsCount(): Promise<number> {
-  const rows = await db.select({ sites: starlinkClientsTable.sites }).from(starlinkClientsTable);
-  return countOpenHelpRequests(rows);
 }
 

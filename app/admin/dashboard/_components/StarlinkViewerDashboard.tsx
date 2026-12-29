@@ -12,7 +12,7 @@ const sectionTitle = "mt-8 flex items-center gap-2 text-lg font-bold text-brand-
 
 // Stats-only overview — the interactive parts (full site detail, WiFi
 // password, paying, speed test, requesting help) live on their own pages
-// now (My Info / Speed Test / Get Help).
+// now (My Info / Speed Test / Report an issue).
 export default async function StarlinkViewerDashboard({ client }: { client: StarlinkClient | undefined }) {
   const { t } = await getPortalI18n();
   const s = t.starlink;
@@ -33,7 +33,7 @@ export default async function StarlinkViewerDashboard({ client }: { client: Star
   const actions = [
     { href: "/admin/starlink/my-info", icon: Wallet, title: s.dashboard.payTitle, desc: s.dashboard.payDesc, tint: "bg-brand-red text-white" },
     { href: "/admin/starlink/speed-test", icon: Gauge, title: s.nav.speedTest, desc: s.dashboard.speedDesc, tint: "bg-brand-blue text-white" },
-    { href: "/admin/starlink/get-help", icon: LifeBuoy, title: s.nav.getHelp, desc: s.dashboard.helpDesc, tint: "bg-brand-yellow text-brand-black" },
+    { href: "/admin/report-issue", icon: LifeBuoy, title: t.reports.title, desc: s.dashboard.helpDesc, tint: "bg-brand-yellow text-brand-black" },
   ];
 
   return (

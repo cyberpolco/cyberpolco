@@ -11,7 +11,9 @@ import type { StarlinkClient, StarlinkSite } from "@/lib/db/starlink";
 
 // Only what the table shows: everything passed here reaches the browser.
 type ClientRow = Pick<StarlinkClient, "id" | "clientId" | "name"> & {
-  sites: Pick<StarlinkSite, "id" | "siteName" | "kitClientId" | "helpRequestedAt">[];
+  sites: Pick<StarlinkSite, "id" | "siteName" | "kitClientId">[];
+  /** See HelpRequestBadge. */
+  openReports: string[];
 };
 
 // Exact lengths of a fully-formed id in each format (STK-0001 / STK260154E18RE)
@@ -74,8 +76,6 @@ export default function StarlinkClientsTable({
             </thead>
             <tbody>
               {filtered.map((c) => {
-                const sitesNeedingHelp = c.sites.filter((s) => s.helpRequestedAt);
-
                 return (
                 <tr key={c.id} className="border-t border-black/5 dark:border-white/10">
                   <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
@@ -85,7 +85,7 @@ export default function StarlinkClientsTable({
                         Pending review
                       </span>
                     )}
-                    <HelpRequestBadge clientId={c.id} sitesNeedingHelp={sitesNeedingHelp} />
+                    <HelpRequestBadge openReports={c.openReports} />
                   </td>
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">{c.clientId}</td>
                   <td className="px-5 py-3 text-brand-gray dark:text-white/60">{c.sites.length}</td>
