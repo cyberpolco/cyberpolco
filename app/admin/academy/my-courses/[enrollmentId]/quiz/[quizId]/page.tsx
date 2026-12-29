@@ -6,7 +6,7 @@ import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
 import { findQuizById, isQuizAvailable } from "@/lib/academy/quiz";
-import { canShowAnswers, courseStanding } from "@/lib/academy/standing";
+import { canShowAnswers, courseStanding, takeAgain } from "@/lib/academy/standing";
 import { nextStepAfterQuiz } from "@/lib/academy/sequence";
 import { startQuizAction, submitQuizAction } from "@/lib/actions/academy";
 import { getQuizAttempt } from "@/lib/db/quiz-attempts";
@@ -64,11 +64,11 @@ export default async function QuizPage({
 
   const { locale, t } = await getPortalI18n();
   const now = new Date();
-  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id);
+  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
   const submission = submissions.find((s) => s.quizId === quizId);
   const standing = courseStanding(enrollment, course, submissions, now);
-  const retakeOpen = standing.result === "retake_open" && standing.retake?.quizId === quizId;
-  const retaking = retakeOpen && (await searchParams).retake === "1";
+  const again = takeAgain(standing, quizId);
+  const retaking = !!again && (await searchParams).retake === "1";
   const backHref = `/admin/academy/my-courses/${enrollment.id}`;
 
   if (!submission && !isQuizAvailable(quiz, now)) {
@@ -110,6 +110,7 @@ export default async function QuizPage({
             </p>
             <p className="mt-0.5 text-xs text-brand-gray dark:text-white/60">
               {t.quiz.submittedAt(formatDateTime(submission.submittedAt))}
+              {isGraded && submission.attemptsUsed > 1 && course.finalExam?.id !== quizId && ` · ${t.quiz.bestOfTwo}`}
             </p>
             {!isGraded && (
               <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
@@ -124,12 +125,12 @@ export default async function QuizPage({
             {t.quiz.answersHidden}
           </p>
         )}
-        {retakeOpen && (
+        {again && (
           <Link
             href={`${backHref}/quiz/${quizId}?retake=1`}
             className="mt-4 inline-block rounded-full bg-brand-red px-5 py-2.5 text-sm font-semibold text-white"
           >
-            {t.course.retake}
+            {again === "retake" ? t.course.retake : t.quiz.secondAttempt}
           </Link>
         )}
 
@@ -227,7 +228,14 @@ export default async function QuizPage({
     );
   }
 
-  const intro = retaking ? t.quiz.retakeIntro(quiz.questions.length) : t.quiz.intro(quiz.questions.length);
+  const count = quiz.questions.length;
+  const intro = !retaking
+    ? quiz.maxAttempts === 2
+      ? t.quiz.introTwoAttempts(count)
+      : t.quiz.intro(count)
+    : again === "retake"
+      ? t.quiz.retakeIntro(count)
+      : t.quiz.secondAttemptIntro(count);
   const hasQuestions = quiz.questions.length > 0;
   // A row only exists for a test started with a time limit. It still counts if
   // the limit is removed in the meantime.

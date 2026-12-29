@@ -31,7 +31,8 @@ export default function GradesPanel({
                   </p>
                   {g.submittedAt && (
                     <p className="text-xs text-brand-gray dark:text-white/60">
-                      {g.isRetake ? "Retake handed in" : "Handed in"} {formatDateTime(g.submittedAt)}
+                      {g.isExam && g.attemptsUsed > 1 ? "Retake handed in" : "Handed in"} {formatDateTime(g.submittedAt)}
+                      {!g.isExam && g.attemptsUsed > 1 && g.status === "graded" && " · best of 2 attempts"}
                     </p>
                   )}
                 </div>

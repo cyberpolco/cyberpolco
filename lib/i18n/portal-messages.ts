@@ -94,7 +94,9 @@ const en = {
     overallScore: (score: number, passMark: number) => `Overall score: ${score}% (pass mark ${passMark}%)`,
     certificateSoon: "You passed! Your certificate will be issued once your teacher has checked it.",
     finishLessons: "You passed the tests. Complete every lesson to get your certificate.",
-    retakeFrom: (date: string) => `You're below the pass mark. You can retake one test, once, from ${date}.`,
+    retakeFrom: (date: string) => `You're below the pass mark. You can retake the final exam, once, from ${date}.`,
+    secondAttemptOpen: (tests: string) =>
+      `You're below the pass mark. You still have a second attempt, and your best mark counts: ${tests}.`,
     retakeOpen: "You're below the pass mark. You can retake this test once: the new score replaces the old one, even if it's lower.",
     retake: "Start the retake",
     notPassed: "You didn't reach the pass mark, so no certificate can be issued for this course.",
@@ -136,6 +138,7 @@ const en = {
     pendingReview: "Submitted · waiting for your instructor's review",
     completedScore: (score: number) => `Completed · score ${score}%`,
     openNow: "Open now · one attempt",
+    openNowTwo: "Open now · two attempts",
     notScheduled: "Not scheduled yet",
     start: "Start",
     notOpenUntil: (date: string) => `This isn't available yet. It opens ${date}.`,
@@ -149,6 +152,12 @@ const en = {
       `${n} ${plural(n, "question", "questions")} · You have one attempt, so check your answers before you submit.`,
     retakeIntro: (n: number) =>
       `${n} ${plural(n, "question", "questions")} · This is your only retake. Its score replaces the first one, even if it's lower.`,
+    introTwoAttempts: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · You have two attempts, and your best mark counts.`,
+    secondAttemptIntro: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · This is your second and last attempt. Your best mark counts.`,
+    secondAttempt: "Take the test again",
+    bestOfTwo: "best of your 2 attempts",
     answersHidden: "The right answers stay hidden while this test could still be retaken.",
     questionOf: (i: number, n: number) => `Question ${i} of ${n}`,
     selectAll: "Select all that apply.",
@@ -528,7 +537,9 @@ const fr: PortalMessages = {
     certificateSoon: "Vous avez réussi ! Votre certificat sera délivré après vérification par votre formateur.",
     finishLessons: "Vous avez réussi les tests. Terminez toutes les leçons pour obtenir votre certificat.",
     retakeFrom: (date: string) =>
-      `Vous n'avez pas atteint la note minimale. Vous pourrez repasser un test, une seule fois, à partir du ${date}.`,
+      `Vous n'avez pas atteint la note minimale. Vous pourrez repasser l'examen final, une seule fois, à partir du ${date}.`,
+    secondAttemptOpen: (tests: string) =>
+      `Vous n'avez pas atteint la note minimale. Il vous reste une deuxième tentative, et votre meilleure note compte : ${tests}.`,
     retakeOpen:
       "Vous n'avez pas atteint la note minimale. Vous pouvez repasser ce test une seule fois : la nouvelle note remplace l'ancienne, même si elle est plus basse.",
     retake: "Commencer le rattrapage",
@@ -571,6 +582,7 @@ const fr: PortalMessages = {
     pendingReview: "Envoyé · en attente de correction par votre formateur",
     completedScore: (score: number) => `Terminé · note : ${score} %`,
     openNow: "Ouvert · une seule tentative",
+    openNowTwo: "Ouvert · deux tentatives",
     notScheduled: "Pas encore programmé",
     start: "Commencer",
     notOpenUntil: (date: string) => `Pas encore disponible. Ouverture le ${date}.`,
@@ -584,6 +596,12 @@ const fr: PortalMessages = {
       `${n} ${plural(n, "question", "questions")} · Vous n'avez droit qu'à une seule tentative : relisez vos réponses avant de les envoyer.`,
     retakeIntro: (n: number) =>
       `${n} ${plural(n, "question", "questions")} · C'est votre seul rattrapage. Sa note remplace la première, même si elle est plus basse.`,
+    introTwoAttempts: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · Vous avez droit à deux tentatives : votre meilleure note compte.`,
+    secondAttemptIntro: (n: number) =>
+      `${n} ${plural(n, "question", "questions")} · C'est votre deuxième et dernière tentative. Votre meilleure note compte.`,
+    secondAttempt: "Repasser le test",
+    bestOfTwo: "meilleure de vos 2 tentatives",
     answersHidden: "Les bonnes réponses restent masquées tant que ce test peut encore être repassé.",
     questionOf: (i: number, n: number) => `Question ${i} sur ${n}`,
     selectAll: "Plusieurs réponses possibles.",

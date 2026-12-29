@@ -50,7 +50,7 @@ async function prepare({ enrollmentId, studentName: rawName, language }: Choices
   if (studentName.length > MAX_NAME_LENGTH) return fail(`The name is too long (${MAX_NAME_LENGTH} characters at most).`);
 
   const [submissions, users, settings] = await Promise.all([
-    getQuizSubmissionsForEnrollment(enrollment.id),
+    getQuizSubmissionsForEnrollment(enrollment.id, course),
     getUsers(),
     getSettings(),
   ]);

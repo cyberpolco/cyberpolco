@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcademyCourse, Quiz } from "@/lib/db/academy";
-import { answersToMark, inTime, readAnswers, timeLimitChanges } from "./timed-test";
+import { answersToMark, inTime, readAnswers, testRuleChanges } from "./timed-test";
 
 const END = "2026-05-01T10:20:00.000Z";
 const at = (time: string) => new Date(`2026-05-01T${time}.000Z`);
@@ -36,7 +36,7 @@ describe("timed tests", () => {
   });
 });
 
-describe("timeLimitChanges", () => {
+describe("testRuleChanges", () => {
   const course = (test: number | null | undefined, exam: number | null) =>
     ({
       modules: [{ test: { id: "t", title: "Test 1", timeLimitMinutes: test } }, { test: null }],
@@ -44,8 +44,15 @@ describe("timeLimitChanges", () => {
     }) as unknown as AcademyCourse;
 
   it("lists only what changes; a test saved before limits existed has none", () => {
-    expect(timeLimitChanges(course(undefined, 60), course(20, 60))).toEqual([{ title: "Test 1", before: null, after: 20 }]);
-    expect(timeLimitChanges(course(undefined, null), course(null, null))).toEqual([]);
-    expect(timeLimitChanges(course(20, 60), course(20, null))).toEqual([{ title: "Exam", before: 60, after: null }]);
+    expect(testRuleChanges(course(undefined, 60), course(20, 60))).toEqual([
+      { title: "Test 1", rule: "Time limit", before: "none", after: "20 min" },
+    ]);
+    expect(testRuleChanges(course(undefined, null), course(null, null))).toEqual([]);
+    expect(testRuleChanges(course(20, 60), course(20, null))).toEqual([
+      { title: "Exam", rule: "Time limit", before: "60 min", after: "none" },
+    ]);
+    const two = course(20, 60);
+    two.modules[0].test!.maxAttempts = 2;
+    expect(testRuleChanges(course(20, 60), two)).toEqual([{ title: "Test 1", rule: "Attempts", before: "1", after: "2" }]);
   });
 });

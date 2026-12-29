@@ -34,14 +34,23 @@ export function answersToMark(
   return useSaved || !inTime(attempt.expiresAt, now) ? attempt.answers : sent;
 }
 
-export type TimeLimitChange = { title: string; before: number | null; after: number | null };
+export type TestRuleChange = { title: string; rule: "Time limit" | "Attempts"; before: string; after: string };
 
-/** Time limits a proposed course changes, for whoever approves it. */
-export function timeLimitChanges(live: AcademyCourse | undefined, proposed: AcademyCourse): TimeLimitChange[] {
+/** Time limits and attempts a proposed course changes, for whoever approves it. */
+export function testRuleChanges(live: AcademyCourse | undefined, proposed: AcademyCourse): TestRuleChange[] {
   const quizzes = (c: AcademyCourse | undefined) =>
     c ? [...c.modules.map((m) => m.test), c.finalExam].filter((q): q is Quiz => !!q) : [];
-  const before = new Map(quizzes(live).map((q) => [q.id, q.timeLimitMinutes ?? null]));
+  const limit = (q: Quiz | undefined) => (q?.timeLimitMinutes ? `${q.timeLimitMinutes} min` : "none");
+  const attempts = (q: Quiz | undefined) => String(q?.maxAttempts ?? 1);
+  const before = new Map(quizzes(live).map((q) => [q.id, q]));
   return quizzes(proposed)
-    .map((q) => ({ title: q.title || "Untitled test", before: before.get(q.id) ?? null, after: q.timeLimitMinutes ?? null }))
+    .flatMap((q): TestRuleChange[] => {
+      const old = before.get(q.id);
+      const title = q.title || "Untitled test";
+      return [
+        { title, rule: "Time limit", before: limit(old), after: limit(q) },
+        { title, rule: "Attempts", before: attempts(old), after: attempts(q) },
+      ];
+    })
     .filter((c) => c.before !== c.after);
 }

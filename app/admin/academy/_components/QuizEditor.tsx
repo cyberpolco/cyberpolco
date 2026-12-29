@@ -28,10 +28,13 @@ export default function QuizEditor({
   namePrefix,
   label,
   quiz,
+  choosesAttempts = false,
 }: {
   namePrefix: string;
   label: string;
   quiz?: Quiz | null;
+  // Module tests only: the final exam's retake follows the certificate rules.
+  choosesAttempts?: boolean;
 }) {
   const counter = useRef(0);
   const [questions, setQuestions] = useState<QuestionRow[]>(() =>
@@ -161,10 +164,31 @@ export default function QuizEditor({
             className="w-32 rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
+        {choosesAttempts && (
+          <div>
+            <label
+              htmlFor={`${namePrefix}_maxAttempts`}
+              className="mb-1 block text-xs font-medium text-brand-gray dark:text-white/60"
+            >
+              Attempts
+            </label>
+            <select
+              id={`${namePrefix}_maxAttempts`}
+              name={`${namePrefix}_maxAttempts`}
+              defaultValue={quiz?.maxAttempts === 2 ? "2" : "1"}
+              className="rounded-lg border border-black/10 px-3 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
+            >
+              <option value="1">1 attempt</option>
+              <option value="2">2 attempts (best mark counts)</option>
+            </select>
+          </div>
+        )}
       </div>
       <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
         Leave the date blank to keep this hidden from students — it only becomes accessible once scheduled. With a time
         limit, the clock starts when a student presses Start and can&apos;t be paused. Leave it blank for no limit.
+        {!choosesAttempts &&
+          " The exam has one attempt, plus one retake 72 hours after a result below the pass mark."}
       </p>
 
       <div className="mt-3 space-y-3">

@@ -41,7 +41,7 @@ import {
 import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { isValidCourseIdPrefix } from "@/lib/content/academy-options";
 import { parseUsdToCents } from "@/lib/content/money";
-import { courseStanding } from "@/lib/academy/standing";
+import { courseStanding, takeAgain } from "@/lib/academy/standing";
 import { courseHasFee, learningModeFeeCents, referralDiscountedCents } from "@/lib/academy/pricing";
 import { getAvailableReferralReward, reserveReferralReward } from "@/lib/db/referrals";
 import { parseRegistrationAnswers } from "@/lib/academy/registration-questions";
@@ -156,6 +156,8 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
     id: field(formData, `${prefix}_id`) || crypto.randomUUID(),
     title,
     availableAt: fromDatetimeLocalValue(availableAtRaw),
+    // The final exam's form has no such field.
+    maxAttempts: field(formData, `${prefix}_maxAttempts`) === "2" ? 2 : 1,
     timeLimitMinutes: parseWholeNumber(formData, `${prefix}_timeLimitMinutes`, "time limit", 1, MAX_TIME_LIMIT_MINUTES),
     questions,
   };
@@ -749,11 +751,11 @@ async function openTest(formData: FormData) {
   const now = new Date();
   if (!course || !quiz || !isQuizAvailable(quiz, now)) redirect(resultPath);
 
-  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id);
+  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
   const isRetake = submissions.some((s) => s.quizId === quizId);
   if (isRetake) {
     const standing = courseStanding(enrollment, course, submissions, now);
-    if (standing.result !== "retake_open" || standing.retake?.quizId !== quizId) redirect(resultPath);
+    if (!takeAgain(standing, quizId)) redirect(resultPath);
   }
   return { enrollment, course, quiz, attemptNumber: isRetake ? 2 : 1, resultPath, now };
 }
@@ -776,8 +778,9 @@ export async function saveQuizAnswersAction(formData: FormData) {
   if (attempt && inTime(attempt.expiresAt, now)) await saveAttemptAnswers(attempt.id, readAnswers(quiz, formData));
 }
 
-// One attempt per quiz, plus one retake of a single test 72 hours after a
-// result below the pass mark (lib/academy/standing.ts) — identity fields on the submission (id,
+// One attempt per quiz, plus a second one for module tests set to 2, or the
+// exam's one retake 72 hours after a result below the pass mark
+// (lib/academy/standing.ts) — identity fields on the submission (id,
 // enrollmentId, quizId, submittedAt) are never overwritten (see the
 // schema.ts comment on academyQuizSubmissions). Re-checks availability
 // server-side since the "Take test" link being hidden is just UX.

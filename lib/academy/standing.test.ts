@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcademyCourse, AcademyEnrollment, Quiz, QuizSubmission } from "@/lib/db/academy";
-import { canShowAnswers, courseStanding } from "./standing";
+import { canShowAnswers, courseStanding, takeAgain } from "./standing";
 
 const quiz = (id: string): Quiz => ({
   id,
@@ -70,9 +70,37 @@ describe("courseStanding", () => {
     });
   });
 
-  it("offers the lowest module test when there is no exam", () => {
+  it("gives no retake without an exam", () => {
     const s = courseStanding(student(), course([quiz("a"), quiz("b")], null), [result("a", 50), result("b", 20)], LATER);
-    expect(s.retake?.quizId).toBe("b");
+    expect(s).toMatchObject({ result: "failed", retake: null, secondAttempts: [] });
+  });
+
+  it("offers a second attempt only where the test is set to 2", () => {
+    const two = { ...quiz("a"), maxAttempts: 2 };
+    const c = course([two, quiz("b")], null);
+    const low = (extra = {}) => [{ ...result("a", 50), ...extra }, result("b", 20)];
+    const s = courseStanding(student(), c, low(), LATER);
+    expect(s.result).toBe("second_attempt");
+    expect([takeAgain(s, "a"), takeAgain(s, "b")]).toEqual(["second_attempt", null]);
+    expect(canShowAnswers(s, c, "a")).toBe(false);
+    expect(canShowAnswers(s, c, "b")).toBe(true);
+    // The first attempt can be the one that counts after both are used.
+    expect(courseStanding(student(), c, low({ attemptsUsed: 2 }), LATER).result).toBe("failed");
+    const pending = courseStanding(student(), c, low({ gradingStatus: "pending_review" }), LATER);
+    expect(takeAgain(pending, "a")).toBeNull();
+    expect(canShowAnswers(pending, c, "a")).toBe(false);
+  });
+
+  it("keeps the exam's own retake next to a module test's second attempt", () => {
+    const c = course([{ ...quiz("a"), maxAttempts: 2 }], quiz("x"));
+    const s = courseStanding(student(), c, [result("a", 10), result("x", 10)], LATER);
+    expect([takeAgain(s, "a"), takeAgain(s, "x")]).toEqual(["second_attempt", "retake"]);
+  });
+
+  it("closes second attempts once the certificate is issued", () => {
+    const issued = { completedLessonIds: ["l0"], certificateIssued: true } as unknown as AcademyEnrollment;
+    const s = courseStanding(issued, course([{ ...quiz("a"), maxAttempts: 2 }], null), [result("a", 70)], LATER);
+    expect(s).toMatchObject({ result: "passed", secondAttempts: [] });
   });
 
   it("allows one retake only", () => {

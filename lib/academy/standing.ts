@@ -15,8 +15,10 @@ export type Standing = {
   testsToTake: Quiz[];
   testsToGrade: Quiz[];
   /** Whether the tests are passed ("none": the course has none). */
-  result: "none" | "in_progress" | "passed" | "retake_waiting" | "retake_open" | "failed";
-  /** The one test that can be retaken, and from when. Only below the pass mark. */
+  result: "none" | "in_progress" | "passed" | "retake_waiting" | "retake_open" | "second_attempt" | "failed";
+  /** Module tests set to 2 attempts, with one left and the first one graded. */
+  secondAttempts: Quiz[];
+  /** The exam's retake, and from when. Only below the pass mark. */
   retake: { quizId: string; opensAt: string } | null;
   /** Everything the certificate asks for. */
   eligible: boolean;
@@ -35,14 +37,14 @@ function countedTests(course: AcademyCourse) {
  * Where a student stands towards the certificate. Module tests count 40%
  * (averaged), the final exam 60%; a course with only one kind counts it 100%.
  *
- * `submissions` holds the latest attempt of each test
- * (getQuizSubmissionsForEnrollment): a retake replaces the first score, even
- * if it is lower.
+ * `submissions` holds the attempt that counts of each test
+ * (getQuizSubmissionsForEnrollment): the best one of a module test, the last
+ * one of the exam, whose retake replaces the first score even if it is lower.
  */
 export function courseStanding(
   enrollment: AcademyEnrollment,
   course: AcademyCourse,
-  submissions: Omit<QuizSubmission, "answers">[],
+  submissions: (Omit<QuizSubmission, "answers"> & { attemptsUsed?: number })[],
   now: Date
 ): Standing {
   const { moduleTests, exam } = countedTests(course);
@@ -58,6 +60,13 @@ export function courseStanding(
     score: null,
     testsToTake: tests.filter((q) => !byQuiz.has(q.id)),
     testsToGrade: tests.filter((q) => byQuiz.get(q.id)?.gradingStatus === "pending_review"),
+    // A certificate already issued settles the score.
+    secondAttempts: enrollment.certificateIssued
+      ? []
+      : moduleTests.filter((q) => {
+          const taken = byQuiz.get(q.id);
+          return q.maxAttempts === 2 && taken?.gradingStatus === "graded" && (taken.attemptsUsed ?? taken.attempt) < 2;
+        }),
     retake: null,
     eligible: false,
   };
@@ -73,26 +82,37 @@ export function courseStanding(
   const score = Math.round(exact);
   if (score >= passMark) return { ...base, score, result: "passed", eligible: lessonsDone };
 
-  const taken = tests.map((q) => byQuiz.get(q.id)!);
-  if (taken.some((s) => s.attempt > 1)) return { ...base, score, result: "failed" };
+  // Module tests have only the attempts they are set to.
+  if (!exam || byQuiz.get(exam.id)!.attempt > 1) {
+    return { ...base, score, result: base.secondAttempts.length ? "second_attempt" : "failed" };
+  }
 
-  const target = exam ?? moduleTests.reduce((lowest, q) => (scoreOf(q) < scoreOf(lowest) ? q : lowest));
+  const taken = tests.map((q) => byQuiz.get(q.id)!);
   const finalAt = Math.max(...taken.map((s) => new Date(s.finalizedAt ?? s.submittedAt).getTime()));
   const opensAt = new Date(finalAt + RETAKE_WAIT_MS);
   return {
     ...base,
     score,
     result: opensAt <= now ? "retake_open" : "retake_waiting",
-    retake: { quizId: target.id, opensAt: opensAt.toISOString() },
+    retake: { quizId: exam.id, opensAt: opensAt.toISOString() },
   };
+}
+
+/** Whether a test already handed in may be taken again now, and under which rule. */
+export function takeAgain(standing: Standing, quizId: string): "retake" | "second_attempt" | null {
+  if (standing.result === "retake_open" && standing.retake?.quizId === quizId) return "retake";
+  return standing.secondAttempts.some((q) => q.id === quizId) ? "second_attempt" : null;
 }
 
 /**
  * Whether the right answers may be shown for a test already handed in. The
  * final exam's stay hidden until it can't be retaken any more; so do those of
- * a module test that is the one to retake.
+ * a module test with an attempt left.
  */
 export function canShowAnswers(standing: Standing, course: AcademyCourse, quizId: string): boolean {
   if (standing.retake?.quizId === quizId) return false;
+  if (standing.secondAttempts.some((q) => q.id === quizId)) return false;
+  // Its first attempt may be the one being graded.
+  if (standing.testsToGrade.some((q) => q.id === quizId && q.maxAttempts === 2)) return false;
   return !(course.finalExam?.id === quizId && standing.result === "in_progress");
 }

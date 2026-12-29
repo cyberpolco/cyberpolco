@@ -3,7 +3,7 @@ import type { Standing } from "./standing";
 
 // Type-only imports from lib/db/academy: see the note in ./progress.ts.
 
-type Result = Omit<QuizSubmission, "answers">;
+type Result = Omit<QuizSubmission, "answers"> & { attemptsUsed?: number };
 
 export type TestGrade = {
   quizId: string;
@@ -13,12 +13,12 @@ export type TestGrade = {
   score: number | null;
   status: "not_taken" | "to_grade" | "graded";
   submittedAt: string | null;
-  isRetake: boolean;
+  attemptsUsed: number;
 };
 
 /**
  * Every test of the course in order, the final exam last. `submissions` holds
- * one student's latest attempt of each test.
+ * the attempt that counts of each test, for one student.
  */
 export function testGrades(course: AcademyCourse, submissions: Result[]): TestGrade[] {
   const byQuiz = new Map(submissions.map((s) => [s.quizId, s]));
@@ -35,7 +35,7 @@ export function testGrades(course: AcademyCourse, submissions: Result[]): TestGr
         score: graded ? taken.scorePercent : null,
         status: !taken ? "not_taken" : graded ? "graded" : "to_grade",
         submittedAt: taken?.submittedAt ?? null,
-        isRetake: (taken?.attempt ?? 1) > 1,
+        attemptsUsed: taken ? (taken.attemptsUsed ?? taken.attempt) : 0,
       },
     ];
   };

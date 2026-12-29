@@ -37,12 +37,12 @@ export default async function CourseDetailPage({
   const { enrollmentId } = await params;
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
-  const [course, submissions, allIntakes] = await Promise.all([
-    getCourseForEnrollment(enrollment),
-    getQuizSubmissionsForEnrollment(enrollment.id),
+  const course = await getCourseForEnrollment(enrollment);
+  if (!course) notFound();
+  const [submissions, allIntakes] = await Promise.all([
+    getQuizSubmissionsForEnrollment(enrollment.id, course),
     getIntakes(),
   ]);
-  if (!course) notFound();
 
   const { locale, t } = await getPortalI18n();
   const submissionByQuizId = new Map(submissions.map((s) => [s.quizId, s]));
@@ -143,6 +143,8 @@ export default async function CourseDetailPage({
                     ? t.course.retakeFrom(formatDateTime(standing.retake!.opensAt))
                     : standing.result === "retake_open"
                       ? t.course.retakeOpen
+                      : standing.result === "second_attempt"
+                        ? t.course.secondAttemptOpen(standing.secondAttempts.map((q) => q.title).join(", "))
                       : t.course.notPassed}
               </p>
               {standing.result === "retake_open" && (

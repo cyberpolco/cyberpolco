@@ -350,6 +350,8 @@ type AcademyQuiz = {
   availableAt: string | null;
   // Absent on tests saved before limits existed. Null/absent = no limit.
   timeLimitMinutes?: number | null;
+  // Module tests only: 1 (also when absent) or 2, the best mark counting.
+  maxAttempts?: number;
 };
 type AcademyModule = { id: string; title: string; lessons: AcademyLesson[]; test: AcademyQuiz | null };
 type LocalizedCourseText = { title: string; description: string };

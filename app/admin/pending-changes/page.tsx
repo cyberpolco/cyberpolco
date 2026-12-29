@@ -7,7 +7,7 @@ import { TARGET_LABELS, getLiveRecord, getProposedRecord, diffFields } from "@/l
 import { formatDateTime } from "@/lib/utils/date-format";
 import LessonMediaList from "@/app/admin/academy/_components/LessonMediaList";
 import { mediaChanges } from "@/lib/academy/lesson-media";
-import { timeLimitChanges } from "@/lib/academy/timed-test";
+import { testRuleChanges } from "@/lib/academy/timed-test";
 import type { AcademyCourse } from "@/lib/db/academy";
 import ExpandableDiff from "./_components/ExpandableDiff";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
@@ -25,11 +25,11 @@ export default async function PendingChangesPage() {
         change.targetTable === "academy_course"
           ? mediaChanges(live as AcademyCourse | undefined, change.proposedData as AcademyCourse)
           : [];
-      const timeLimits =
+      const testRules =
         change.targetTable === "academy_course"
-          ? timeLimitChanges(live as AcademyCourse | undefined, change.proposedData as AcademyCourse)
+          ? testRuleChanges(live as AcademyCourse | undefined, change.proposedData as AcademyCourse)
           : [];
-      return { change, live, proposerEmail: proposer?.email ?? "Unknown", diff, media, timeLimits };
+      return { change, live, proposerEmail: proposer?.email ?? "Unknown", diff, media, testRules };
     })
   );
 
@@ -41,7 +41,7 @@ export default async function PendingChangesPage() {
       </p>
 
       <div className={`mt-6 ${cardGrid}`}>
-        {rows.map(({ change, proposerEmail, diff, media, timeLimits }) => (
+        {rows.map(({ change, proposerEmail, diff, media, testRules }) => (
           <div
             key={change.id}
             className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6"
@@ -98,11 +98,11 @@ export default async function PendingChangesPage() {
             ))}
 
             <div className="mt-4 space-y-2 text-sm">
-              {timeLimits.map(({ title, before, after }, i) => (
+              {testRules.map(({ title, rule, before, after }, i) => (
                 <p key={i} className="break-words rounded-lg bg-status-warning/20 px-2 py-1">
-                  <span className="font-medium text-brand-dark dark:text-white">Time limit, {title}:</span>{" "}
-                  <span className="text-brand-gray line-through dark:text-white/60">{before ? `${before} min` : "none"}</span>{" "}
-                  → <span className="text-brand-dark dark:text-white">{after ? `${after} min` : "none"}</span>
+                  <span className="font-medium text-brand-dark dark:text-white">{rule}, {title}:</span>{" "}
+                  <span className="text-brand-gray line-through dark:text-white/60">{before}</span>{" "}
+                  → <span className="text-brand-dark dark:text-white">{after}</span>
                 </p>
               ))}
               {diff.changedFlat.map(({ key, before, after }) => (

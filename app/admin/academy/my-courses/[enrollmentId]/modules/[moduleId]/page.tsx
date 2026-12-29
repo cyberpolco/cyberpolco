@@ -21,11 +21,9 @@ export default async function ModuleDetailPage({
   const { enrollmentId, moduleId } = await params;
   const enrollment = await requireOwnEnrollmentPage(session, enrollmentId);
 
-  const [course, submissions] = await Promise.all([
-    getCourseForEnrollment(enrollment),
-    getQuizSubmissionsForEnrollment(enrollment.id),
-  ]);
+  const course = await getCourseForEnrollment(enrollment);
   if (!course) notFound();
+  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
 
   // Fee lock is enforced at the course level (my-courses/[enrollmentId]) —
   // re-check here too so a direct link can't bypass it.

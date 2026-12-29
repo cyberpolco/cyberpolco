@@ -85,7 +85,7 @@ export default async function StudentDetailPage({
 
   const [users, submissions, certificates, registrationLocale, settings, allIntakes] = await Promise.all([
     getUsers(),
-    getQuizSubmissionsForEnrollment(enrollment.id),
+    getQuizSubmissionsForEnrollment(enrollment.id, course),
     getCertificatesForEnrollment(enrollment.id),
     getRegistrationLocale(enrollment.studentId),
     getSettings(),

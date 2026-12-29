@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { getAcademyEnrollments, getAcademyCourses, getLatestSubmissionResults } from "@/lib/db/academy";
+import { getAcademyEnrollments, getAcademyCourses, getSubmissionResults } from "@/lib/db/academy";
 import { getPendingChanges } from "@/lib/db/pending-changes";
 import { progressPercent } from "@/lib/academy/progress";
 import { gradeSummary, testGrades } from "@/lib/academy/grades";
@@ -21,11 +21,11 @@ export default async function AcademyStudentsPage({
   const session = await requireRole(["super_admin", "teacher"]);
   const { pending } = await searchParams;
 
-  const [allEnrollments, courses, pendingChanges, submissions, users, intakes] = await Promise.all([
+  const courses = await getAcademyCourses();
+  const [allEnrollments, pendingChanges, submissions, users, intakes] = await Promise.all([
     getAcademyEnrollments(),
-    getAcademyCourses(),
     getPendingChanges("pending"),
-    getLatestSubmissionResults(),
+    getSubmissionResults(courses),
     getUsers(),
     getIntakes(),
   ]);

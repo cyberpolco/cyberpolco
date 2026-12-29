@@ -29,8 +29,10 @@ function testsLine(standing: Standing): string {
       return `Score ${standing.score}%, below the pass mark of ${standing.passMark}%. One retake opens ${formatDateTime(standing.retake!.opensAt)}.`;
     case "retake_open":
       return `Score ${standing.score}%, below the pass mark of ${standing.passMark}%. The student can take their one retake now.`;
+    case "second_attempt":
+      return `Score ${standing.score}%, below the pass mark of ${standing.passMark}%. A second attempt is still open: ${titles(standing.secondAttempts)}.`;
     case "failed":
-      return `Score ${standing.score}% after the retake, below the pass mark of ${standing.passMark}%. No certificate.`;
+      return `Score ${standing.score}%, below the pass mark of ${standing.passMark}%, with no attempts left. No certificate.`;
   }
 }
 

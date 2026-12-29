@@ -406,7 +406,7 @@ export default function CourseForm({
               </div>
 
               <div className="mt-4">
-                <QuizEditor namePrefix={`module_${i}_test`} label="Module Test" quiz={row.module?.test} />
+                <QuizEditor namePrefix={`module_${i}_test`} label="Module Test" quiz={row.module?.test} choosesAttempts />
               </div>
             </div>
           ))}

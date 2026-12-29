@@ -12,6 +12,7 @@ import { getCourseIdsTaughtBy } from "./course-teachers";
 import { freeSlug } from "@/lib/academy/course-slug";
 import type { LessonMedia } from "@/lib/academy/lesson-media";
 import { studentIdInitial } from "@/lib/content/academy-options";
+import { countedAttempts } from "@/lib/academy/attempts";
 import { progressPercent } from "@/lib/academy/progress";
 import { computeSubmissionScore, isSubmissionFullyGraded } from "@/lib/academy/quiz";
 
@@ -58,6 +59,9 @@ export type Quiz = {
   availableAt: string | null;
   // Null/absent = no limit. See lib/academy/timed-test.ts.
   timeLimitMinutes?: number | null;
+  // Module tests only: 1 (also when absent) or 2. The final exam has its own
+  // retake rule, see lib/academy/standing.ts.
+  maxAttempts?: number;
   questions: QuizQuestion[];
 };
 export type Module = { id: string; title: string; lessons: Lesson[]; test: Quiz | null };
@@ -121,7 +125,7 @@ export type QuizSubmission = {
   // multiple_choice/multiple_select-only submissions' initial state too,
   // briefly, until the insert sets it — see createQuizSubmission.
   finalizedAt: string | null;
-  // 2 for the one retake allowed below the pass mark.
+  // 2 for a module test's second attempt or the exam's one retake.
   attempt: number;
   answers: QuizAnswer[];
 };
@@ -263,11 +267,12 @@ export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<Acad
   return hydrated;
 }
 
-const quizForStorage = ({ id, title, availableAt, timeLimitMinutes }: Quiz) => ({
+const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts }: Quiz) => ({
   id,
   title,
   availableAt,
   timeLimitMinutes: timeLimitMinutes ?? null,
+  maxAttempts: maxAttempts ?? 1,
 });
 
 // Full-replace semantics for a course's quiz questions, matching QuizEditor's
@@ -476,20 +481,30 @@ export async function getQuizSubmission(
   return hydrated;
 }
 
-/** One per test: the latest attempt, like getQuizSubmission. */
-export async function getQuizSubmissionsForEnrollment(enrollmentId: string): Promise<QuizSubmission[]> {
+export type CountedSubmission = QuizSubmission & { attemptsUsed: number };
+
+const examIdsOf = (courses: (Pick<AcademyCourse, "finalExam"> | undefined)[]) =>
+  new Set(courses.flatMap((c) => c?.finalExam?.id ?? []));
+
+/** One per test: the attempt that counts, see countedAttempts. */
+export async function getQuizSubmissionsForEnrollment(
+  enrollmentId: string,
+  course: Pick<AcademyCourse, "finalExam"> | undefined
+): Promise<CountedSubmission[]> {
   const rows = await db
     .select()
     .from(academyQuizSubmissionsTable)
-    .where(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId))
-    .orderBy(asc(academyQuizSubmissionsTable.attempt));
-  return attachAnswers(Array.from(new Map(rows.map((r) => [r.quizId, r])).values()));
+    .where(eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId));
+  const counted = countedAttempts(rows, examIdsOf([course]));
+  const used = new Map(counted.map((c) => [c.id, c.attemptsUsed]));
+  return (await attachAnswers(counted)).map((s) => ({ ...s, attemptsUsed: used.get(s.id)! }));
 }
 
-/** The latest attempt of every test, all students, without the answers. */
-export async function getLatestSubmissionResults(): Promise<Omit<QuizSubmission, "answers">[]> {
-  const rows = await db.select().from(academyQuizSubmissionsTable).orderBy(asc(academyQuizSubmissionsTable.attempt));
-  return Array.from(new Map(rows.map((r) => [`${r.enrollmentId}:${r.quizId}`, r])).values());
+/** The attempt that counts of every test, all students, without the answers. */
+export async function getSubmissionResults(
+  courses: Pick<AcademyCourse, "finalExam">[]
+): Promise<Omit<CountedSubmission, "answers">[]> {
+  return countedAttempts(await db.select().from(academyQuizSubmissionsTable), examIdsOf(courses));
 }
 
 export async function getQuizAnswersForSubmission(submissionId: string): Promise<QuizAnswer[]> {
@@ -504,7 +519,7 @@ export async function getSubmissionsPendingReview(): Promise<QuizSubmission[]> {
   return attachAnswers(rows);
 }
 
-// One attempt per quiz, plus one retake below the pass mark (see
+// One attempt per quiz, plus a second one where it is allowed (see
 // lib/academy/standing.ts) — the identity fields here (id, enrollmentId,
 // quizId, attempt, submittedAt) are immutable, matching the original "insert only"
 // rule on academyQuizSubmissions. Grading fields (scorePercent,

@@ -25,12 +25,12 @@ import { saveQuizAnswersAction, startQuizAction, submitQuizAction } from "./acad
 
 const NOW = new Date("2026-05-10T10:00:00.000Z");
 const PAGE = "redirect /admin/academy/my-courses/e1/quiz/t";
-const course = (timeLimitMinutes: number | null) => ({
+const course = (timeLimitMinutes: number | null, maxAttempts = 1) => ({
   modules: [
     {
       lessons: [{ id: "l" }],
       test: {
-        id: "t", title: "Test", availableAt: "2026-01-01T00:00:00.000Z", timeLimitMinutes,
+        id: "t", title: "Test", availableAt: "2026-01-01T00:00:00.000Z", timeLimitMinutes, maxAttempts,
         questions: [
           { id: "one", type: "multiple_choice", text: "", options: ["a", "b"], correctOptionIndex: 0 },
           { id: "many", type: "multiple_select", text: "", options: ["a", "b", "c"], correctOptionIndexes: [0, 2] },
@@ -71,7 +71,8 @@ describe("starting", () => {
     expect(attempts.startQuizAttempt).toHaveBeenCalledWith("e1", "t", 1, 20, NOW);
   });
 
-  it("starts a retake as a second attempt", async () => {
+  it("starts a second attempt where the test allows two", async () => {
+    getCourseForEnrollment.mockResolvedValue(course(20, 2));
     db.getQuizSubmissionsForEnrollment.mockResolvedValue([failedOnce]);
     await expect(startQuizAction(form())).rejects.toThrow(`${PAGE}?retake=1`);
     expect(attempts.startQuizAttempt).toHaveBeenCalledWith("e1", "t", 2, 20, NOW);
@@ -109,8 +110,20 @@ describe("handing in", () => {
     expect(db.createQuizSubmission.mock.calls[0][1][0]).toMatchObject({ selectedOptionIndex: null, scorePercent: 0 });
   });
 
-  it("refuses a test already handed in and passed", async () => {
-    db.getQuizSubmissionsForEnrollment.mockResolvedValue([{ ...failedOnce, scorePercent: 90 }]);
+  it("takes a second attempt, and never a third", async () => {
+    getCourseForEnrollment.mockResolvedValue(course(null, 2));
+    db.getQuizSubmissionsForEnrollment.mockResolvedValue([{ ...failedOnce, attemptsUsed: 1 }]);
+    await expect(submitQuizAction(form(RIGHT))).rejects.toThrow(PAGE);
+    expect(handedIn()).toMatchObject({ attempt: 2 });
+
+    db.createQuizSubmission.mockClear();
+    db.getQuizSubmissionsForEnrollment.mockResolvedValue([{ ...failedOnce, attemptsUsed: 2 }]);
+    await expect(submitQuizAction(form(RIGHT))).rejects.toThrow(PAGE);
+    expect(db.createQuizSubmission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second attempt at a test with one, even below the pass mark", async () => {
+    db.getQuizSubmissionsForEnrollment.mockResolvedValue([failedOnce]);
     await expect(submitQuizAction(form(RIGHT))).rejects.toThrow(PAGE);
     expect(db.createQuizSubmission).not.toHaveBeenCalled();
   });
