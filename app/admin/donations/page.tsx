@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/rbac";
 import { computeDonationStats, getDonations, wallName, type Donation } from "@/lib/db/donations";
 import { toggleDonationWallAction } from "@/lib/actions/donations";
 import { formatDonationAmount } from "@/lib/donations/limits";
+import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
 
 const STATUS_STYLES: Record<Donation["status"], { label: string; className: string }> = {
   completed: { label: "Received", className: "bg-status-good/10 text-status-good" },
@@ -22,18 +23,15 @@ function formatDate(iso: string) {
   }).format(new Date(iso));
 }
 
-export default async function AdminDonationsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ show?: string }>;
-}) {
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
+const monthOf = (d: Donation) => monthFormat.format(new Date(d.completedAt ?? d.createdAt));
+
+export default async function AdminDonationsPage() {
   await requireRole(["super_admin"]);
-  const { show } = await searchParams;
-  const showAll = show === "all";
 
   const donations = await getDonations();
   const stats = computeDonationStats(donations);
-  const rows = showAll ? donations : donations.filter((d) => d.status === "completed");
+  const months = [...new Set(donations.map(monthOf))];
 
   const tiles = [
     { label: "Total raised", value: formatDonationAmount(stats.totalCents) },
@@ -89,93 +87,101 @@ export default async function AdminDonationsPage({
         ))}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-brand-dark dark:text-white">
-          {showAll ? "All attempts" : "Received donations"}
-        </h2>
-        <Link
-          href={showAll ? "/admin/donations" : "/admin/donations?show=all"}
-          className="text-sm font-semibold text-brand-blue"
+      <div className="mt-8">
+        <ListFilter
+          placeholder="Search by donor, email, phone or message"
+          items={donations.map((d) => ({
+            id: d.id,
+            text: [d.firstName, d.lastName, d.email, d.phone, d.message].join(" "),
+            tags: { status: d.status, month: monthOf(d) },
+          }))}
+          selects={[
+            {
+              key: "status",
+              all: "All statuses",
+              options: Object.entries(STATUS_STYLES).map(([value, { label }]) => ({ value, label })),
+              initial: "completed",
+            },
+            { key: "month", all: "All months", options: months.map((m) => ({ value: m, label: m })) },
+          ]}
         >
-          {showAll ? "Show received only" : "Include unpaid & failed attempts"}
-        </Link>
-      </div>
-
-      <div className="mt-3 overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
-              <tr>
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3">Donor</th>
-                <th className="px-5 py-3 text-right">Amount</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Supporters wall</th>
-                <th className="px-5 py-3">Message</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => {
-                const status = STATUS_STYLES[d.status];
-                const onWall = d.showOnWall && !d.hiddenByStaff;
-                return (
-                  <tr key={d.id} className="border-t border-black/5 align-top dark:border-white/10">
-                    <td className="whitespace-nowrap px-5 py-3 text-brand-gray dark:text-white/60">
-                      {formatDate(d.completedAt ?? d.createdAt)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-brand-dark dark:text-white">
-                        {d.firstName} {d.lastName}
-                      </p>
-                      <a href={`mailto:${d.email}`} className="block text-xs text-brand-blue">
-                        {d.email}
-                      </a>
-                      <span className="block text-xs text-brand-gray dark:text-white/60">{d.phone}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-brand-dark dark:text-white">
-                      {formatDonationAmount(d.amountCents)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}>
-                        {status.label}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      {d.showOnWall ? (
-                        <form action={toggleDonationWallAction} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={d.id} />
-                          <span className={onWall ? "text-brand-dark dark:text-white" : "text-brand-gray line-through"}>
-                            {wallName(d.firstName, d.lastName)}
-                          </span>
-                          <button
-                            type="submit"
-                            title={d.hiddenByStaff ? "Show on the wall again" : "Hide from the wall"}
-                            aria-label={d.hiddenByStaff ? "Show on the wall again" : "Hide from the wall"}
-                            className="text-brand-gray hover:text-brand-dark dark:hover:text-white"
-                          >
-                            {d.hiddenByStaff ? <EyeOff size={15} /> : <Eye size={15} />}
-                          </button>
-                        </form>
-                      ) : (
-                        <span className="text-brand-gray dark:text-white/50">Anonymous</span>
-                      )}
-                    </td>
-                    <td className="max-w-xs px-5 py-3 text-brand-gray dark:text-white/60">
-                      {d.message ? <span className="whitespace-pre-wrap">{d.message}</span> : "—"}
-                    </td>
+          <div className="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
+                  <tr>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Donor</th>
+                    <th className="px-5 py-3 text-right">Amount</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3">Supporters wall</th>
+                    <th className="px-5 py-3">Message</th>
                   </tr>
-                );
-              })}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-brand-gray dark:text-white/60">
-                    No donations yet. Share the Donate page to get started.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {donations.map((d) => {
+                    const status = STATUS_STYLES[d.status];
+                    const onWall = d.showOnWall && !d.hiddenByStaff;
+                    return (
+                      <FilterItem as="tr" id={d.id} key={d.id} className="border-t border-black/5 align-top dark:border-white/10">
+                        <td className="whitespace-nowrap px-5 py-3 text-brand-gray dark:text-white/60">
+                          {formatDate(d.completedAt ?? d.createdAt)}
+                        </td>
+                        <td className="px-5 py-3">
+                          <p className="font-medium text-brand-dark dark:text-white">
+                            {d.firstName} {d.lastName}
+                          </p>
+                          <a href={`mailto:${d.email}`} className="block text-xs text-brand-blue">
+                            {d.email}
+                          </a>
+                          <span className="block text-xs text-brand-gray dark:text-white/60">{d.phone}</span>
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-brand-dark dark:text-white">
+                          {formatDonationAmount(d.amountCents)}
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}>
+                            {status.label}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3">
+                          {d.showOnWall ? (
+                            <form action={toggleDonationWallAction} className="flex items-center gap-2">
+                              <input type="hidden" name="id" value={d.id} />
+                              <span className={onWall ? "text-brand-dark dark:text-white" : "text-brand-gray line-through"}>
+                                {wallName(d.firstName, d.lastName)}
+                              </span>
+                              <button
+                                type="submit"
+                                title={d.hiddenByStaff ? "Show on the wall again" : "Hide from the wall"}
+                                aria-label={d.hiddenByStaff ? "Show on the wall again" : "Hide from the wall"}
+                                className="text-brand-gray hover:text-brand-dark dark:hover:text-white"
+                              >
+                                {d.hiddenByStaff ? <EyeOff size={15} /> : <Eye size={15} />}
+                              </button>
+                            </form>
+                          ) : (
+                            <span className="text-brand-gray dark:text-white/50">Anonymous</span>
+                          )}
+                        </td>
+                        <td className="max-w-xs px-5 py-3 text-brand-gray dark:text-white/60">
+                          {d.message ? <span className="whitespace-pre-wrap">{d.message}</span> : "—"}
+                        </td>
+                      </FilterItem>
+                    );
+                  })}
+                  {donations.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-10 text-center text-brand-gray dark:text-white/60">
+                        No donations yet. Share the Donate page to get started.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </ListFilter>
       </div>
     </div>
   );

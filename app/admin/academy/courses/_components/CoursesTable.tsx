@@ -1,19 +1,12 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { Eye, Search, Pencil } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
+import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
 import { deleteAcademyCourseAction } from "@/lib/actions/academy";
-import { isValidCourseId } from "@/lib/content/academy-options";
-import { formatCoursePricing } from "@/lib/academy/pricing";
+import { courseHasFee, formatCoursePricing } from "@/lib/academy/pricing";
 import type { AcademyCourse } from "@/lib/db/academy";
 
-// Length of a fully-formed course id (3 letters + a letter/digit + 2-digit
-// year, e.g. CYBR26) — used to decide when a partial search query has
-// "enough" characters to judge as invalid rather than just incomplete.
-const COURSE_ID_LENGTH = 6;
-
+// Must stay a server component: `courses` holds the tests' right answers.
 export default function CoursesTable({
   courses,
   pendingTargetIds,
@@ -23,31 +16,26 @@ export default function CoursesTable({
   pendingTargetIds: Set<string>;
   canDelete: boolean;
 }) {
-  const [query, setQuery] = useState("");
-
-  const q = query.trim().toUpperCase();
-  const filtered = q ? courses.filter((c) => (c.courseId ?? "").toUpperCase().includes(q)) : courses;
-  const showFormatHint = q.length >= COURSE_ID_LENGTH && !isValidCourseId(q);
-
   return (
-    <div>
-      <div className="relative w-full max-w-xs">
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by Course ID..."
-          className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
-        />
-      </div>
-      {showFormatHint && (
-        <p className="mt-1 text-xs text-brand-red">
-          Doesn&apos;t match the Course ID format: 3 letters + a letter/digit + 2-digit year (e.g. CYBR26)
-        </p>
-      )}
-
-      <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2">
+    <ListFilter
+      placeholder="Search by title, Course ID or slug"
+      items={courses.map((c) => ({
+        id: c.id,
+        text: [c.en.title, c.fr.title, c.courseId, c.slug].join(" "),
+        tags: { price: courseHasFee(c) ? "paid" : "free" },
+      }))}
+      selects={[
+        {
+          key: "price",
+          all: "Free and paid",
+          options: [
+            { value: "free", label: "Free" },
+            { value: "paid", label: "Paid" },
+          ],
+        },
+      ]}
+    >
+      <div className="overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-brand-dark-2/5 dark:bg-white/5 text-xs uppercase tracking-wide text-brand-gray dark:text-white/60">
@@ -62,8 +50,8 @@ export default function CoursesTable({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((c) => (
-                <tr key={c.id} className="border-t border-black/5 dark:border-white/10">
+              {courses.map((c) => (
+                <FilterItem as="tr" id={c.id} key={c.id} className="border-t border-black/5 dark:border-white/10">
                   <td className="px-5 py-3 font-mono text-brand-gray dark:text-white/60">{c.courseId ?? "—"}</td>
                   <td className="px-5 py-3 font-medium text-brand-dark dark:text-white">
                     {c.en.title}
@@ -102,12 +90,12 @@ export default function CoursesTable({
                       )}
                     </div>
                   </td>
-                </tr>
+                </FilterItem>
               ))}
-              {filtered.length === 0 && (
+              {courses.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-brand-gray dark:text-white/60">
-                    {courses.length === 0 ? "No courses yet." : "No courses match that Course ID."}
+                    No courses yet.
                   </td>
                 </tr>
               )}
@@ -115,6 +103,6 @@ export default function CoursesTable({
           </table>
         </div>
       </div>
-    </div>
+    </ListFilter>
   );
 }

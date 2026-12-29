@@ -2,24 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
+import { matchesSearch } from "@/lib/utils/search";
 import { STAGES, type Application, type Stage } from "@/lib/types/applications";
 
 export type ApplicationFilterState = { query: string; job: string; stage: Stage | "" };
 
 const EMPTY: ApplicationFilterState = { query: "", job: "", stage: "" };
 
-function normalize(s: string) {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 /** True when the application matches every filter that is set. */
 export function matchesApplicationFilters(app: Application, f: ApplicationFilterState): boolean {
   if (f.job && app.jobTitle !== f.job) return false;
   if (f.stage && app.stage !== f.stage) return false;
-  const terms = normalize(f.query).split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return true;
-  const haystack = normalize([app.name, app.email, app.phone, app.jobTitle, app.notes ?? ""].join(" "));
-  return terms.every((t) => haystack.includes(t));
+  return matchesSearch(f.query, [app.name, app.email, app.phone, app.jobTitle, app.notes ?? ""].join(" "));
 }
 
 /** Filter state plus the filtered list, shared by the board and the list. */

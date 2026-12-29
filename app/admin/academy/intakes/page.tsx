@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Pencil, Plus } from "lucide-react";
+import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import BackLink from "@/app/admin/_components/BackLink";
 import { intakeStatus, type IntakeStatus } from "@/lib/academy/intakes";
@@ -32,6 +33,10 @@ export default async function IntakesPage({
   ]);
   const today = todayIso();
   const courseTitle = new Map(courses.map((c) => [c.id, c.en.title]));
+  const teacherOf = (teacherId: string | null) => {
+    const teacher = users.find((u) => u.id === teacherId);
+    return teacher && (teacher.name || teacher.email);
+  };
 
   return (
     <div>
@@ -60,74 +65,98 @@ export default async function IntakesPage({
         Self-paced learners don&apos;t need one.
       </p>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
-            <tr>
-              <th className="px-5 py-3">Intake</th>
-              <th className="px-5 py-3">Dates</th>
-              <th className="px-5 py-3">Register by</th>
-              <th className="px-5 py-3">Places taken</th>
-              <th className="px-5 py-3">Teacher</th>
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="text-brand-gray dark:text-white/60">
-            {[...intakes].reverse().map((i) => {
-              const status = STATUS[intakeStatus(i, today)];
-              const unpaid = enrollments.filter((e) => e.intakeId === i.id).length - i.taken;
-              const teacher = users.find((u) => u.id === i.teacherId);
-              return (
-                <tr key={i.id} className="border-t border-black/5 dark:border-white/10">
-                  <td className="px-5 py-3">
-                    <span className="block font-medium text-brand-dark dark:text-white">{i.nameEn}</span>
-                    <span className="block text-xs">{courseTitle.get(i.courseId) ?? "(deleted course)"}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3">
-                    {formatShortDate(i.startDate, "en")} to {formatShortDate(i.endDate, "en")}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3">{formatShortDate(i.registrationDeadline, "en")}</td>
-                  <td className="px-5 py-3">
-                    {i.taken}
-                    {i.maxPlaces !== null && ` of ${i.maxPlaces}`}
-                    {unpaid > 0 && <span className="block text-xs">+ {unpaid} not paid yet</span>}
-                  </td>
-                  <td className="px-5 py-3">{teacher ? teacher.name || teacher.email : "Not set"}</td>
-                  <td className="px-5 py-3">
-                    <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.className}`}>
-                      {status.label}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-3">
-                      <Link
-                        href={`/admin/academy/intakes/${i.id}/edit`}
-                        aria-label={`Edit ${i.nameEn}`}
-                        className="text-brand-blue"
-                      >
-                        <Pencil size={16} />
-                      </Link>
-                      <DeleteButton
-                        action={deleteIntakeAction}
-                        id={i.id}
-                        confirmTitle="Delete this intake?"
-                        confirmBody={`"${i.nameEn}" will be permanently removed. The course itself stays.`}
-                      />
-                    </div>
-                  </td>
+      <div className="mt-6">
+        <ListFilter
+          placeholder="Search by intake, course or teacher"
+          items={intakes.map((i) => ({
+            id: i.id,
+            text: [i.nameEn, i.nameFr, courseTitle.get(i.courseId), teacherOf(i.teacherId)].join(" "),
+            tags: { status: intakeStatus(i, today), course: i.courseId },
+          }))}
+          selects={[
+            {
+              key: "status",
+              all: "All statuses",
+              options: Object.entries(STATUS).map(([value, { label }]) => ({ value, label })),
+            },
+            {
+              key: "course",
+              all: "All courses",
+              options: courses
+                .filter((c) => intakes.some((i) => i.courseId === c.id))
+                .map((c) => ({ value: c.id, label: c.en.title })),
+            },
+          ]}
+        >
+          <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-brand-dark-2">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
+                <tr>
+                  <th className="px-5 py-3">Intake</th>
+                  <th className="px-5 py-3">Dates</th>
+                  <th className="px-5 py-3">Register by</th>
+                  <th className="px-5 py-3">Places taken</th>
+                  <th className="px-5 py-3">Teacher</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
-              );
-            })}
-            {intakes.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-5 py-8 text-center">
-                  No intakes yet. Courses use the dates set on the course itself.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody className="text-brand-gray dark:text-white/60">
+                {[...intakes].reverse().map((i) => {
+                  const status = STATUS[intakeStatus(i, today)];
+                  const unpaid = enrollments.filter((e) => e.intakeId === i.id).length - i.taken;
+                  return (
+                    <FilterItem as="tr" id={i.id} key={i.id} className="border-t border-black/5 dark:border-white/10">
+                      <td className="px-5 py-3">
+                        <span className="block font-medium text-brand-dark dark:text-white">{i.nameEn}</span>
+                        <span className="block text-xs">{courseTitle.get(i.courseId) ?? "(deleted course)"}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3">
+                        {formatShortDate(i.startDate, "en")} to {formatShortDate(i.endDate, "en")}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3">{formatShortDate(i.registrationDeadline, "en")}</td>
+                      <td className="px-5 py-3">
+                        {i.taken}
+                        {i.maxPlaces !== null && ` of ${i.maxPlaces}`}
+                        {unpaid > 0 && <span className="block text-xs">+ {unpaid} not paid yet</span>}
+                      </td>
+                      <td className="px-5 py-3">{teacherOf(i.teacherId) ?? "Not set"}</td>
+                      <td className="px-5 py-3">
+                        <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.className}`}>
+                          {status.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center justify-end gap-3">
+                          <Link
+                            href={`/admin/academy/intakes/${i.id}/edit`}
+                            aria-label={`Edit ${i.nameEn}`}
+                            className="text-brand-blue"
+                          >
+                            <Pencil size={16} />
+                          </Link>
+                          <DeleteButton
+                            action={deleteIntakeAction}
+                            id={i.id}
+                            confirmTitle="Delete this intake?"
+                            confirmBody={`"${i.nameEn}" will be permanently removed. The course itself stays.`}
+                          />
+                        </div>
+                      </td>
+                    </FilterItem>
+                  );
+                })}
+                {intakes.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-8 text-center">
+                      No intakes yet. Courses use the dates set on the course itself.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </ListFilter>
       </div>
       <p className="mt-3 text-xs text-brand-gray dark:text-white/60">
         A place is taken once the course is paid (straight away for free courses).

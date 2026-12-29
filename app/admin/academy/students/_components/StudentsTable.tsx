@@ -1,18 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Search, BadgeCheck } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import { FilterBar, useListFilter } from "@/app/admin/_components/ListFilter";
 import DeleteButton from "@/app/admin/_components/DeleteButton";
 import { deleteEnrollmentAction } from "@/lib/actions/academy";
-import { isValidStudentId } from "@/lib/content/academy-options";
 import type { GradeSummary } from "@/lib/academy/grades";
 import type { AcademyEnrollment } from "@/lib/db/academy";
-
-// Length of a fully-formed CPCYYFDDLNNN id — used to decide when a partial
-// search query has "enough" characters to judge as invalid rather than just
-// incomplete.
-const STUDENT_ID_LENGTH = 12;
 
 function GradeCell({ grade }: { grade: GradeSummary | null }) {
   if (!grade) return <span className="text-brand-gray dark:text-white/60">—</span>;
@@ -52,22 +46,39 @@ export default function StudentsTable({
   showTeachers: boolean;
   canDelete: boolean;
 }) {
-  const [query, setQuery] = useState("");
-  // "" = everyone, "none" = no teacher, otherwise a teacher's id.
-  const [teacherFilter, setTeacherFilter] = useState("");
-  // Same values, for intakes.
-  const [intakeFilter, setIntakeFilter] = useState("");
   const intakeName = new Map(intakes.map((i) => [i.id, i.name]));
   const teacherName = new Map(teachers.map((t) => [t.id, t.name]));
   const nameOfTeacher = (e: AcademyEnrollment) => (e.teacherId ? teacherName.get(e.teacherId) : undefined);
 
-  const q = query.trim().toUpperCase();
-  const filtered = enrollments.filter(
-    (e) =>
-      e.studentId.toUpperCase().includes(q) &&
-      (!intakeFilter || (intakeFilter === "none" ? !e.intakeId : e.intakeId === intakeFilter)) &&
-      (!teacherFilter || (teacherFilter === "none" ? !nameOfTeacher(e) : e.teacherId === teacherFilter))
-  );
+  const items = enrollments.map((e) => ({
+    id: e.id,
+    text: [e.studentName, e.studentId, e.email, e.phone].join(" "),
+    tags: {
+      course: rows[e.id]?.course ?? "",
+      intake: e.intakeId ?? "none",
+      teacher: nameOfTeacher(e) ? e.teacherId! : "none",
+    },
+  }));
+  const courseTitles = [...new Set(enrollments.map((e) => rows[e.id]?.course ?? ""))].filter(Boolean).sort();
+  const selects = [
+    { key: "course", all: "All courses", options: courseTitles.map((c) => ({ value: c, label: c })) },
+    {
+      key: "intake",
+      all: "All intakes",
+      options: intakes.length
+        ? [{ value: "none", label: "No intake" }, ...intakes.map((i) => ({ value: i.id, label: `${i.name} · ${i.course}` }))]
+        : [],
+    },
+    {
+      key: "teacher",
+      all: "All teachers",
+      options: showTeachers
+        ? [{ value: "none", label: "No teacher yet" }, ...teachers.map((t) => ({ value: t.id, label: t.name }))]
+        : [],
+    },
+  ];
+  const filter = useListFilter(items, selects);
+  const filtered = enrollments.filter((e) => filter.visible.has(e.id));
   // One group per person: each course is its own enrollment, same studentId.
   const students = new Map<string, AcademyEnrollment[]>();
   for (const e of filtered) {
@@ -75,57 +86,16 @@ export default function StudentsTable({
     if (own) own.push(e);
     else students.set(e.studentId, [e]);
   }
-  const showFormatHint = q.length >= STUDENT_ID_LENGTH && !isValidStudentId(q);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-gray dark:text-white/40" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by Student ID..."
-            className="w-full rounded-full border border-black/10 dark:border-white/15 py-2 pl-9 pr-4 text-sm dark:bg-white/5 dark:text-white"
-          />
-        </div>
-        {intakes.length > 0 && (
-          <select
-            aria-label="Filter by intake"
-            value={intakeFilter}
-            onChange={(e) => setIntakeFilter(e.target.value)}
-            className="max-w-full rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
-          >
-            <option value="">All intakes</option>
-            <option value="none">No intake</option>
-            {intakes.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name} · {i.course}
-              </option>
-            ))}
-          </select>
-        )}
-        {showTeachers && (
-          <select
-            aria-label="Filter by teacher"
-            value={teacherFilter}
-            onChange={(e) => setTeacherFilter(e.target.value)}
-            className="rounded-full border border-black/10 px-4 py-2 text-sm dark:border-white/15 dark:bg-brand-dark-2 dark:text-white"
-          >
-            <option value="">All teachers</option>
-            <option value="none">No teacher yet</option>
-            {teachers.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {showFormatHint && (
-        <p className="mt-1 text-xs text-brand-red">Doesn&apos;t match the Student ID format: CPCYYFDDLNNN (e.g. CPC26J18M003)</p>
-      )}
+      <FilterBar
+        filter={filter}
+        selects={selects}
+        placeholder="Search by name, Student ID, email or phone"
+        shown={filtered.length}
+        total={enrollments.length}
+      />
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2">
         <div className="overflow-x-auto">

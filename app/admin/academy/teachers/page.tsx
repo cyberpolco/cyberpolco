@@ -7,6 +7,7 @@ import { EMPTY_TEACHER_PROFILE } from "@/lib/academy/teacher-profile";
 import TeacherAbout from "@/app/admin/academy/_components/TeacherAbout";
 import { getUsers } from "@/lib/db/users";
 import BackLink from "@/app/admin/_components/BackLink";
+import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
 import TeacherCoursesForm from "./TeacherCoursesForm";
 import TeacherDetailsForm from "./TeacherDetailsForm";
 
@@ -40,38 +41,54 @@ export default async function AcademyTeachersPage() {
         </p>
       )}
 
-      <div className={`mt-6 ${cardGrid}`}>
-        {teachers.map((t) => {
-          const profile = profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE;
-          const students = new Set(enrollments.filter((e) => e.teacherId === t.id).map((e) => e.studentId)).size;
-          return (
-            <section
-              key={t.id}
-              className="rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2"
-            >
-              <h2 className="font-semibold text-brand-dark dark:text-white">{t.name || t.email}</h2>
+      <div className="mt-6">
+        <ListFilter
+          placeholder="Search by name, email, phone or qualifications"
+          items={teachers.map((t) => ({
+            id: t.id,
+            text: [t.name, t.email, t.phone, profiles.get(t.id)?.qualifications].join(" "),
+            tags: { course: courseTeachers.filter((ct) => ct.teacherId === t.id).map((ct) => ct.courseId) },
+          }))}
+          selects={[
+            { key: "course", all: "All courses", options: courseOptions.map((c) => ({ value: c.id, label: c.title })) },
+          ]}
+        >
+          <div className={cardGrid}>
+            {teachers.map((t) => {
+              const profile = profiles.get(t.id) ?? EMPTY_TEACHER_PROFILE;
+              const students = new Set(enrollments.filter((e) => e.teacherId === t.id).map((e) => e.studentId)).size;
+              return (
+                <FilterItem
+                  as="section"
+                  id={t.id}
+                  key={t.id}
+                  className="rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2"
+                >
+                  <h2 className="font-semibold text-brand-dark dark:text-white">{t.name || t.email}</h2>
+                  <p className="text-sm text-brand-gray dark:text-white/60">
+                    {t.name ? `${t.email} · ` : ""}
+                    {students} {students === 1 ? "student" : "students"}
+                  </p>
+                  <TeacherAbout profile={profile} courses={courses} phone={t.phone} locale="en" />
+                  <TeacherDetailsForm
+                    teacherId={t.id}
+                    details={{ name: t.name, phone: t.phone, qualifications: profile.qualifications }}
+                  />
+                  <TeacherCoursesForm
+                    teacherId={t.id}
+                    courses={courseOptions}
+                    taught={courseTeachers.filter((ct) => ct.teacherId === t.id).map((ct) => ct.courseId)}
+                  />
+                </FilterItem>
+              );
+            })}
+            {teachers.length === 0 && (
               <p className="text-sm text-brand-gray dark:text-white/60">
-                {t.name ? `${t.email} · ` : ""}
-                {students} {students === 1 ? "student" : "students"}
+                No teachers yet. Give someone the Teacher role in Users first.
               </p>
-              <TeacherAbout profile={profile} courses={courses} phone={t.phone} locale="en" />
-              <TeacherDetailsForm
-                teacherId={t.id}
-                details={{ name: t.name, phone: t.phone, qualifications: profile.qualifications }}
-              />
-              <TeacherCoursesForm
-                teacherId={t.id}
-                courses={courseOptions}
-                taught={courseTeachers.filter((ct) => ct.teacherId === t.id).map((ct) => ct.courseId)}
-              />
-            </section>
-          );
-        })}
-        {teachers.length === 0 && (
-          <p className="text-sm text-brand-gray dark:text-white/60">
-            No teachers yet. Give someone the Teacher role in Users first.
-          </p>
-        )}
+            )}
+          </div>
+        </ListFilter>
       </div>
     </div>
   );
