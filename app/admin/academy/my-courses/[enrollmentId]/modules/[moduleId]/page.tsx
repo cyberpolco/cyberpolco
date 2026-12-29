@@ -4,7 +4,9 @@ import { CircleCheckBig, Lock, ChevronRight, FileText, Headphones, SquarePlay } 
 import { getSession } from "@/lib/auth/rbac";
 import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { handInExpired } from "@/lib/academy/hand-in";
 import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
+import { getStartedQuizIds } from "@/lib/db/quiz-attempts";
 import BackLink from "@/app/admin/_components/BackLink";
 import QuizStatusCard from "@/app/admin/academy/_components/QuizStatusCard";
 import { courseHasFee } from "@/lib/academy/pricing";
@@ -23,7 +25,11 @@ export default async function ModuleDetailPage({
 
   const course = await getCourseForEnrollment(enrollment);
   if (!course) notFound();
-  const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
+  await handInExpired(enrollment.id);
+  const [submissions, started] = await Promise.all([
+    getQuizSubmissionsForEnrollment(enrollment.id, course),
+    getStartedQuizIds(enrollment.id),
+  ]);
 
   // Fee lock is enforced at the course level (my-courses/[enrollmentId]) —
   // re-check here too so a direct link can't bypass it.
@@ -152,6 +158,7 @@ export default async function ModuleDetailPage({
         quiz={courseModule.test}
         submission={courseModule.test ? submissions.find((s) => s.quizId === courseModule.test?.id) : undefined}
         href={courseModule.test ? `/admin/academy/my-courses/${enrollment.id}/quiz/${courseModule.test.id}` : ""}
+        started={!!courseModule.test && started.has(courseModule.test.id)}
       />
     </div>
   );

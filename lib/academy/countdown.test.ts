@@ -12,5 +12,6 @@ it("splits the seconds left", () => {
 it("tells a waiting student how many questions there are, never the questions", () => {
   const quiz = { id: "q", title: "Test 1", availableAt: null, questions: [{ text: "Secret?", correctOptionIndex: 1 }] } as unknown as Quiz;
   const props = lockedTestProps(quiz, new Date("2027-01-01T00:00:00Z"));
-  expect(props).toEqual({ opensAt: null, serverNow: "2027-01-01T00:00:00.000Z", minutes: null, attempts: 1, questions: 1 });
+  expect(props).toEqual({ opensAt: null,
+    closesAt: null, serverNow: "2027-01-01T00:00:00.000Z", minutes: null, attempts: 1, questions: 1 });
 });

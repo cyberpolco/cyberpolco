@@ -4,6 +4,8 @@ import { markEnrollmentPaidAction } from "@/lib/actions/academy";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { getAcademyEnrollmentById, getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
+import { getStartedQuizIds } from "@/lib/db/quiz-attempts";
+import { handInExpired } from "@/lib/academy/hand-in";
 import { getIntakes } from "@/lib/db/intakes";
 import { formatShortDate } from "@/lib/starlink/billing";
 import { getRegistrationLocale } from "@/lib/db/academy-applications";
@@ -83,13 +85,15 @@ export default async function StudentDetailPage({
     }),
   }));
 
-  const [users, submissions, certificates, registrationLocale, settings, allIntakes] = await Promise.all([
+  await handInExpired(enrollment.id);
+  const [users, submissions, certificates, registrationLocale, settings, allIntakes, started] = await Promise.all([
     getUsers(),
     getQuizSubmissionsForEnrollment(enrollment.id, course),
     getCertificatesForEnrollment(enrollment.id),
     getRegistrationLocale(enrollment.studentId),
     getSettings(),
     getIntakes(),
+    getStartedQuizIds(enrollment.id),
   ]);
   const intakes = allIntakes
     .filter((i) => i.courseId === enrollment.courseId)
@@ -289,7 +293,16 @@ export default async function StudentDetailPage({
             />
           </div>
 
-          {course && standing && <GradesPanel course={course} submissions={submissions} standing={standing} />}
+          {course && standing && (
+            <GradesPanel
+              enrollmentId={enrollment.id}
+              course={course}
+              submissions={submissions}
+              standing={standing}
+              started={started}
+              now={now}
+            />
+          )}
 
           <div className="mt-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-brand-dark-2 p-6">
             <h2 className="text-sm font-bold uppercase tracking-wide text-brand-dark dark:text-white">

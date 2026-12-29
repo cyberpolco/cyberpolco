@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  closesSoon,
   isQuizAvailable,
+  isQuizClosed,
   scoreMultipleChoice,
   scoreMultipleSelect,
   computeSubmissionScore,
@@ -52,6 +54,21 @@ function makeMultipleSelectQuestion(overrides: Partial<MultipleSelectQuestion> =
 
 describe("isQuizAvailable", () => {
   const now = new Date("2026-06-15T12:00:00.000Z");
+
+  it("closes exactly at closesAt, and only once it has opened", () => {
+    const open = { availableAt: "2026-06-01T00:00:00.000Z" };
+    expect(isQuizAvailable(makeQuiz({ ...open, closesAt: "2026-06-15T12:00:01.000Z" }), now)).toBe(true);
+    expect(isQuizAvailable(makeQuiz({ ...open, closesAt: now.toISOString() }), now)).toBe(false);
+    expect(isQuizClosed(makeQuiz({ ...open, closesAt: now.toISOString() }), now)).toBe(true);
+    expect(isQuizClosed(makeQuiz({ closesAt: now.toISOString() }), now)).toBe(false);
+  });
+
+  it("warns during the last 24 hours only", () => {
+    const at = (closesAt: string | null) => closesSoon(makeQuiz({ closesAt }), now);
+    expect([at(null), at("2026-06-16T12:00:01.000Z"), at("2026-06-16T12:00:00.000Z"), at("2026-06-15T11:00:00.000Z")]).toEqual([
+      false, false, true, false,
+    ]);
+  });
 
   it("is unavailable when there's no quiz", () => {
     expect(isQuizAvailable(undefined, now)).toBe(false);

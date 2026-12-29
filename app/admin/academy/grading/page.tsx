@@ -1,6 +1,7 @@
 import { cardGrid } from "@/app/admin/_components/card-layout";
 import BackLink from "@/app/admin/_components/BackLink";
 import Link from "next/link";
+import { handInExpired } from "@/lib/academy/hand-in";
 import { getSubmissionsToGrade } from "@/lib/academy/teacher-access";
 import { requireRole } from "@/lib/auth/rbac";
 import { getAcademyCourseById, getAcademyEnrollmentById } from "@/lib/db/academy";
@@ -10,6 +11,8 @@ import { formatDateTime } from "@/lib/utils/date-format";
 export default async function QuizGradingPage() {
   const session = await requireRole(["super_admin", "teacher"]);
 
+  // Written answers of students who ran out of time may be waiting too.
+  await handInExpired();
   const submissions = await getSubmissionsToGrade(session);
 
   const rows = await Promise.all(

@@ -30,6 +30,8 @@ export const ACTIVITY_LABELS = {
   "teacher.profile_updated": "Updated their teacher profile",
   "student.teacher_set": "Assigned a student to a teacher",
   "student.intake_set": "Moved a student to an intake",
+  "student.test_reopened": "Reopened a missed test for a student",
+  "student.test_zero": "Gave 0% for a missed test",
   "student.deleted": "Deleted a student enrollment",
   "course.deleted": "Deleted a course",
   "intake.saved": "Saved an intake",

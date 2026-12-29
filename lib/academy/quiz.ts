@@ -12,15 +12,37 @@ import type {
 // A quiz with no availableAt (never scheduled) or one still in the future
 // is inaccessible — the opposite default of a lesson, which is open unless
 // explicitly locked.
-export function isQuizAvailable(quiz: Quiz | null | undefined, now: Date): boolean {
+export function hasQuizOpened(quiz: Quiz | null | undefined, now: Date): boolean {
   if (!quiz || !quiz.availableAt) return false;
   return new Date(quiz.availableAt).getTime() <= now.getTime();
+}
+
+/** Opened, then past its closing date. */
+export function isQuizClosed(quiz: Quiz | null | undefined, now: Date): boolean {
+  return hasQuizOpened(quiz, now) && !!quiz?.closesAt && new Date(quiz.closesAt).getTime() <= now.getTime();
+}
+
+/** Whether a student may start it now. */
+export function isQuizAvailable(quiz: Quiz | null | undefined, now: Date): boolean {
+  return hasQuizOpened(quiz, now) && !isQuizClosed(quiz, now);
+}
+
+/** A 0% a teacher gave for a missed test: every test really taken has answers. */
+export function isZeroGiven(submission: { answers: unknown[]; scorePercent: number }): boolean {
+  return submission.answers.length === 0 && submission.scorePercent === 0;
+}
+
+/** Whether to warn that it closes within a day. */
+export function closesSoon(quiz: Quiz, now: Date): boolean {
+  const left = quiz.closesAt ? new Date(quiz.closesAt).getTime() - now.getTime() : 0;
+  return left > 0 && left <= 24 * 60 * 60 * 1000;
 }
 
 /** What a student may know about a test before it opens. Never the questions themselves. */
 export function lockedTestProps(quiz: Quiz, now: Date) {
   return {
     opensAt: quiz.availableAt,
+    closesAt: quiz.closesAt ?? null,
     serverNow: now.toISOString(),
     minutes: quiz.timeLimitMinutes ?? null,
     attempts: quiz.maxAttempts ?? 1,

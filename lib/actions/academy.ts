@@ -23,7 +23,6 @@ import {
   getQuizSubmissionsForEnrollment,
   getQuizAnswerById,
   getQuizSubmissionById,
-  createQuizSubmission,
   updateQuizAnswerReview,
   recomputeSubmissionScore,
   setEnrollmentCompletedLessons,
@@ -35,10 +34,8 @@ import {
   type Lesson,
   type Quiz,
   type QuizQuestion,
-  type QuizAnswer,
   type LearningMode,
 } from "@/lib/db/academy";
-import { notifyStaffByPhone } from "@/lib/messaging/notify-staff";
 import { isValidCourseIdPrefix } from "@/lib/content/academy-options";
 import { parseUsdToCents } from "@/lib/content/money";
 import { courseStanding, takeAgain } from "@/lib/academy/standing";
@@ -53,19 +50,18 @@ import { parseLessonMedia } from "@/lib/academy/lesson-media";
 import { folderOf } from "@/lib/files/folders";
 import { privatePathname } from "@/lib/files/private-store";
 import { lessonAvailability } from "@/lib/academy/availability";
+import { handIn } from "@/lib/academy/hand-in";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { answerIntakeQuestion, choosableIntakes, intakeQuestion, teacherAfterIntake } from "@/lib/academy/intakes";
 import { getIntakeById, getIntakes } from "@/lib/db/intakes";
 import { todayIso } from "@/lib/starlink/billing";
 import {
+  hasQuizOpened,
   isQuizAvailable,
-  scoreMultipleChoice,
-  scoreMultipleSelect,
-  computeSubmissionScore,
   findQuizById,
 } from "@/lib/academy/quiz";
-import { MAX_TIME_LIMIT_MINUTES, answersToMark, inTime, readAnswers } from "@/lib/academy/timed-test";
-import { getQuizAttempt, saveAttemptAnswers, startQuizAttempt } from "@/lib/db/quiz-attempts";
+import { MAX_TIME_LIMIT_MINUTES, answersToMark, attemptEnd, inTime, readAnswers, rulesTime } from "@/lib/academy/timed-test";
+import { getQuizAttempt, saveAttemptAnswers, saveFirstAnswers, startQuizAttempt } from "@/lib/db/quiz-attempts";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 import { initiateDeposit, predictProvider, checkDepositStatus } from "@/lib/pawapay/client";
 import {
@@ -115,6 +111,12 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
   const media = parseLessonMedia(formData, prefix, isLessonAudio);
   if (!title && !availableAtRaw && questionCount === 0 && media.length === 0) return null;
 
+  const availableAt = fromDatetimeLocalValue(availableAtRaw);
+  const closesAt = fromDatetimeLocalValue(field(formData, `${prefix}_closesAt`));
+  if (availableAt && closesAt && closesAt <= availableAt) {
+    throw new Error(`"${title || "A test"}" closes before it opens. Check its dates.`);
+  }
+
   const questions: QuizQuestion[] = [];
   for (let j = 0; j < questionCount; j++) {
     const id = field(formData, `${prefix}_question_${j}_id`) || crypto.randomUUID();
@@ -156,7 +158,8 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
   return {
     id: field(formData, `${prefix}_id`) || crypto.randomUUID(),
     title,
-    availableAt: fromDatetimeLocalValue(availableAtRaw),
+    availableAt,
+    closesAt,
     // The final exam's form has no such field.
     maxAttempts: field(formData, `${prefix}_maxAttempts`) === "2" ? 2 : 1,
     timeLimitMinutes: parseWholeNumber(formData, `${prefix}_timeLimitMinutes`, "time limit", 1, MAX_TIME_LIMIT_MINUTES),
@@ -353,6 +356,7 @@ export async function createEnrollmentAction(formData: FormData) {
     feePaidBy: markPaid ? session.userId : null,
     learningMode: markPaid ? (paidMode as LearningMode) : null,
     lessonAvailability: {},
+    testReopenings: {},
     teacherId: chosenTeacherId || intake?.teacherId || sharedTeacherId(otherEnrollments),
     intakeId: intake?.id ?? null,
     createdAt: now,
@@ -727,6 +731,7 @@ export async function selfEnrollAction(formData: FormData) {
     feePaidBy: null,
     learningMode: null,
     lessonAvailability: {},
+    testReopenings: {},
     teacherId: intake?.teacherId ?? sharedTeacherId(existing),
     intakeId: intake?.id ?? null,
     createdAt: new Date().toISOString(),
@@ -752,15 +757,20 @@ async function openTest(formData: FormData) {
   const quiz = findQuizById(course, quizId);
   const resultPath = `/admin/academy/my-courses/${enrollment.id}/quiz/${quizId}`;
   const now = new Date();
-  if (!course || !quiz || !isQuizAvailable(quiz, now)) redirect(resultPath);
+  if (!course || !quiz || !hasQuizOpened(quiz, now)) redirect(resultPath);
 
   const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
-  const isRetake = submissions.some((s) => s.quizId === quizId);
-  if (isRetake) {
-    const standing = courseStanding(enrollment, course, submissions, now);
-    if (!takeAgain(standing, quizId)) redirect(resultPath);
-  }
-  return { enrollment, course, quiz, attemptNumber: isRetake ? 2 : 1, resultPath, now };
+  const taken = submissions.find((s) => s.quizId === quizId);
+  const attemptNumber = taken ? 2 : 1;
+  const started = await getQuizAttempt(enrollment.id, quizId, attemptNumber);
+  // Without a time limit, the test ends when it closes.
+  const attempt = started && { ...started, expiresAt: attemptEnd(started, quiz, course) };
+  const at = rulesTime(attempt, taken, now);
+  const allowed = taken
+    ? takeAgain(courseStanding(enrollment, course, submissions, at), quizId)
+    : isQuizAvailable(quiz, at);
+  if (!allowed) redirect(resultPath);
+  return { enrollment, course, quiz, attempt, attemptNumber, resultPath, now };
 }
 
 // Starts the clock of a timed test. The questions are only shown after this.
@@ -773,12 +783,19 @@ export async function startQuizAction(formData: FormData) {
   redirect(attemptNumber > 1 ? `${resultPath}?retake=1` : resultPath);
 }
 
-// Keeps a timed test's answers while it is being taken, so that closing the
-// page or losing the connection doesn't lose them.
+// Keeps a test's answers while it is being taken, so that closing the page or
+// losing the connection doesn't lose them. handInExpired marks them if the
+// student isn't back when the time runs out or the test closes.
 export async function saveQuizAnswersAction(formData: FormData) {
-  const { enrollment, quiz, attemptNumber, now } = await openTest(formData);
-  const attempt = await getQuizAttempt(enrollment.id, quiz.id, attemptNumber);
-  if (attempt && inTime(attempt.expiresAt, now)) await saveAttemptAnswers(attempt.id, readAnswers(quiz, formData));
+  const { enrollment, quiz, attempt, attemptNumber, now } = await openTest(formData);
+  // Late, from an attempt handed in meanwhile: not the start of a second one.
+  if (field(formData, "attemptNumber") !== String(attemptNumber)) return;
+  const answers = readAnswers(quiz, formData);
+  if (attempt) {
+    if (inTime(attempt.expiresAt, now)) await saveAttemptAnswers(attempt.id, answers);
+  } else if (!quiz.timeLimitMinutes) {
+    await saveFirstAnswers(enrollment.id, quiz.id, attemptNumber, answers, now);
+  }
 }
 
 // One attempt per quiz, plus a second one for module tests set to 2, or the
@@ -788,90 +805,21 @@ export async function saveQuizAnswersAction(formData: FormData) {
 // schema.ts comment on academyQuizSubmissions). Re-checks availability
 // server-side since the "Take test" link being hidden is just UX.
 export async function submitQuizAction(formData: FormData) {
-  const { enrollment, course, quiz, attemptNumber, resultPath, now } = await openTest(formData);
-  const quizId = quiz.id;
-
-  // Only for a test that was started with a time limit.
-  const attempt = await getQuizAttempt(enrollment.id, quizId, attemptNumber);
+  const { enrollment, course, quiz, attempt, attemptNumber, resultPath, now } = await openTest(formData);
   const given = answersToMark(readAnswers(quiz, formData), attempt, now, formData.get("useSaved") === "1");
 
-  // The attempt's own id: handing in twice (a click as the time runs out)
-  // can't make two submissions.
-  const submissionId = attempt?.id ?? crypto.randomUUID();
-  const answers: QuizAnswer[] = quiz.questions.map((q) => {
-    const base = {
-      id: crypto.randomUUID(),
-      submissionId,
-      questionId: q.id,
-      questionType: q.type,
-      selectedOptionIndex: null,
-      selectedOptionIndexes: null,
-      freeTextResponse: null,
-      aiScorePercent: null,
-      aiRationale: null,
-      aiGradedAt: null,
-      aiError: null,
-      reviewedBy: null,
-      reviewedAt: null,
-      reviewNote: null,
-    };
-
-    if (q.type === "multiple_choice") {
-      const selected = given[q.id]?.[0];
-      const selectedOptionIndex = selected === undefined ? null : Number(selected);
-      return {
-        ...base,
-        selectedOptionIndex,
-        scorePercent: scoreMultipleChoice(q, selectedOptionIndex),
-        aiGradingStatus: "not_applicable" as const,
-        reviewStatus: "not_applicable" as const,
-      };
-    }
-
-    if (q.type === "multiple_select") {
-      const selectedOptionIndexes = (given[q.id] ?? []).map((v) => Number(v));
-      return {
-        ...base,
-        selectedOptionIndexes,
-        scorePercent: scoreMultipleSelect(q, selectedOptionIndexes),
-        aiGradingStatus: "not_applicable" as const,
-        reviewStatus: "not_applicable" as const,
-      };
-    }
-
-    // free_text — a teacher or super admin reads it and sets the score.
-    return {
-      ...base,
-      freeTextResponse: given[q.id]?.[0] ?? "",
-      scorePercent: 0,
-      aiGradingStatus: "not_applicable" as const,
-      reviewStatus: "pending" as const,
-    };
+  await handIn({
+    enrollment,
+    course,
+    quiz,
+    attemptNumber,
+    // The attempt's own id: handing in twice (a click as the time runs out)
+    // can't make two submissions.
+    submissionId: attempt?.id ?? crypto.randomUUID(),
+    given,
+    submittedAt: now.toISOString(),
+    now,
   });
-
-  const hasFreeText = quiz.questions.some((q) => q.type === "free_text");
-  const gradingStatus = hasFreeText ? "pending_review" : "graded";
-  const submittedAt = new Date().toISOString();
-
-  await createQuizSubmission(
-    {
-      id: submissionId,
-      enrollmentId: enrollment.id,
-      quizId,
-      scorePercent: computeSubmissionScore(answers),
-      gradingStatus,
-      submittedAt,
-      finalizedAt: gradingStatus === "graded" ? submittedAt : null,
-      attempt: attemptNumber,
-    },
-    answers
-  );
-  if (hasFreeText && enrollment.teacherId) {
-    await notifyStaffByPhone(
-      { userId: enrollment.teacherId },
-      { template: "grading_needed_text", dedupeKey: `grading:${submissionId}`, vars: { courseTitle: course.fr.title } }
-    );
-  }
 
   revalidatePath(resultPath);
   redirect(resultPath);

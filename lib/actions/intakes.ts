@@ -61,15 +61,22 @@ export async function saveIntakeAction(_: IntakeFormState, formData: FormData): 
 
   // Ids come from the course, never the form.
   const openingDates: Record<string, string> = {};
+  const closingDates: Record<string, string> = {};
   const items = [
     ...course.modules.flatMap((m) => [...m.lessons, ...(m.test ? [m.test] : [])]),
     ...(course.finalExam ? [course.finalExam] : []),
   ];
   for (const item of items) {
-    const raw = field(formData, `opens_${item.id}`);
-    if (!raw) continue;
-    if (Number.isNaN(new Date(raw).getTime())) return fail(`Check the date of "${item.title}".`);
-    openingDates[item.id] = fromDatetimeLocalValue(raw)!;
+    for (const [name, dates] of [["opens", openingDates], ["closes", closingDates]] as const) {
+      // Only tests close.
+      if (name === "closes" && !("questions" in item)) continue;
+      const raw = field(formData, `${name}_${item.id}`);
+      if (!raw) continue;
+      if (Number.isNaN(new Date(raw).getTime())) return fail(`Check the dates of "${item.title}".`);
+      dates[item.id] = fromDatetimeLocalValue(raw)!;
+    }
+    const [opens, closes] = [openingDates[item.id], closingDates[item.id]];
+    if (opens && closes && closes <= opens) return fail(`"${item.title}" closes before it opens.`);
   }
 
   const intake: Intake = {
@@ -83,6 +90,7 @@ export async function saveIntakeAction(_: IntakeFormState, formData: FormData): 
     maxPlaces,
     teacherId,
     openingDates,
+    closingDates,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
     createdBy: existing ? existing.createdBy : session.userId,
   };

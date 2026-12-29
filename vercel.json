@@ -9,6 +9,10 @@
       "schedule": "0 3 * * *"
     },
     {
+      "path": "/api/cron/finish-tests",
+      "schedule": "0 2 * * *"
+    },
+    {
       "path": "/api/cron/article-notifications",
       "schedule": "0 7 * * *"
     },

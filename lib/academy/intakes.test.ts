@@ -1,3 +1,4 @@
+import type { Quiz } from "@/lib/db/academy";
 import { describe, expect, it } from "vitest";
 import {
   answerIntakeQuestion,
@@ -5,6 +6,7 @@ import {
   intakeQuestion,
   intakeStatus,
   teacherAfterIntake,
+  courseForLearner,
   withIntakeDates,
   type IntakeWithPlaces,
 } from "./intakes";
@@ -22,6 +24,7 @@ const intake = (changes: Partial<IntakeWithPlaces> = {}): IntakeWithPlaces => ({
   taken: 0,
   teacherId: null,
   openingDates: {},
+  closingDates: {},
   createdAt: "",
   createdBy: null,
   ...changes,
@@ -91,7 +94,7 @@ describe("the intake question", () => {
 });
 
 describe("withIntakeDates", () => {
-  const quiz = (id: string) => ({ id, title: id, availableAt: "2026-01-01T00:00:00.000Z", questions: [] });
+  const quiz = (id: string): Quiz => ({ id, title: id, availableAt: "2026-01-01T00:00:00.000Z", questions: [] });
   const lesson = (id: string) => ({
     id, title: id, description: "", materialUrl: null, materialFileName: null, availableAt: "2026-01-01T00:00:00.000Z",
   });
@@ -107,6 +110,17 @@ describe("withIntakeDates", () => {
     expect(result.modules[0].test?.availableAt).toBeNull();
     expect(result.finalExam?.availableAt).toBe(at);
     expect(full.finalExam.availableAt).toBe("2026-01-01T00:00:00.000Z");
+  });
+
+  it("closes tests by the intake's dates, reopened ones later, and never for self-paced", () => {
+    const [closed, later] = ["2027-02-05T17:00:00.000Z", "2027-02-10T17:00:00.000Z"];
+    const run = intake({ closingDates: { t1: closed } });
+    const closing = (learningMode: "classroom" | "self_paced", testReopenings: Record<string, string>) =>
+      courseForLearner(full, run, { learningMode, testReopenings }).modules[0].test?.closesAt;
+    expect(closing("classroom", {})).toBe(closed);
+    expect(closing("classroom", { t1: later })).toBe(later);
+    expect(closing("classroom", { t1: "2027-02-01T00:00:00.000Z", exam: later })).toBe(closed);
+    expect(closing("self_paced", {})).toBeNull();
   });
 
   it("changes nothing without an intake", () => {

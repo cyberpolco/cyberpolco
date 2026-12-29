@@ -4,7 +4,7 @@ import { canOpenStudent, reachableCourseIds } from "@/lib/academy/teacher-access
 import { courseHasFee } from "@/lib/academy/pricing";
 import { lessonUsesFile, testUsesFile } from "@/lib/academy/lesson-media";
 import { lessonAvailability } from "@/lib/academy/availability";
-import { isQuizAvailable } from "@/lib/academy/quiz";
+import { hasQuizOpened } from "@/lib/academy/quiz";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import {
   getAcademyCourses,
@@ -96,7 +96,8 @@ async function teachesLesson(session: SessionPayload, url: string): Promise<bool
   return using.some((c) => taught === null || taught.has(c.id));
 }
 
-/** The lesson and test pages' own rules: enrolled, fee paid, lesson or test open. */
+/** The lesson and test pages' own rules: enrolled, fee paid, lesson or test open.
+ * A closed test's audio still plays, for those who took it. */
 async function canOpenLesson(session: SessionPayload, url: string): Promise<boolean> {
   const now = new Date();
   for (const enrollment of await ownEnrollments(session)) {
@@ -104,7 +105,7 @@ async function canOpenLesson(session: SessionPayload, url: string): Promise<bool
     if (!course || (courseHasFee(course) && !enrollment.feePaid)) continue;
     const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => lessonUsesFile(l, url));
     if (lessons.some((l) => lessonAvailability(enrollment, l, now).available)) return true;
-    if (testsOf(course).some((t) => isQuizAvailable(t, now) && testUsesFile(t, url))) return true;
+    if (testsOf(course).some((t) => hasQuizOpened(t, now) && testUsesFile(t, url))) return true;
   }
   return false;
 }

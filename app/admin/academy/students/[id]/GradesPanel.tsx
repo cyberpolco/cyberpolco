@@ -1,18 +1,38 @@
 import { testGrades } from "@/lib/academy/grades";
+import { findQuizById, isQuizClosed, isZeroGiven } from "@/lib/academy/quiz";
 import type { Standing } from "@/lib/academy/standing";
 import type { AcademyCourse, QuizSubmission } from "@/lib/db/academy";
 import { formatDateTime } from "@/lib/utils/date-format";
+import { GiveZeroForm, ReopenTestForm } from "./MissedTestForms";
 
 export default function GradesPanel({
+  enrollmentId,
+  started,
+  now,
   course,
   submissions,
   standing,
 }: {
+  enrollmentId: string;
+  /** Tests they started, handed in or not. */
+  started: Set<string>;
+  now: Date;
   course: AcademyCourse;
   submissions: QuizSubmission[];
   standing: Standing;
 }) {
-  const grades = testGrades(course, submissions);
+  const grades = testGrades(course, submissions).map((g) => {
+    const quiz = findQuizById(course, g.quizId);
+    const inProgress = g.status === "not_taken" && started.has(g.quizId);
+    const taken = submissions.find((s) => s.quizId === g.quizId);
+    const zeroGiven = !!taken && isZeroGiven(taken);
+    return {
+      ...g,
+      inProgress,
+      zeroGiven,
+      closedAt: ((g.status === "not_taken" && !inProgress) || (zeroGiven && g.attemptsUsed === 1)) && isQuizClosed(quiz, now) ? quiz!.closesAt! : null,
+    };
+  });
 
   return (
     <div className="mt-6 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-brand-dark-2">
@@ -29,11 +49,20 @@ export default function GradesPanel({
                     {g.title}
                     {g.isExam && g.title !== "Final exam" && " (final exam)"}
                   </p>
-                  {g.submittedAt && (
+                  {g.submittedAt && !g.zeroGiven && (
                     <p className="text-xs text-brand-gray dark:text-white/60">
                       {g.isExam && g.attemptsUsed > 1 ? "Retake handed in" : "Handed in"} {formatDateTime(g.submittedAt)}
                       {!g.isExam && g.attemptsUsed > 1 && g.status === "graded" && " · best of 2 attempts"}
                     </p>
+                  )}
+                  {g.closedAt && (
+                    <>
+                      <p className="text-xs text-brand-gray dark:text-white/60">
+                        {g.zeroGiven ? "Not taken, 0% given. Closed" : "Closed"} {formatDateTime(g.closedAt)}
+                      </p>
+                      <ReopenTestForm enrollmentId={enrollmentId} quizId={g.quizId} />
+                      {!g.zeroGiven && <GiveZeroForm enrollmentId={enrollmentId} quizId={g.quizId} />}
+                    </>
                   )}
                 </div>
                 {g.status === "graded" ? (
@@ -42,8 +71,14 @@ export default function GradesPanel({
                   <span className="shrink-0 rounded-full bg-status-warning/15 px-2.5 py-0.5 text-xs font-semibold text-status-warning">
                     To grade
                   </span>
+                ) : g.closedAt ? (
+                  <span className="shrink-0 rounded-full bg-status-critical/10 px-2.5 py-0.5 text-xs font-semibold text-status-critical">
+                    Closed, not taken
+                  </span>
                 ) : (
-                  <span className="shrink-0 text-brand-gray dark:text-white/60">Not taken yet</span>
+                  <span className="shrink-0 text-brand-gray dark:text-white/60">
+                    {g.inProgress ? "Started, not handed in" : "Not taken yet"}
+                  </span>
                 )}
               </li>
             ))}

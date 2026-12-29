@@ -1,0 +1,2 @@
+ALTER TABLE "academy_enrollments" ADD COLUMN "test_reopenings" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "academy_intakes" ADD COLUMN "closing_dates" jsonb DEFAULT '{}'::jsonb NOT NULL;

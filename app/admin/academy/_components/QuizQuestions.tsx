@@ -15,7 +15,7 @@ export default async function QuizQuestions({
 }: {
   quiz: Quiz;
   readOnly?: boolean;
-  // Answers of a timed test saved before the page was reloaded.
+  // Answers saved before the page was reloaded.
   saved?: GivenAnswers;
 }) {
   const { t } = await getPortalI18n();

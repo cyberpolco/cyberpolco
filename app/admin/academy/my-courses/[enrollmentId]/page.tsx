@@ -7,6 +7,8 @@ import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import { getPawaPayTransactionsForReference, IN_PROGRESS_STATUSES } from "@/lib/db/payments";
+import { handInExpired } from "@/lib/academy/hand-in";
+import { getStartedQuizIds } from "@/lib/db/quiz-attempts";
 import { getIntakes } from "@/lib/db/intakes";
 import { choosableIntakes, intakeName } from "@/lib/academy/intakes";
 import { formatLongDate, formatShortDate, todayIso } from "@/lib/starlink/billing";
@@ -39,9 +41,11 @@ export default async function CourseDetailPage({
 
   const course = await getCourseForEnrollment(enrollment);
   if (!course) notFound();
-  const [submissions, allIntakes] = await Promise.all([
+  await handInExpired(enrollment.id);
+  const [submissions, allIntakes, started] = await Promise.all([
     getQuizSubmissionsForEnrollment(enrollment.id, course),
     getIntakes(),
+    getStartedQuizIds(enrollment.id),
   ]);
 
   const { locale, t } = await getPortalI18n();
@@ -250,6 +254,7 @@ export default async function CourseDetailPage({
           quiz={course.finalExam}
           submission={course.finalExam ? submissionByQuizId.get(course.finalExam.id) : undefined}
           href={course.finalExam ? `/admin/academy/my-courses/${enrollment.id}/quiz/${course.finalExam.id}` : ""}
+          started={!!course.finalExam && started.has(course.finalExam.id)}
         />
       )}
 

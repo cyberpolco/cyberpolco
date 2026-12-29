@@ -9,9 +9,12 @@ const SAVE_DELAY_MS = 2000;
 // load: a page brought back with the back button carries an old `serverNow`.
 const clockOffsets = new Map<string, number>();
 
+// A test closing in several days needs no countdown.
+const SHOW_CLOCK_SECONDS = 24 * 60 * 60;
+
 /**
- * Countdown of a timed test. Lives inside the test's form: saves the answers
- * as they change and hands the form in when the time is up. Only a display:
+ * Lives inside a test's form: saves the answers as they change, counts down to
+ * the end if there is one, and hands the form in when the time is up. Only a display:
  * the server has the start time and decides what counts.
  */
 export default function TestTimer({
@@ -20,15 +23,21 @@ export default function TestTimer({
   serverNow,
   label,
   timeUp,
+  saved,
+  notSaved,
 }: {
   attemptId: string;
-  expiresAt: string;
+  /** Null: no time limit and no closing date. */
+  expiresAt: string | null;
   serverNow: string;
   label: string;
   timeUp: string;
+  saved: string;
+  notSaved: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seconds, setSeconds] = useState(() => secondsBetween(serverNow, expiresAt));
+  const [seconds, setSeconds] = useState(() => (expiresAt ? secondsBetween(serverNow, expiresAt) : null));
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const form = ref.current?.closest("form");
@@ -37,18 +46,31 @@ export default function TestTimer({
     const offset = clockOffsets.get(attemptId)!;
 
     let saving: ReturnType<typeof setTimeout> | undefined;
+    const save = () => {
+      saving = undefined;
+      // Offline: the next change tries again, and handing in sends everything.
+      saveQuizAnswersAction(new FormData(form)).then(
+        () => setFailed(false),
+        () => setFailed(true)
+      );
+    };
     const onInput = () => {
       clearTimeout(saving);
-      saving = setTimeout(() => {
-        // Offline: the next change tries again, and handing in sends everything.
-        saveQuizAnswersAction(new FormData(form)).catch(() => {});
-      }, SAVE_DELAY_MS);
+      saving = setTimeout(save, SAVE_DELAY_MS);
+    };
+    // Switching to another app or tab: phones may close the page without warning.
+    const onHide = () => {
+      if (document.visibilityState !== "hidden" || !saving) return;
+      clearTimeout(saving);
+      save();
     };
     const onSubmit = () => {
       clearTimeout(saving);
+      saving = undefined;
       clearInterval(ticking);
     };
     const ticking = setInterval(() => {
+      if (!expiresAt) return;
       const left = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - (Date.now() + offset)) / 1000));
       setSeconds(left);
       if (left === 0) {
@@ -61,30 +83,43 @@ export default function TestTimer({
 
     form.addEventListener("input", onInput);
     form.addEventListener("submit", onSubmit);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
       clearTimeout(saving);
       clearInterval(ticking);
       form.removeEventListener("input", onInput);
       form.removeEventListener("submit", onSubmit);
+      document.removeEventListener("visibilitychange", onHide);
     };
   }, [attemptId, expiresAt, serverNow]);
 
-  const urgent = seconds <= 60;
+  const showClock = seconds !== null && seconds <= SHOW_CLOCK_SECONDS;
+  const urgent = showClock && seconds <= 60;
   return (
-    <div
-      ref={ref}
-      role="timer"
-      className={`sticky top-2 z-20 flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-sm md:top-4 ${
-        urgent ? "bg-brand-red text-white" : "bg-brand-dark text-white dark:bg-brand-blue"
-      }`}
-    >
-      <Timer size={18} />
-      {seconds === 0 ? (
-        timeUp
+    <div ref={ref} className={showClock || failed ? "sticky top-2 z-20 space-y-2 md:top-4" : ""}>
+      {showClock && (
+        <div
+          role="timer"
+          className={`flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-sm ${
+            urgent ? "bg-brand-red text-white" : "bg-brand-dark text-white dark:bg-brand-blue"
+          }`}
+        >
+          <Timer size={18} />
+          {seconds === 0 ? (
+            timeUp
+          ) : (
+            <>
+              {label} <span className="tabular-nums">{clock(seconds)}</span>
+            </>
+          )}
+        </div>
+      )}
+      {failed ? (
+        <p role="alert" className="rounded-xl bg-brand-red px-4 py-2 text-center text-xs font-semibold text-white">
+          {notSaved}
+        </p>
       ) : (
-        <>
-          {label} <span className="tabular-nums">{clock(seconds)}</span>
-        </>
+        <p className="text-center text-xs text-brand-gray dark:text-white/60">{saved}</p>
       )}
     </div>
   );

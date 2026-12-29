@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, DoorOpen, FileQuestion, Repeat, Timer } from "lucide-react";
+import { CalendarClock, CalendarX2, DoorOpen, FileQuestion, Repeat, Timer } from "lucide-react";
 import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import { useHasMounted } from "@/components/ui/useHasMounted";
 import { splitCountdown } from "@/lib/academy/countdown";
@@ -25,6 +25,7 @@ export default function LockedTest({
   label,
   title,
   opensAt,
+  closesAt,
   serverNow,
   minutes,
   attempts,
@@ -34,6 +35,8 @@ export default function LockedTest({
   title?: string;
   /** Null: not scheduled yet. */
   opensAt: string | null;
+  /** Null: it never closes. */
+  closesAt: string | null;
   serverNow: string;
   /** Time limit, if any. */
   minutes: number | null;
@@ -70,7 +73,7 @@ export default function LockedTest({
 
   const time = splitCountdown(left);
   const units = (["days", "hours", "minutes", "seconds"] as const).filter((u) => u !== "days" || time.days > 0);
-  const inZone = (timeZone?: string) =>
+  const inZone = (iso: string, timeZone?: string) =>
     new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
       weekday: "long",
       day: "numeric",
@@ -78,16 +81,19 @@ export default function LockedTest({
       hour: "2-digit",
       minute: "2-digit",
       timeZone,
-    }).format(new Date(opensAt!));
-  const siteTime = opensAt && inZone(SITE_TIME_ZONE);
+    }).format(new Date(iso));
   // Also on their own clock, for students in another time zone.
-  const ownTime = opensAt && mounted ? inZone() : siteTime;
-  const opensOn = siteTime && [siteTime, ownTime && ownTime !== siteTime && l.yourTime(ownTime)].filter(Boolean).join(" · ");
+  const both = (iso: string) => {
+    const siteTime = inZone(iso, SITE_TIME_ZONE);
+    const ownTime = mounted ? inZone(iso) : siteTime;
+    return ownTime === siteTime ? siteTime : `${siteTime} · ${l.yourTime(ownTime)}`;
+  };
 
   const facts = [
-    ...(opensOn ? [{ icon: CalendarClock, name: l.opensOn, value: opensOn, wide: true }] : []),
+    ...(opensAt ? [{ icon: CalendarClock, name: l.opensOn, value: both(opensAt), wide: true }] : []),
+    ...(closesAt ? [{ icon: CalendarX2, name: l.closesOn, value: both(closesAt), wide: true }] : []),
     { icon: Timer, name: l.timeToAnswer, value: minutes ? t.quiz.minutes(minutes) : l.noLimit },
-    { icon: DoorOpen, name: l.closes, value: l.neverCloses },
+    ...(closesAt ? [] : [{ icon: DoorOpen, name: l.closes, value: l.neverCloses }]),
     { icon: Repeat, name: l.attempts, value: String(attempts) },
     ...(questions > 0 ? [{ icon: FileQuestion, name: l.questions, value: String(questions) }] : []),
   ];

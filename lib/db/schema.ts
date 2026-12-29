@@ -378,6 +378,8 @@ type AcademyQuiz = {
   timeLimitMinutes?: number | null;
   // Module tests only: 1 (also when absent) or 2, the best mark counting.
   maxAttempts?: number;
+  // When it closes for whoever hasn't started it. Null or absent = never.
+  closesAt?: string | null;
   // Videos and audios above the questions. A question can have its own too.
   media?: LessonMedia[];
 };
@@ -461,9 +463,10 @@ export const academyQuizSubmissions = pgTable("academy_quiz_submissions", {
   uniqueIndex("academy_quiz_retake_once").on(t.enrollmentId, t.quizId).where(sql`${t.attempt} = 2`),
 ]);
 
-// One row per timed test a student has started: when the clock started and the
-// answers saved so far. `id` becomes the submission's id, so the same attempt
-// can't be handed in twice. Tests without a time limit have no row.
+// One row per test a student is taking: when they started and the answers saved
+// so far. `id` becomes the submission's id, so the same attempt
+// can't be handed in twice. Without a time limit, the row
+// comes with the first saved answer.
 export const academyQuizAttempts = pgTable("academy_quiz_attempts", {
   id: text("id").primaryKey(),
   enrollmentId: text("enrollment_id").notNull(),
@@ -472,7 +475,8 @@ export const academyQuizAttempts = pgTable("academy_quiz_attempts", {
   attempt: integer("attempt").notNull(),
   startedAt: text("started_at").notNull(),
   // Fixed at the start: changing the limit later doesn't affect them.
-  expiresAt: text("expires_at").notNull(),
+  // Null without a time limit.
+  expiresAt: text("expires_at"),
   answers: jsonb("answers").$type<Record<string, string[]>>().notNull(),
 }, (t) => [uniqueIndex("academy_quiz_attempt_once").on(t.enrollmentId, t.quizId, t.attempt)]);
 
@@ -538,6 +542,8 @@ export const academyEnrollments = pgTable("academy_enrollments", {
   // the default for the student's learning mode — see
   // lib/academy/availability.ts.
   lessonAvailability: jsonb("lesson_availability").$type<Record<string, string | null>>().notNull().default({}),
+  // Tests this student missed and may still take: test id -> new closing date.
+  testReopenings: jsonb("test_reopenings").$type<Record<string, string>>().notNull().default({}),
   // users.id of who teaches this student, named on the certificate. Null =
   // the course's creator, if they are a teacher.
   teacherId: text("teacher_id"),
@@ -565,6 +571,8 @@ export const academyIntakes = pgTable("academy_intakes", {
   // Lesson or test id -> when it opens (ISO datetime). No key: a lesson opens
   // on the start date, a test stays closed.
   openingDates: jsonb("opening_dates").$type<Record<string, string>>().notNull().default({}),
+  // Test id -> when it closes. No key: it doesn't close.
+  closingDates: jsonb("closing_dates").$type<Record<string, string>>().notNull().default({}),
   createdAt: text("created_at").notNull(),
   createdBy: text("created_by"),
 }, (t) => [index("academy_intakes_course").on(t.courseId)]);

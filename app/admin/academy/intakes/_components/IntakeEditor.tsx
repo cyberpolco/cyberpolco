@@ -20,6 +20,7 @@ export default async function IntakeEditor({ course, intake }: { course: Academy
     kind,
     title,
     opensAt: toDatetimeLocalValue(intake?.openingDates[id] ?? null),
+    closesAt: toDatetimeLocalValue(intake?.closingDates[id] ?? null),
   });
   const groups = [
     ...course.modules.map((m) => ({

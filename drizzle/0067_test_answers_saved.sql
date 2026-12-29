@@ -1,0 +1,1 @@
+ALTER TABLE "academy_quiz_attempts" ALTER COLUMN "expires_at" DROP NOT NULL;

@@ -1,4 +1,5 @@
 import type { AcademyCourse, AcademyEnrollment, Quiz, QuizSubmission } from "@/lib/db/academy";
+import { isQuizClosed } from "./quiz";
 
 // Type-only imports from lib/db/academy: see the note in ./progress.ts.
 
@@ -16,7 +17,7 @@ export type Standing = {
   testsToGrade: Quiz[];
   /** Whether the tests are passed ("none": the course has none). */
   result: "none" | "in_progress" | "passed" | "retake_waiting" | "retake_open" | "second_attempt" | "failed";
-  /** Module tests set to 2 attempts, with one left and the first one graded. */
+  /** Module tests set to 2 attempts and not closed, with one left and the first one graded. */
   secondAttempts: Quiz[];
   /** The exam's retake, and from when. Only below the pass mark. */
   retake: { quizId: string; opensAt: string } | null;
@@ -40,6 +41,9 @@ function countedTests(course: AcademyCourse) {
  * `submissions` holds the attempt that counts of each test
  * (getQuizSubmissionsForEnrollment): the best one of a module test, the last
  * one of the exam, whose retake replaces the first score even if it is lower.
+ *
+ * A closing date stops second attempts, not the exam's retake: that only opens
+ * 72 hours after the result, so the date would often cancel it.
  */
 export function courseStanding(
   enrollment: AcademyEnrollment,
@@ -65,7 +69,7 @@ export function courseStanding(
       ? []
       : moduleTests.filter((q) => {
           const taken = byQuiz.get(q.id);
-          return q.maxAttempts === 2 && taken?.gradingStatus === "graded" && (taken.attemptsUsed ?? taken.attempt) < 2;
+          return q.maxAttempts === 2 && !isQuizClosed(q, now) && taken?.gradingStatus === "graded" && (taken.attemptsUsed ?? taken.attempt) < 2;
         }),
     retake: null,
     eligible: false,

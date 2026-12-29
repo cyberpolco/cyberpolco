@@ -1,4 +1,4 @@
-import type { AcademyCourse } from "@/lib/db/academy";
+import type { AcademyCourse, AcademyEnrollment, Quiz } from "@/lib/db/academy";
 import { courseHasFee, learningModeFeeCents } from "./pricing";
 import { startOfSiteDay } from "@/lib/utils/date-format";
 
@@ -20,6 +20,7 @@ export type Intake = {
   maxPlaces: number | null;
   teacherId: string | null;
   openingDates: Record<string, string>;
+  closingDates: Record<string, string>;
   createdAt: string;
   createdBy: string | null;
 };
@@ -89,21 +90,49 @@ export function answerIntakeQuestion<T extends IntakeWithPlaces>(
 /** The course with this intake's dates in place of its own. */
 export function withIntakeDates<C extends Pick<AcademyCourse, "modules" | "finalExam">>(
   course: C,
-  intake: Pick<Intake, "startDate" | "openingDates"> | undefined
+  intake: Pick<Intake, "startDate" | "openingDates" | "closingDates"> | undefined
 ): C {
   if (!intake) return course;
-  const { openingDates } = intake;
+  const { openingDates, closingDates } = intake;
+  const dated = (test: Quiz): Quiz => ({
+    ...test,
+    availableAt: openingDates[test.id] ?? null,
+    closesAt: closingDates[test.id] ?? null,
+  });
   const start = startOfSiteDay(intake.startDate);
   return {
     ...course,
     modules: course.modules.map((m) => ({
       ...m,
       lessons: m.lessons.map((l) => ({ ...l, availableAt: openingDates[l.id] ?? start })),
-      test: m.test ? { ...m.test, availableAt: openingDates[m.test.id] ?? null } : null,
+      test: m.test ? dated(m.test) : null,
     })),
-    finalExam: course.finalExam
-      ? { ...course.finalExam, availableAt: openingDates[course.finalExam.id] ?? null }
-      : null,
+    finalExam: course.finalExam ? dated(course.finalExam) : null,
+  };
+}
+
+/**
+ * The course as one learner follows it: their intake's dates, and the tests
+ * reopened for them. Self-paced learners have no timetable, so tests never
+ * close for them: someone joining late would find them all closed.
+ */
+export function courseForLearner<C extends Pick<AcademyCourse, "modules" | "finalExam">>(
+  course: C,
+  intake: Pick<Intake, "startDate" | "openingDates" | "closingDates"> | undefined,
+  { learningMode, testReopenings }: Pick<AcademyEnrollment, "learningMode" | "testReopenings">
+): C {
+  const dated = withIntakeDates(course, intake);
+  const own = (test: Quiz): Quiz => {
+    if (!test.closesAt) return test;
+    if (learningMode === "self_paced") return { ...test, closesAt: null };
+    const reopened = testReopenings[test.id];
+    // The class's date may have been moved past the student's own since.
+    return reopened && new Date(reopened) > new Date(test.closesAt) ? { ...test, closesAt: reopened } : test;
+  };
+  return {
+    ...dated,
+    modules: dated.modules.map((m) => ({ ...m, test: m.test ? own(m.test) : null })),
+    finalExam: dated.finalExam ? own(dated.finalExam) : null,
   };
 }
 

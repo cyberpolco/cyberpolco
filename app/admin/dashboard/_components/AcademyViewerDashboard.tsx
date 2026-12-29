@@ -9,7 +9,7 @@ import ProfilePrompt from "@/app/admin/academy/_components/learner/ProfilePrompt
 import CourseCover from "@/app/admin/academy/_components/learner/CourseCover";
 import StatTile from "./StatTile";
 import { getIntakes } from "@/lib/db/intakes";
-import { withIntakeDates } from "@/lib/academy/intakes";
+import { courseForLearner } from "@/lib/academy/intakes";
 import { getPortalI18n } from "@/lib/i18n/portal";
 
 // The learner's home: a greeting, one big "pick up where you left off"
@@ -48,7 +48,7 @@ export default async function AcademyViewerDashboard({
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const rows = enrollments.map((e) => {
     const ownCourse = courseById.get(e.courseId);
-    const course = ownCourse && withIntakeDates(ownCourse, intakes.find((i) => i.id === e.intakeId));
+    const course = ownCourse && courseForLearner(ownCourse, intakes.find((i) => i.id === e.intakeId), e);
     const locked = courseHasFee(course) && !e.feePaid;
     return {
       enrollment: e,

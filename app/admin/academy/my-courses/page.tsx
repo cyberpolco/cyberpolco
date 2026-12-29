@@ -7,7 +7,7 @@ import { progressPercent, totalLessons } from "@/lib/academy/progress";
 import { courseHasFee, offeredLearningModes } from "@/lib/academy/pricing";
 import { formatUsdCents } from "@/lib/content/money";
 import { getIntakes } from "@/lib/db/intakes";
-import { intakeName, intakeQuestion, NO_INTAKE, withIntakeDates } from "@/lib/academy/intakes";
+import { intakeName, intakeQuestion, NO_INTAKE, courseForLearner } from "@/lib/academy/intakes";
 import { formatShortDate, todayIso } from "@/lib/starlink/billing";
 import { getPortalI18n } from "@/lib/i18n/portal";
 import { resumeTarget, lessonPath } from "@/lib/academy/resume";
@@ -61,7 +61,7 @@ export default async function MyCoursesPage({
         {enrollments.map((enrollment) => {
           const ownCourse = courseById.get(enrollment.courseId);
           const course =
-            ownCourse && withIntakeDates(ownCourse, intakes.find((i) => i.id === enrollment.intakeId));
+            ownCourse && courseForLearner(ownCourse, intakes.find((i) => i.id === enrollment.intakeId), enrollment);
           const percent = progressPercent(enrollment, course);
           const locked = courseHasFee(course) && !enrollment.feePaid;
           const resume = locked ? null : resumeTarget(enrollment, course, now);

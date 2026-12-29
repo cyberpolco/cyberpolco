@@ -117,6 +117,7 @@ async function activate(
       feePaidBy: null,
       learningMode: null,
       lessonAvailability: {},
+      testReopenings: {},
       // A teacher's own link comes before the intake's teacher.
       teacherId: teacherId ?? intake?.teacherId ?? null,
       intakeId: intake?.id ?? null,

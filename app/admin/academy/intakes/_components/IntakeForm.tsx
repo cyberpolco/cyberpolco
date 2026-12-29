@@ -21,7 +21,7 @@ export default function IntakeForm({
   courseTitle: string;
   intake?: Intake;
   teachers: { id: string; name: string }[];
-  groups: { id: string; title: string; items: { id: string; kind: "lesson" | "test"; title: string; opensAt: string }[] }[];
+  groups: { id: string; title: string; items: { id: string; kind: "lesson" | "test"; title: string; opensAt: string; closesAt: string }[] }[];
 }) {
   const [state, setState] = useState<IntakeFormState>(null);
   const [pending, startTransition] = useTransition();
@@ -91,9 +91,9 @@ export default function IntakeForm({
 
       <div className={CARD}>
         <div>
-          <h2 className="font-semibold text-brand-dark dark:text-white">Opening dates</h2>
+          <h2 className="font-semibold text-brand-dark dark:text-white">Opening and closing dates</h2>
           <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
-            For this intake only, in Kinshasa time. A lesson without a date opens on the start date. A test without a date stays closed.
+            For this intake only, in Kinshasa time. A lesson without a date opens on the start date. A test without an opening date stays closed. Without a closing date, it never closes.
           </p>
         </div>
         {groups.map((g) => (
@@ -101,18 +101,36 @@ export default function IntakeForm({
             <legend className="float-left mb-2 w-full text-sm font-semibold text-brand-dark dark:text-white">{g.title}</legend>
             <div className="clear-both space-y-2">
               {g.items.map((item) => (
-                <label key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="min-w-0 flex-1 text-brand-gray dark:text-white/70">
                     {item.kind === "test" && <span className="font-semibold">Test: </span>}
                     {item.title}
                   </span>
-                  <input
-                    type="datetime-local"
-                    name={`opens_${item.id}`}
-                    defaultValue={item.opensAt}
-                    className={`${FIELD} max-w-56`}
-                  />
-                </label>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="w-56">
+                      <span className="mb-0.5 block text-xs text-brand-gray dark:text-white/60">Opens</span>
+                      <input
+                        type="datetime-local"
+                        name={`opens_${item.id}`}
+                        aria-label={`${item.title}: opens`}
+                        defaultValue={item.opensAt}
+                        className={FIELD}
+                      />
+                    </label>
+                    {item.kind === "test" && (
+                      <label className="w-56">
+                        <span className="mb-0.5 block text-xs text-brand-gray dark:text-white/60">Closes (optional)</span>
+                        <input
+                          type="datetime-local"
+                          name={`closes_${item.id}`}
+                          aria-label={`${item.title}: closes`}
+                          defaultValue={item.closesAt}
+                          className={FIELD}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
               ))}
               {g.items.length === 0 && <p className="text-sm text-brand-gray dark:text-white/60">No lessons yet.</p>}
             </div>

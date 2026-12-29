@@ -49,6 +49,7 @@ function makeEnrollment(
     feePaid: false,
     learningMode: null,
     lessonAvailability: {},
+    testReopenings: {},
     teacherId: null,
     intakeId: null,
     feePaidAt: null,

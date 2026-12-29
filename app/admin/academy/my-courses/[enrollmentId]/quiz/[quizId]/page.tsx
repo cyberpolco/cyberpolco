@@ -5,13 +5,16 @@ import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
-import { findQuizById, isQuizAvailable, lockedTestProps } from "@/lib/academy/quiz";
+import { findQuizById, hasQuizOpened, isQuizClosed, isZeroGiven, lockedTestProps } from "@/lib/academy/quiz";
 import { canShowAnswers, courseStanding, takeAgain } from "@/lib/academy/standing";
+import { handInExpired } from "@/lib/academy/hand-in";
+import { attemptEnd, rulesTime } from "@/lib/academy/timed-test";
 import { nextStepAfterQuiz } from "@/lib/academy/sequence";
 import { startQuizAction, submitQuizAction } from "@/lib/actions/academy";
 import { getQuizAttempt } from "@/lib/db/quiz-attempts";
 import TestTimer from "@/app/admin/academy/_components/learner/TestTimer";
 import LockedTest from "@/app/admin/academy/_components/learner/LockedTest";
+import ClosedTest from "@/app/admin/academy/_components/learner/ClosedTest";
 import HandInSaved from "@/app/admin/academy/_components/learner/HandInSaved";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -66,19 +69,25 @@ export default async function QuizPage({
 
   const { locale, t } = await getPortalI18n();
   const now = new Date();
+  await handInExpired(enrollment.id);
   const submissions = await getQuizSubmissionsForEnrollment(enrollment.id, course);
   const submission = submissions.find((s) => s.quizId === quizId);
-  const standing = courseStanding(enrollment, course, submissions, now);
+  // Exists once they started, or saved a first answer without a time limit. A
+  // limit removed in the meantime still counts.
+  const attempt = await getQuizAttempt(enrollment.id, quizId, submission ? 2 : 1);
+  const at = rulesTime(attempt, submission, now);
+  const standing = courseStanding(enrollment, course, submissions, at);
   const again = takeAgain(standing, quizId);
   const retaking = !!again && (await searchParams).retake === "1";
   const backHref = `/admin/academy/my-courses/${enrollment.id}`;
 
-  if (!submission && !isQuizAvailable(quiz, now)) {
+  const closed = isQuizClosed(quiz, at);
+  if (!submission && (closed || !hasQuizOpened(quiz, now))) {
     return (
       <div className="mx-auto max-w-3xl">
         <BackLink href={backHref} label={course[locale].title} />
         <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
-        <LockedTest {...lockedTestProps(quiz, now)} />
+        {closed ? <ClosedTest closedAt={quiz.closesAt!} /> : <LockedTest {...lockedTestProps(quiz, now)} />}
       </div>
     );
   }
@@ -87,6 +96,7 @@ export default async function QuizPage({
     const showAnswers = canShowAnswers(standing, course, quizId);
     const answersByQuestion = new Map(submission.answers.map((a) => [a.questionId, a]));
     const isGraded = submission.gradingStatus === "graded";
+    const zeroGiven = isZeroGiven(submission);
 
     return (
       <div className="mx-auto max-w-3xl">
@@ -109,7 +119,7 @@ export default async function QuizPage({
               {isGraded ? t.quiz.yourScore : t.quiz.waitingReview}
             </p>
             <p className="mt-0.5 text-xs text-brand-gray dark:text-white/60">
-              {t.quiz.submittedAt(formatDateTime(submission.submittedAt))}
+              {zeroGiven ? t.quiz.zeroGiven : t.quiz.submittedAt(formatDateTime(submission.submittedAt))}
               {isGraded && submission.attemptsUsed > 1 && course.finalExam?.id !== quizId && ` · ${t.quiz.bestOfTwo}`}
             </p>
             {!isGraded && (
@@ -120,7 +130,7 @@ export default async function QuizPage({
           </div>
         </div>
 
-        {!showAnswers && (
+        {!showAnswers && !zeroGiven && (
           <p className="mt-4 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
             {t.quiz.answersHidden}
           </p>
@@ -134,9 +144,10 @@ export default async function QuizPage({
           </Link>
         )}
 
-        <LessonMediaList media={quiz.media} />
+        {!zeroGiven && <LessonMediaList media={quiz.media} />}
         <div className="mt-6 space-y-4">
-          {quiz.questions.map((q, i) => {
+          {/* Not after a 0%: the teacher may still reopen the test. */}
+          {(zeroGiven ? [] : quiz.questions).map((q, i) => {
             const answer = answersByQuestion.get(q.id);
             return (
               <div key={q.id} className={`rounded-2xl border p-4 sm:p-5 ${cardClass(q, answer, showAnswers)}`}>
@@ -239,10 +250,11 @@ export default async function QuizPage({
       ? t.quiz.retakeIntro(count)
       : t.quiz.secondAttemptIntro(count);
   const hasQuestions = quiz.questions.length > 0;
-  // A row only exists for a test started with a time limit. It still counts if
-  // the limit is removed in the meantime.
-  const attempt = hasQuestions ? await getQuizAttempt(enrollment.id, quizId, retaking ? 2 : 1) : undefined;
-  const timeIsUp = attempt && new Date(attempt.expiresAt) <= now;
+  const attemptNumber = submission ? 2 : 1;
+  const endsAt = attemptEnd(attempt ?? { expiresAt: null, attempt: attemptNumber }, quiz, course);
+  // The closing date, for whoever it still applies to.
+  const deadline = endsAt && !attempt?.expiresAt ? formatDateTime(endsAt) : null;
+  const timeIsUp = !!attempt && !!endsAt && new Date(endsAt) <= now;
 
   if (hasQuestions && ((quiz.timeLimitMinutes && !attempt) || timeIsUp)) {
     return (
@@ -256,6 +268,7 @@ export default async function QuizPage({
             <>
               <p>{intro}</p>
               <p className="font-semibold">{t.quiz.timedIntro(quiz.timeLimitMinutes!)}</p>
+              {deadline && <p>{t.quiz.startBefore(deadline)}</p>}
             </>
           )}
         </div>
@@ -277,19 +290,24 @@ export default async function QuizPage({
       <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
       <p className="mt-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
         {intro}
+        {deadline && <span className="mt-1 block font-semibold">{t.quiz.handInBefore(deadline)}</span>}
       </p>
 
       <form action={submitQuizAction} className="mt-6 space-y-4">
         <input type="hidden" name="enrollmentId" value={enrollment.id} />
         <input type="hidden" name="quizId" value={quizId} />
 
-        {attempt && (
+        <input type="hidden" name="attemptNumber" value={attemptNumber} />
+
+        {hasQuestions && (
           <TestTimer
-            attemptId={attempt.id}
-            expiresAt={attempt.expiresAt}
+            attemptId={`${enrollment.id}:${quizId}:${attemptNumber}`}
+            expiresAt={endsAt}
             serverNow={now.toISOString()}
             label={t.quiz.timeLeft}
             timeUp={t.quiz.timeUp}
+            saved={t.quiz.autosaved}
+            notSaved={t.quiz.notSaved}
           />
         )}
         <QuizQuestions quiz={quiz} saved={attempt?.answers} />

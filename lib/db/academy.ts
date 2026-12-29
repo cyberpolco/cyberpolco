@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql, notExists } from "drizzle-orm";
 import { db } from "./client";
 import {
   academyCourses as academyCoursesTable,
@@ -68,6 +68,8 @@ export type Quiz = {
   // Module tests only: 1 (also when absent) or 2. The final exam has its own
   // retake rule, see lib/academy/standing.ts.
   maxAttempts?: number;
+  // When it closes for whoever hasn't started it; null or absent = never.
+  closesAt?: string | null;
   // Videos and audios for the whole test, above the questions.
   media?: LessonMedia[];
   questions: QuizQuestion[];
@@ -153,6 +155,8 @@ export type AcademyEnrollment = {
   feePaidBy: string | null;
   learningMode: LearningMode | null;
   lessonAvailability: Record<string, string | null>;
+  // Missed tests reopened for this student: test id -> new closing date.
+  testReopenings: Record<string, string>;
   // Who teaches this student; null = the course creator, if a teacher.
   teacherId: string | null;
   // The run of the course they joined; null = self-paced or no intakes.
@@ -276,12 +280,13 @@ export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<Acad
   return hydrated;
 }
 
-const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts, media }: Quiz) => ({
+const quizForStorage = ({ id, title, availableAt, timeLimitMinutes, maxAttempts, closesAt, media }: Quiz) => ({
   id,
   title,
   availableAt,
   timeLimitMinutes: timeLimitMinutes ?? null,
   maxAttempts: maxAttempts ?? 1,
+  closesAt: closesAt ?? null,
   media: media ?? [],
 });
 
@@ -417,6 +422,14 @@ export async function setEnrollmentChoice(
   await db.update(academyEnrollmentsTable).set(choice).where(eq(academyEnrollmentsTable.id, id));
 }
 
+/** Targeted too, keeping the student's other reopened tests. */
+export async function reopenTest(id: string, quizId: string, closesAt: string): Promise<void> {
+  await db
+    .update(academyEnrollmentsTable)
+    .set({ testReopenings: sql`${academyEnrollmentsTable.testReopenings} || ${JSON.stringify({ [quizId]: closesAt })}::jsonb` })
+    .where(eq(academyEnrollmentsTable.id, id));
+}
+
 // Targeted, so a lesson ticked off can't undo a certificate issued meanwhile.
 export async function setEnrollmentCompletedLessons(id: string, completedLessonIds: string[]): Promise<void> {
   await db.update(academyEnrollmentsTable).set({ completedLessonIds }).where(eq(academyEnrollmentsTable.id, id));
@@ -549,6 +562,24 @@ export async function createQuizSubmission(
   if (inserted.length > 0 && answers.length > 0) {
     await db.insert(academyQuizAnswersTable).values(answers);
   }
+}
+
+/** Takes back a 0% given for a missed test: the one kind of submission without answers. */
+export async function deleteGivenZero(enrollmentId: string, quizId: string): Promise<void> {
+  const answers = db
+    .select({ id: academyQuizAnswersTable.id })
+    .from(academyQuizAnswersTable)
+    .where(eq(academyQuizAnswersTable.submissionId, academyQuizSubmissionsTable.id));
+  await db
+    .delete(academyQuizSubmissionsTable)
+    .where(
+      and(
+        eq(academyQuizSubmissionsTable.enrollmentId, enrollmentId),
+        eq(academyQuizSubmissionsTable.quizId, quizId),
+        eq(academyQuizSubmissionsTable.scorePercent, 0),
+        notExists(answers)
+      )
+    );
 }
 
 export async function getQuizAnswerById(id: string): Promise<QuizAnswer | undefined> {
