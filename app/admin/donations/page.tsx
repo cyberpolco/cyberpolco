@@ -5,6 +5,7 @@ import { computeDonationStats, getDonations, wallName, type Donation } from "@/l
 import { toggleDonationWallAction } from "@/lib/actions/donations";
 import { formatDonationAmount } from "@/lib/donations/limits";
 import ListFilter, { FilterItem } from "@/app/admin/_components/ListFilter";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 const STATUS_STYLES: Record<Donation["status"], { label: string; className: string }> = {
   completed: { label: "Received", className: "bg-status-good/10 text-status-good" },
@@ -19,11 +20,11 @@ function formatDate(iso: string) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Africa/Lubumbashi",
+    timeZone: SITE_TIME_ZONE,
   }).format(new Date(iso));
 }
 
-const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Lubumbashi" });
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: SITE_TIME_ZONE });
 const monthOf = (d: Donation) => monthFormat.format(new Date(d.completedAt ?? d.createdAt));
 
 export default async function AdminDonationsPage() {

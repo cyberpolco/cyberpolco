@@ -15,6 +15,7 @@ import { studentIdInitial } from "@/lib/content/academy-options";
 import { countedAttempts } from "@/lib/academy/attempts";
 import { progressPercent } from "@/lib/academy/progress";
 import { computeSubmissionScore, isSubmissionFullyGraded } from "@/lib/academy/quiz";
+import { siteDay } from "@/lib/utils/date-format";
 
 export type Lesson = {
   id: string;
@@ -594,10 +595,10 @@ export async function recomputeSubmissionScore(submissionId: string): Promise<Qu
  * YY+F+DD+L combination (see docs/student-id-spec).
  */
 export async function getNextStudentId(firstName: string, lastName: string): Promise<string> {
-  const now = new Date();
-  const yy = String(now.getFullYear() % 100).padStart(2, "0");
+  const now = siteDay();
+  const yy = now.slice(2, 4);
   const f = studentIdInitial(firstName);
-  const dd = String(now.getDate()).padStart(2, "0");
+  const dd = now.slice(8);
   const l = studentIdInitial(lastName);
   const prefix = `CPC${yy}${f}${dd}${l}`;
 

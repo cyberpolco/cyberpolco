@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe("certificateNumber", () => {
-  const about = { studentId: "S1", courseId: "k1", issuedAt: new Date("2026-12-31T22:30:00.000Z") };
+  const about = { studentId: "S1", courseId: "k1", issuedAt: new Date("2026-12-31T23:30:00.000Z") };
 
   it("is the same for the same details, and different otherwise", () => {
     expect(certificateNumber(about)).toBe(certificateNumber(about));

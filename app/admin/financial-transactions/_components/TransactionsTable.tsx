@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import ConfirmDialog from "@/app/admin/_components/ConfirmDialog";
 import PaymentStatusChip from "@/app/admin/_components/PaymentStatusChip";
 import { matchesSearch } from "@/lib/utils/search";
-import { formatDateTime } from "@/lib/utils/date-format";
+import { formatDateTime, siteDay } from "@/lib/utils/date-format";
 import { reconcileTransactionAction } from "@/lib/actions/payments";
 import type { PaymentReferenceType } from "@/lib/db/payments";
 
@@ -52,7 +52,7 @@ function downloadCsv(rows: ResolvedTransaction[], amountLabel: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `financial-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `financial-transactions-${siteDay()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -87,8 +87,8 @@ export default function TransactionsTable({
     if (status && t.status !== status) return false;
     if (product && t.personType !== product) return false;
     if (course && t.courseId !== course) return false;
-    if (from && t.createdAt < from) return false;
-    if (to && t.createdAt > `${to}T23:59:59.999Z`) return false;
+    if (from && siteDay(t.createdAt) < from) return false;
+    if (to && siteDay(t.createdAt) > to) return false;
     return true;
   });
 

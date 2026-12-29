@@ -5,17 +5,15 @@ import { isLoginId } from "@/lib/content/login-id-format";
 import { getViewerTypes, type ViewerType } from "@/lib/db/users";
 import { getActivity } from "@/lib/db/activity-log";
 import { ACTIVITY_LABELS, isActivityAction } from "@/lib/activity/actions";
+import { formatDateTime } from "@/lib/utils/date-format";
 
 const FIELD_CLASS =
   "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-brand-dark outline-none focus:border-brand-blue dark:border-white/15 dark:bg-brand-dark-2 dark:text-white";
 const PAGE_LINK_CLASS =
   "rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-brand-dark dark:border-white/15 dark:text-white";
 
-// UTC, so entries read the same for everyone and match the server logs.
-function formatUtc(iso: string): string {
-  const [date, time] = iso.split("T");
-  return `${date.split("-").reverse().join("-")} ${time.slice(0, 8)}`;
-}
+/** With seconds, to put entries in order. */
+const formatTime = (iso: string) => `${formatDateTime(iso)}:${iso.slice(17, 19)}`;
 
 export default async function ActivityLogPage({
   searchParams,
@@ -92,7 +90,7 @@ export default async function ActivityLogPage({
         <table className="w-full text-left text-sm">
           <thead className="bg-brand-dark-2/5 text-xs uppercase tracking-wide text-brand-gray dark:bg-white/5 dark:text-white/60">
             <tr>
-              <th className="px-5 py-3">When (UTC)</th>
+              <th className="px-5 py-3">When (Kinshasa)</th>
               <th className="px-5 py-3">Who</th>
               <th className="px-5 py-3">Action</th>
               <th className="px-5 py-3">Target</th>
@@ -102,7 +100,7 @@ export default async function ActivityLogPage({
           <tbody>
             {entries.map((e) => (
               <tr key={e.id} className="border-t border-black/5 align-top dark:border-white/10">
-                <td className="whitespace-nowrap px-5 py-3 text-brand-gray dark:text-white/60">{formatUtc(e.at)}</td>
+                <td className="whitespace-nowrap px-5 py-3 text-brand-gray dark:text-white/60">{formatTime(e.at)}</td>
                 <td className="px-5 py-3 text-brand-dark dark:text-white">
                   {e.actorEmail ?? "Not logged in"}
                   {e.actorRole && (

@@ -63,7 +63,6 @@ import {
   scoreMultipleSelect,
   computeSubmissionScore,
   findQuizById,
-  fromDatetimeLocalValue,
 } from "@/lib/academy/quiz";
 import { MAX_TIME_LIMIT_MINUTES, answersToMark, inTime, readAnswers } from "@/lib/academy/timed-test";
 import { getQuizAttempt, saveAttemptAnswers, startQuizAttempt } from "@/lib/db/quiz-attempts";
@@ -78,6 +77,7 @@ import {
 } from "@/lib/db/payments";
 import { applyDepositOutcome } from "@/lib/pawapay/reconcile";
 import { reportPawaPayRejection, reportPawaPayUnreachable } from "@/lib/pawapay/alerts";
+import { fromDatetimeLocalValue, siteDay } from "@/lib/utils/date-format";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) || "");
@@ -225,7 +225,7 @@ export async function upsertAcademyCourseAction(formData: FormData) {
       if (!isValidCourseIdPrefix(prefix)) {
         throw new Error(`Invalid Course ID "${prefix}" — expected exactly 4 letters.`);
       }
-      const yy = String(new Date().getFullYear() % 100).padStart(2, "0");
+      const yy = siteDay().slice(2, 4);
       courseId = `${prefix}${yy}`;
     }
   }

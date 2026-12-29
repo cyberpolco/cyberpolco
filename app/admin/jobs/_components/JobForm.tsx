@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { upsertJobAction } from "@/lib/actions/jobs";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
-import { toDatetimeLocalValue, type Job } from "@/lib/jobs/jobs";
+import { type Job } from "@/lib/jobs/jobs";
 import { JOB_SECTIONS, JOB_SECTION_TITLES, readJobText } from "@/lib/jobs/sections";
 import { JOB_SECTION_ICONS } from "@/components/careers/job-section-icons";
 import { CONTRACT_TYPE_OPTIONS } from "@/lib/content/job-options";
+import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 // Keeps a legacy or previously-mismatched fr/en pair (from before the two
 // dropdowns were linked) selectable and visible instead of silently
@@ -45,7 +46,7 @@ export default function JobForm({ job }: { job?: Job }) {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Opens at</label>
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Opens at (Kinshasa time)</label>
           <input
             type="datetime-local"
             name="openAt"
@@ -54,7 +55,7 @@ export default function JobForm({ job }: { job?: Job }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Closes at</label>
+          <label className="mb-1 block text-sm font-medium text-brand-dark dark:text-white">Closes at (Kinshasa time)</label>
           <input
             type="datetime-local"
             name="closeAt"

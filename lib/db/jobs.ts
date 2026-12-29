@@ -3,7 +3,6 @@ import { db } from "./client";
 import { jobs as jobsTable } from "./schema";
 import type { JobSections } from "@/lib/jobs/sections";
 
-export { toDatetimeLocalValue, fromDatetimeLocalValue } from "@/lib/jobs/jobs";
 
 export type JobStatus = "open" | "closed" | "draft";
 export type EffectiveJobStatus = "draft" | "scheduled" | "open" | "closed";

@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { db } from "./client";
 import { articleSubscribers as subscribersTable, articles as articlesTable } from "./schema";
+import { siteDay } from "@/lib/utils/date-format";
 
 export type ArticleSubscriber = typeof subscribersTable.$inferSelect;
 export type SubscriberLocale = ArticleSubscriber["locale"];
@@ -134,7 +135,7 @@ export async function cancelArticleNotification(slug: string): Promise<void> {
  * action and the daily cron can't both send the same article.
  */
 export async function claimDueArticleNotifications(
-  today: string = new Date().toISOString().slice(0, 10)
+  today: string = siteDay()
 ): Promise<{ slug: string }[]> {
   return db
     .update(articlesTable)

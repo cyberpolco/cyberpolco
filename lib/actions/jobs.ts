@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { saveJob, deleteJob, fromDatetimeLocalValue, type Job, type JobStatus } from "@/lib/db/jobs";
+import { saveJob, deleteJob, type Job, type JobStatus } from "@/lib/db/jobs";
 import { logActivity } from "@/lib/activity/log";
 import { requireRole } from "@/lib/auth/rbac";
 import { JOB_SECTIONS, type JobSections } from "@/lib/jobs/sections";
+import { fromDatetimeLocalValue } from "@/lib/utils/date-format";
 
 function readSections(formData: FormData, locale: "fr" | "en"): JobSections {
   const sections: JobSections = {};

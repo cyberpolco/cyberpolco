@@ -3,6 +3,7 @@ import { db } from "./client";
 import { loginIdCounters as loginIdCountersTable } from "./schema";
 
 import { LOGIN_ID_DOMAIN, type LoginIdKind } from "@/lib/content/login-id-format";
+import { siteDay } from "@/lib/utils/date-format";
 
 export { LOGIN_ID_DOMAIN, type LoginIdKind };
 
@@ -17,7 +18,7 @@ export function formatLoginId(kind: LoginIdKind, sequence: number, year: number)
 // and the status-poll fallback racing, or two applicants paying at the same
 // moment) each get a distinct number. `year` is a parameter rather than
 // "now" so the Stage 3 migration can mint ids in a user's original join year.
-export async function nextLoginId(kind: LoginIdKind, year: number = new Date().getFullYear()): Promise<string> {
+export async function nextLoginId(kind: LoginIdKind, year: number = Number(siteDay().slice(0, 4))): Promise<string> {
   const [row] = await db
     .insert(loginIdCountersTable)
     .values({ kind, year, last: 1 })

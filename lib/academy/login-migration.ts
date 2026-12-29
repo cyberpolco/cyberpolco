@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { BASE_URL } from "@/lib/seo";
 import { reportProblem } from "@/lib/problems/report";
+import { siteDay } from "@/lib/utils/date-format";
 
 // Students created before self-registration signed in with their Student ID
 // or personal email. The login page now only accepts a cpcac…@cyberpolco.com
@@ -28,7 +29,7 @@ export async function getStudentsNeedingLoginId(): Promise<User[]> {
 // account whose ID can be resent (or read off the Users page), never an
 // email announcing an ID that wasn't saved. Returns whether the email went.
 export async function assignStudentLoginId(user: User): Promise<{ loginId: string; emailed: boolean }> {
-  const loginId = await nextLoginId("ac", new Date(user.createdAt).getFullYear());
+  const loginId = await nextLoginId("ac", Number(siteDay(user.createdAt).slice(0, 4)));
   await saveUser({ ...user, email: loginId });
 
   try {

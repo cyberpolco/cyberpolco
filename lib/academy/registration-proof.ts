@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { COMPANY, GREEN, NAVY, PAGE_LEFT, PAGE_RIGHT, WHITE, addBrandedPage } from "@/lib/receipts/pdf-kit";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 const LABELS = {
   en: {
@@ -49,7 +50,7 @@ function formatDate(date: Date, locale: "fr" | "en"): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "Africa/Lubumbashi",
+    timeZone: SITE_TIME_ZONE,
   }).format(date);
 }
 

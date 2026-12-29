@@ -70,18 +70,3 @@ export function findQuizById(course: AcademyCourse | undefined, quizId: string):
   }
   return undefined;
 }
-
-// <input type="datetime-local"> round-trips through the server's local
-// timezone (same simplification the rest of the app uses for dates, e.g.
-// getNextStudentId) rather than doing full timezone-aware scheduling.
-export function toDatetimeLocalValue(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function fromDatetimeLocalValue(value: string): string | null {
-  if (!value) return null;
-  return new Date(value).toISOString();
-}

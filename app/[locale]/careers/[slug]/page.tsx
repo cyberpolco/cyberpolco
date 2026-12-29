@@ -9,6 +9,7 @@ import { linkPreview } from "@/lib/link-previews";
 import { readJobText } from "@/lib/jobs/sections";
 import JobSectionList, { JobText } from "@/components/careers/JobSectionList";
 import ApplicationForm from "@/components/forms/ApplicationForm";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 export async function generateMetadata({
   params,
@@ -69,7 +70,7 @@ export default async function CareerDetailPage({
           {!isClosed && job.closeAt && (
             <span className={chip}>
               <CalendarClock size={16} className="shrink-0" aria-hidden="true" />
-              {t("closesOn", { date: new Date(job.closeAt).toLocaleDateString(locale, { dateStyle: "long" }) })}
+              {t("closesOn", { date: new Date(job.closeAt).toLocaleDateString(locale, { dateStyle: "long", timeZone: SITE_TIME_ZONE }) })}
             </span>
           )}
         </div>

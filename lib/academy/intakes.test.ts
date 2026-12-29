@@ -103,7 +103,7 @@ describe("withIntakeDates", () => {
   it("replaces every date: lessons default to the start, tests to closed", () => {
     const at = "2027-02-01T08:00:00.000Z";
     const result = withIntakeDates(full, intake({ openingDates: { l2: at, exam: at } }));
-    expect(result.modules[0].lessons.map((l) => l.availableAt)).toEqual(["2027-01-17T22:00:00.000Z", at]);
+    expect(result.modules[0].lessons.map((l) => l.availableAt)).toEqual(["2027-01-17T23:00:00.000Z", at]);
     expect(result.modules[0].test?.availableAt).toBeNull();
     expect(result.finalExam?.availableAt).toBe(at);
     expect(full.finalExam.availableAt).toBe("2026-01-01T00:00:00.000Z");

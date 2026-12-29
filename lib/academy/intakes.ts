@@ -1,5 +1,6 @@
 import type { AcademyCourse } from "@/lib/db/academy";
 import { courseHasFee, learningModeFeeCents } from "./pricing";
+import { startOfSiteDay } from "@/lib/utils/date-format";
 
 // Type-only import above — see the identical note in lib/academy/progress.ts.
 
@@ -92,8 +93,7 @@ export function withIntakeDates<C extends Pick<AcademyCourse, "modules" | "final
 ): C {
   if (!intake) return course;
   const { openingDates } = intake;
-  // Midnight in Lubumbashi (UTC+2 all year), like todayIso.
-  const start = new Date(`${intake.startDate}T00:00:00+02:00`).toISOString();
+  const start = startOfSiteDay(intake.startDate);
   return {
     ...course,
     modules: course.modules.map((m) => ({

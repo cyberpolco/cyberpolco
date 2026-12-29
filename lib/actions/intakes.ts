@@ -4,7 +4,7 @@ import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity/log";
-import { fromDatetimeLocalValue } from "@/lib/academy/quiz";
+import { fromDatetimeLocalValue } from "@/lib/utils/date-format";
 import { teacherAfterIntake, type Intake } from "@/lib/academy/intakes";
 import { requireRole } from "@/lib/auth/rbac";
 import { possibleTeachers } from "@/lib/certificates/teacher";

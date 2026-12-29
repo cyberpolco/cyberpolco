@@ -20,6 +20,7 @@ import { getSupportersWall } from "@/lib/db/donations";
 import { whatsappOffered } from "@/lib/messaging/notify";
 import { localeAlternates } from "@/lib/seo";
 import { linkPreview } from "@/lib/link-previews";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 // Wall entries appear without waiting for a redeploy.
 export const revalidate = 60;
@@ -62,7 +63,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
     { icon: GraduationCap, title: impact.item2Title, body: impact.item2Body, tone: "bg-brand-yellow/20 text-brand-dark" },
     { icon: ShieldCheck, title: impact.item3Title, body: impact.item3Body, tone: "bg-brand-red/10 text-brand-red" },
   ];
-  const monthFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { month: "long", year: "numeric" });
+  const monthFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { month: "long", year: "numeric", timeZone: SITE_TIME_ZONE });
 
   return (
     <div>

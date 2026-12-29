@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { siteDay } from "@/lib/utils/date-format";
 
 // No 0/O or 1/I: numbers get read aloud and typed in.
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -22,7 +23,7 @@ export function certificateNumber(
   about: { studentId: string; courseId: string; issuedAt: Date },
   attempt = 1
 ): string {
-  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lubumbashi" }).format(about.issuedAt);
+  const date = siteDay(about.issuedAt);
   const details = [about.studentId, about.courseId, date, ...(attempt > 1 ? [attempt] : [])];
   const digest = crypto.createHmac("sha256", key()).update(JSON.stringify(details)).digest();
   const code = Array.from(digest.subarray(0, CODE_LENGTH), (byte) => ALPHABET[byte % ALPHABET.length]).join("");

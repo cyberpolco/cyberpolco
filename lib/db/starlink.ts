@@ -11,6 +11,7 @@ import {
   SUBSCRIPTION_TYPE_CODE,
   KIT_CLIENT_ID_PATTERN,
 } from "@/lib/content/starlink-options";
+import { siteDay } from "@/lib/utils/date-format";
 
 export type DishType = "enterprise" | "standard" | "mini";
 export type InstallationStatus = "pending" | "scheduled" | "in_progress" | "completed";
@@ -140,8 +141,8 @@ export async function getNextKitClientIds(requests: KitClientIdRequest[]): Promi
 
   return requests.map(({ dishType, subscriptionType, deliveryDate }) => {
     const delivery = deliveryDate ? new Date(deliveryDate) : now;
-    const yy = String(now.getFullYear() % 100).padStart(2, "0");
-    const dd = String(delivery.getDate()).padStart(2, "0");
+    const yy = siteDay(now).slice(2, 4);
+    const dd = siteDay(delivery).slice(8);
 
     const next = (maxByYear.get(yy) ?? 0) + 1;
     maxByYear.set(yy, next);

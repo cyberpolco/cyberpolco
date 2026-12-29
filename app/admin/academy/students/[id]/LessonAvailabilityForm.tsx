@@ -3,7 +3,7 @@
 import { useState } from "react";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import { updateLessonAvailabilityAction } from "@/lib/actions/academy";
-import { toDatetimeLocalValue } from "@/lib/academy/quiz";
+import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 export type AvailabilityMode = "default" | "open" | "scheduled" | "locked";
 
@@ -51,7 +51,7 @@ export default function LessonAvailabilityForm({
                 >
                   <option value="default">Default — {r.defaultLabel}</option>
                   <option value="open">Available now</option>
-                  <option value="scheduled">Available from…</option>
+                  <option value="scheduled">Available from (Kinshasa time)…</option>
                   <option value="locked">Locked</option>
                 </select>
                 {modes[r.lessonId] === "scheduled" && (

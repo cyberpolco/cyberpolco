@@ -3,6 +3,7 @@ import type { Problem } from "@/lib/db/problems";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { BASE_URL } from "@/lib/seo";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 const MAX_LISTED = 50;
 
@@ -14,7 +15,7 @@ export function formatProblemTime(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Africa/Kinshasa",
+    timeZone: SITE_TIME_ZONE,
   });
 }
 

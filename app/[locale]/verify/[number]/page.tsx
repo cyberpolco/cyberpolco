@@ -8,6 +8,7 @@ import { getCertificateByNumber } from "@/lib/db/certificates";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import VerifyForm from "../VerifyForm";
 import { linkPreview } from "@/lib/link-previews";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 type Props = { params: Promise<{ locale: Locale; number: string }> };
 
@@ -46,7 +47,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
       dateStyle: "long",
-      timeZone: "Africa/Lubumbashi",
+      timeZone: SITE_TIME_ZONE,
     }).format(new Date(iso));
   const details = certificate
     ? [

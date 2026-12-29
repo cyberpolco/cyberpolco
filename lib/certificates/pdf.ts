@@ -14,6 +14,7 @@ import { RECEIPT_LOGO_PNG_BASE64 } from "@/lib/receipts/logo";
 import { BEBAS_NEUE_TTF_BASE64, PLAYFAIR_DISPLAY_SEMIBOLD_TTF_BASE64 } from "./fonts";
 import { HONOURS_LABELS, type Honours } from "./honours";
 import type { CertificateSettings } from "./settings";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 export type CertificateLocale = "fr" | "en";
 
@@ -280,7 +281,7 @@ export async function buildCertificatePdf(input: CertificatePdfInput): Promise<U
       day: "numeric",
       month: "long",
       year: "numeric",
-      timeZone: "Africa/Lubumbashi",
+      timeZone: SITE_TIME_ZONE,
     }).format(input.issuedAt);
     const right = W - 127;
     text(t.issued, right, 152, 8.5, regular, GREY, 130);

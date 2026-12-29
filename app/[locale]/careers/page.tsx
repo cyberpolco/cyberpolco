@@ -6,6 +6,7 @@ import { getOpenJobs } from "@/lib/db/jobs";
 import { getBlock } from "@/lib/content/blocks";
 import { localeAlternates } from "@/lib/seo";
 import { linkPreview } from "@/lib/link-previews";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 // Offers open and close at a set time, with no edit to refresh this page.
 export const revalidate = 300;
@@ -62,7 +63,7 @@ export default async function CareersPage({
                 </p>
                 {job.closeAt && (
                   <p className="mt-1 text-xs text-white/90">
-                    {t("closesOn", { date: new Date(job.closeAt).toLocaleDateString(locale) })}
+                    {t("closesOn", { date: new Date(job.closeAt).toLocaleDateString(locale, { timeZone: SITE_TIME_ZONE }) })}
                   </p>
                 )}
               </div>

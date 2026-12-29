@@ -1,10 +1,10 @@
-import { toDatetimeLocalValue } from "@/lib/academy/quiz";
 import type { Intake } from "@/lib/academy/intakes";
 import { possibleTeachers } from "@/lib/certificates/teacher";
 import type { AcademyCourse } from "@/lib/db/academy";
 import { getCourseTeachers } from "@/lib/db/course-teachers";
 import { getUsers } from "@/lib/db/users";
 import IntakeForm from "./IntakeForm";
+import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 /** Loads what the form needs, without sending test questions to the browser. */
 export default async function IntakeEditor({ course, intake }: { course: AcademyCourse; intake?: Intake }) {

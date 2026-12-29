@@ -7,6 +7,7 @@ import { usePortalI18n } from "@/app/admin/_components/PortalI18n";
 import { useHasMounted } from "@/components/ui/useHasMounted";
 import { splitCountdown } from "@/lib/academy/countdown";
 import Padlock from "./Padlock";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 // How far this device's clock is from ours. A page brought back with the back
 // button carries an old `serverNow`, which only makes this smaller: keep the largest.
@@ -69,17 +70,19 @@ export default function LockedTest({
 
   const time = splitCountdown(left);
   const units = (["days", "hours", "minutes", "seconds"] as const).filter((u) => u !== "days" || time.days > 0);
-  // On their own clock, so it agrees with the countdown wherever they are.
-  const opensOn =
-    opensAt &&
+  const inZone = (timeZone?: string) =>
     new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
       weekday: "long",
       day: "numeric",
       month: "long",
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: mounted ? undefined : "Africa/Lubumbashi",
-    }).format(new Date(opensAt));
+      timeZone,
+    }).format(new Date(opensAt!));
+  const siteTime = opensAt && inZone(SITE_TIME_ZONE);
+  // Also on their own clock, for students in another time zone.
+  const ownTime = opensAt && mounted ? inZone() : siteTime;
+  const opensOn = siteTime && [siteTime, ownTime && ownTime !== siteTime && l.yourTime(ownTime)].filter(Boolean).join(" · ");
 
   const facts = [
     ...(opensOn ? [{ icon: CalendarClock, name: l.opensOn, value: opensOn, wide: true }] : []),

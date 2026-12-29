@@ -21,6 +21,7 @@ import type { DepositTransaction } from "@/lib/pawapay/reconcile";
 import { notifyByPhone } from "@/lib/messaging/notify";
 import type { NumbersOwner } from "@/lib/db/users";
 import { reportProblem } from "@/lib/problems/report";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 type Payer = { name: string; email: string; phone: string; owner?: NumbersOwner };
 type ReceiptContext = { payer: Payer; productLabel: string };
@@ -86,7 +87,7 @@ function formatReceiptDate(date: Date): string {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Africa/Lubumbashi",
+    timeZone: SITE_TIME_ZONE,
   }).format(date);
 }
 

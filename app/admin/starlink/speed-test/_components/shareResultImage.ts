@@ -1,4 +1,5 @@
 import { formatSpeed, speedToFraction } from "./SpeedGauge";
+import { SITE_TIME_ZONE } from "@/lib/utils/date-format";
 
 // Renders the finished speed test (dial stopped on the download result, the
 // three result cards, and a "Powered by cyberpolco.com" banner) straight onto
@@ -251,7 +252,7 @@ export async function renderResultImage(results: ShareResults, labels: ShareLabe
   ctx.fillText(labels.title, logo ? 166 : 60, 96);
   ctx.fillStyle = dark ? "rgba(255,255,255,0.6)" : "#424242";
   ctx.font = `500 26px ${FONT}`;
-  const when = new Intl.DateTimeFormat(labels.locale, { dateStyle: "long", timeStyle: "short" }).format(new Date());
+  const when = new Intl.DateTimeFormat(labels.locale, { dateStyle: "long", timeStyle: "short", timeZone: SITE_TIME_ZONE }).format(new Date());
   ctx.fillText(when, logo ? 166 : 60, 134);
 
   // Dial (stopped on the download result, as on screen)

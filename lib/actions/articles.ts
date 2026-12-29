@@ -22,6 +22,7 @@ import { sendEmail } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { BASE_URL } from "@/lib/seo";
 import { reportProblem } from "@/lib/problems/report";
+import { siteDay } from "@/lib/utils/date-format";
 
 function textAlign(formData: FormData, name: string): TextAlign {
   const value = formData.get(name);
@@ -54,7 +55,7 @@ export async function upsertArticleAction(formData: FormData) {
 
   const article: Article = {
     slug,
-    date: String(formData.get("date") || new Date().toISOString().slice(0, 10)),
+    date: String(formData.get("date") || siteDay()),
     image: image || undefined,
     fr: {
       title: title_fr,

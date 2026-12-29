@@ -8,13 +8,13 @@ import BlobFileField from "@/app/admin/_components/BlobFileField";
 import { COURSE_ID_PREFIX_PATTERN } from "@/lib/content/academy-options";
 import { formatUsdCents } from "@/lib/content/money";
 import { LEARNING_MODE_LABELS, CLASSROOM_TIMETABLE_NOTE } from "@/lib/academy/pricing";
-import { toDatetimeLocalValue } from "@/lib/academy/quiz";
 import { courseSlug, typedSlug } from "@/lib/academy/course-slug";
 import LessonMediaEditor from "./LessonMediaEditor";
 import QuizEditor from "./QuizEditor";
 import { DEFAULT_PASS_MARK } from "@/lib/academy/standing";
 import type { AcademyCourse, LearningMode, Lesson, Module } from "@/lib/db/academy";
 import { fileHref } from "@/lib/files/href";
+import { toDatetimeLocalValue, siteDay } from "@/lib/utils/date-format";
 
 type LessonRow = {
   key: string;
@@ -37,7 +37,7 @@ export default function CourseForm({
   course?: AcademyCourse;
   isSuperAdmin: boolean;
 }) {
-  const creationYY = String(new Date().getFullYear() % 100).padStart(2, "0");
+  const creationYY = siteDay().slice(2, 4);
   const moduleCounter = useRef(0);
   const lessonCounter = useRef(0);
 
@@ -385,7 +385,7 @@ export default function CourseForm({
                     </div>
                     <LessonMediaEditor namePrefix={`module_${i}_lesson_${j}`} media={lrow.lesson?.media} />
                     <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-brand-gray dark:text-white/60">
-                      Classroom availability
+                      Classroom availability (Kinshasa time)
                       <input
                         type="datetime-local"
                         name={`module_${i}_lesson_${j}_availableAt`}

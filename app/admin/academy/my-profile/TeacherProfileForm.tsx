@@ -107,7 +107,7 @@ export default function TeacherProfileForm({
           </div>
         </Card>
 
-        <Card icon={CalendarClock} title="When students can reach you" hint="Tick a day to set its time.">
+        <Card icon={CalendarClock} title="When students can reach you" hint="Tick a day to set its time, in Kinshasa time.">
           <div className="divide-y divide-black/5 dark:divide-white/10">
             {WEEK_DAYS.map((d) => (
               <div

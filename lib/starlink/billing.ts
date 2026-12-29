@@ -4,6 +4,7 @@
 // it's testable and never shifts with the server's timezone.
 import type { SubscriptionPricingCents } from "@/lib/content/starlink-options";
 import type { StarlinkSite } from "@/lib/db/starlink";
+import { siteDay } from "@/lib/utils/date-format";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -50,8 +51,7 @@ export function nextPeriodStart(end: string): string {
 }
 
 export function todayIso(now = new Date()): string {
-  // Invoices are dated in DRC time (Mbujimayi is UTC+2).
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lubumbashi" }).format(now);
+  return siteDay(now);
 }
 
 /** The period the next renewal invoice for this kit should cover. */

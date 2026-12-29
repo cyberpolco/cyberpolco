@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { toDatetimeLocalValue } from "@/lib/academy/quiz";
 import { MAX_TIME_LIMIT_MINUTES } from "@/lib/academy/timed-test";
 import type { Quiz } from "@/lib/db/academy";
+import { toDatetimeLocalValue } from "@/lib/utils/date-format";
 
 type QuestionType = "multiple_choice" | "multiple_select" | "free_text";
 
@@ -136,7 +136,7 @@ export default function QuizEditor({
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-brand-gray dark:text-white/60">
-            Available from
+            Available from (Kinshasa time)
           </label>
           <input
             type="datetime-local"

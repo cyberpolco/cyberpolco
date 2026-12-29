@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, lt, ne, notExists, notInArray } from "drizzle-orm";
 import { db } from "./client";
 import { donations as donationsTable, pawapayTransactions } from "./schema";
+import { siteDay } from "@/lib/utils/date-format";
 
 export type Donation = typeof donationsTable.$inferSelect;
 export type DonationStatus = Donation["status"];
@@ -123,13 +124,13 @@ export type DonationStats = { totalCents: number; count: number; donors: number;
 
 export function computeDonationStats(rows: Donation[], now = new Date()): DonationStats {
   const completed = rows.filter((d) => d.status === "completed");
-  const monthKey = now.toISOString().slice(0, 7);
+  const monthKey = siteDay(now).slice(0, 7);
   return {
     totalCents: completed.reduce((sum, d) => sum + d.amountCents, 0),
     count: completed.length,
     donors: new Set(completed.map((d) => d.email.toLowerCase())).size,
     thisMonthCents: completed
-      .filter((d) => (d.completedAt ?? "").slice(0, 7) === monthKey)
+      .filter((d) => d.completedAt && siteDay(d.completedAt).slice(0, 7) === monthKey)
       .reduce((sum, d) => sum + d.amountCents, 0),
   };
 }

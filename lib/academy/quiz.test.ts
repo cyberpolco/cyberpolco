@@ -6,8 +6,6 @@ import {
   computeSubmissionScore,
   isSubmissionFullyGraded,
   findQuizById,
-  toDatetimeLocalValue,
-  fromDatetimeLocalValue,
 } from "./quiz";
 import type { AcademyCourse, MultipleChoiceQuestion, MultipleSelectQuestion, Quiz, QuizAnswer } from "@/lib/db/academy";
 
@@ -187,21 +185,5 @@ describe("findQuizById", () => {
 
   it("returns undefined when the course itself is undefined", () => {
     expect(findQuizById(undefined, "exam-1")).toBeUndefined();
-  });
-});
-
-describe("datetime-local conversion", () => {
-  it("round-trips through toDatetimeLocalValue/fromDatetimeLocalValue", () => {
-    const iso = "2026-08-01T14:30:00.000Z";
-    const local = toDatetimeLocalValue(iso);
-    expect(fromDatetimeLocalValue(local)).toBe(new Date(local).toISOString());
-  });
-
-  it("returns an empty string for null", () => {
-    expect(toDatetimeLocalValue(null)).toBe("");
-  });
-
-  it("returns null for an empty string", () => {
-    expect(fromDatetimeLocalValue("")).toBeNull();
   });
 });

@@ -93,7 +93,7 @@ export default function IntakeForm({
         <div>
           <h2 className="font-semibold text-brand-dark dark:text-white">Opening dates</h2>
           <p className="mt-1 text-sm text-brand-gray dark:text-white/60">
-            For this intake only. A lesson without a date opens on the start date. A test without a date stays closed.
+            For this intake only, in Kinshasa time. A lesson without a date opens on the start date. A test without a date stays closed.
           </p>
         </div>
         {groups.map((g) => (
