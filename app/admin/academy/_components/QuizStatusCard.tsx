@@ -43,7 +43,7 @@ export default async function QuizStatusCard({
     : submission
       ? t.quiz.completedScore(submission.scorePercent)
       : available
-        ? t.quiz.openNow
+        ? [t.quiz.openNow, quiz.timeLimitMinutes && t.quiz.minutes(quiz.timeLimitMinutes)].filter(Boolean).join(" · ")
         : quiz.availableAt
           ? t.common.opens(formatDateTime(quiz.availableAt))
           : t.quiz.notScheduled;

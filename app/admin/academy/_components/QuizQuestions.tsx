@@ -1,3 +1,4 @@
+import type { GivenAnswers } from "@/lib/academy/timed-test";
 import type { Quiz } from "@/lib/db/academy";
 import { getPortalI18n } from "@/lib/i18n/portal";
 
@@ -6,7 +7,16 @@ import { getPortalI18n } from "@/lib/i18n/portal";
  * at the test: same questions, but nothing can be chosen or typed. Must stay a
  * server component: `quiz` holds the right answers.
  */
-export default async function QuizQuestions({ quiz, readOnly = false }: { quiz: Quiz; readOnly?: boolean }) {
+export default async function QuizQuestions({
+  quiz,
+  readOnly = false,
+  saved = {},
+}: {
+  quiz: Quiz;
+  readOnly?: boolean;
+  // Answers of a timed test saved before the page was reloaded.
+  saved?: GivenAnswers;
+}) {
   const { t } = await getPortalI18n();
   const optionClass = `flex min-h-12 items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-dark transition-colors has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/5 has-[:checked]:font-medium dark:border-white/15 dark:text-white dark:has-[:checked]:bg-brand-blue/15 ${
     readOnly ? "" : "cursor-pointer hover:border-brand-blue/50"
@@ -30,7 +40,7 @@ export default async function QuizQuestions({ quiz, readOnly = false }: { quiz: 
             <div className="mt-3 space-y-2">
               {q.options.map((opt, oi) => (
                 <label key={oi} className={optionClass}>
-                  <input type="radio" name={`question_${q.id}`} value={oi} required className="h-5 w-5 shrink-0 accent-brand-blue" />
+                  <input type="radio" name={`question_${q.id}`} value={oi} defaultChecked={saved[q.id]?.includes(String(oi))} required className="h-5 w-5 shrink-0 accent-brand-blue" />
                   {opt}
                 </label>
               ))}
@@ -42,7 +52,7 @@ export default async function QuizQuestions({ quiz, readOnly = false }: { quiz: 
               <p className="text-xs text-brand-gray dark:text-white/60">{t.quiz.selectAll}</p>
               {q.options.map((opt, oi) => (
                 <label key={oi} className={optionClass}>
-                  <input type="checkbox" name={`question_${q.id}`} value={oi} className="h-5 w-5 shrink-0 accent-brand-blue" />
+                  <input type="checkbox" name={`question_${q.id}`} value={oi} defaultChecked={saved[q.id]?.includes(String(oi))} className="h-5 w-5 shrink-0 accent-brand-blue" />
                   {opt}
                 </label>
               ))}
@@ -53,6 +63,7 @@ export default async function QuizQuestions({ quiz, readOnly = false }: { quiz: 
             <div className="mt-3 space-y-1">
               <textarea
                 name={`question_${q.id}`}
+                defaultValue={saved[q.id]?.[0]}
                 required
                 rows={6}
                 placeholder={readOnly ? undefined : t.quiz.typeAnswer}

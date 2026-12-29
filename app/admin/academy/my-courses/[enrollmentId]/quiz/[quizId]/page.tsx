@@ -8,7 +8,10 @@ import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
 import { findQuizById, isQuizAvailable } from "@/lib/academy/quiz";
 import { canShowAnswers, courseStanding } from "@/lib/academy/standing";
 import { nextStepAfterQuiz } from "@/lib/academy/sequence";
-import { submitQuizAction } from "@/lib/actions/academy";
+import { startQuizAction, submitQuizAction } from "@/lib/actions/academy";
+import { getQuizAttempt } from "@/lib/db/quiz-attempts";
+import TestTimer from "@/app/admin/academy/_components/learner/TestTimer";
+import HandInSaved from "@/app/admin/academy/_components/learner/HandInSaved";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
 import QuizQuestions from "@/app/admin/academy/_components/QuizQuestions";
@@ -224,21 +227,64 @@ export default async function QuizPage({
     );
   }
 
+  const intro = retaking ? t.quiz.retakeIntro(quiz.questions.length) : t.quiz.intro(quiz.questions.length);
+  const hasQuestions = quiz.questions.length > 0;
+  // A row only exists for a test started with a time limit. It still counts if
+  // the limit is removed in the meantime.
+  const attempt = hasQuestions ? await getQuizAttempt(enrollment.id, quizId, retaking ? 2 : 1) : undefined;
+  const timeIsUp = attempt && new Date(attempt.expiresAt) <= now;
+
+  if (hasQuestions && ((quiz.timeLimitMinutes && !attempt) || timeIsUp)) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <BackLink href={backHref} label={course[locale].title} />
+        <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
+        <div className="mt-4 space-y-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
+          {timeIsUp ? (
+            <p>{t.quiz.timeUp}</p>
+          ) : (
+            <>
+              <p>{intro}</p>
+              <p className="font-semibold">{t.quiz.timedIntro(quiz.timeLimitMinutes!)}</p>
+            </>
+          )}
+        </div>
+        <form action={timeIsUp ? submitQuizAction : startQuizAction} className="mt-6">
+          <input type="hidden" name="enrollmentId" value={enrollment.id} />
+          <input type="hidden" name="quizId" value={quizId} />
+          {timeIsUp && <HandInSaved />}
+          <SubmitButton pendingLabel={timeIsUp ? t.quiz.submitting : t.quiz.starting} className="min-h-11 w-full py-0! md:w-auto">
+            {timeIsUp ? t.quiz.handIn : t.quiz.startTest}
+          </SubmitButton>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl pb-24 md:pb-0">
       <BackLink href={backHref} label={course[locale].title} />
       <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
       <p className="mt-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
-        {retaking ? t.quiz.retakeIntro(quiz.questions.length) : t.quiz.intro(quiz.questions.length)}
+        {intro}
       </p>
 
       <form action={submitQuizAction} className="mt-6 space-y-4">
         <input type="hidden" name="enrollmentId" value={enrollment.id} />
         <input type="hidden" name="quizId" value={quizId} />
 
-        <QuizQuestions quiz={quiz} />
+        {attempt && (
+          <TestTimer
+            attemptId={attempt.id}
+            expiresAt={attempt.expiresAt}
+            serverNow={now.toISOString()}
+            label={t.quiz.timeLeft}
+            timeUp={t.quiz.timeUp}
+          />
+        )}
+        <QuizQuestions quiz={quiz} saved={attempt?.answers} />
 
-        {quiz.questions.length > 0 && (
+        {hasQuestions && (
           <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-black/5 bg-white/95 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-brand-dark/95 md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none md:dark:bg-transparent">
             <div className="mx-auto max-w-3xl">
               <SubmitButton pendingLabel={t.quiz.submitting} className="min-h-11 w-full py-0! md:w-auto">

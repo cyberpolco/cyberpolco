@@ -17,6 +17,7 @@ export default async function QuizViewPage({ params }: { params: Promise<{ id: s
       <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
       <p className="mt-2 rounded-2xl bg-brand-yellow/10 px-4 py-3 text-sm text-brand-dark dark:text-white/80">
         This is the test as learners see it. You can read it, but not answer it.
+        {quiz.timeLimitMinutes ? ` Time limit: ${quiz.timeLimitMinutes} minutes.` : " No time limit."}
       </p>
       {/* No form around it, and every field is disabled. */}
       <div className="mt-6 space-y-4">

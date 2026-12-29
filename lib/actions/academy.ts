@@ -64,6 +64,8 @@ import {
   findQuizById,
   fromDatetimeLocalValue,
 } from "@/lib/academy/quiz";
+import { MAX_TIME_LIMIT_MINUTES, answersToMark, inTime, readAnswers } from "@/lib/academy/timed-test";
+import { getQuizAttempt, saveAttemptAnswers, startQuizAttempt } from "@/lib/db/quiz-attempts";
 import { PHONE_REGEX } from "@/lib/validation/phone";
 import { initiateDeposit, predictProvider, checkDepositStatus } from "@/lib/pawapay/client";
 import {
@@ -154,6 +156,7 @@ function parseQuiz(formData: FormData, prefix: string): Quiz | null {
     id: field(formData, `${prefix}_id`) || crypto.randomUUID(),
     title,
     availableAt: fromDatetimeLocalValue(availableAtRaw),
+    timeLimitMinutes: parseWholeNumber(formData, `${prefix}_timeLimitMinutes`, "time limit", 1, MAX_TIME_LIMIT_MINUTES),
     questions,
   };
 }
@@ -731,12 +734,8 @@ export async function selfEnrollAction(formData: FormData) {
   redirect("/admin/academy/my-courses");
 }
 
-// One attempt per quiz, plus one retake of a single test 72 hours after a
-// result below the pass mark (lib/academy/standing.ts) — identity fields on the submission (id,
-// enrollmentId, quizId, submittedAt) are never overwritten (see the
-// schema.ts comment on academyQuizSubmissions). Re-checks availability
-// server-side since the "Take test" link being hidden is just UX.
-export async function submitQuizAction(formData: FormData) {
+// The learner's own test, if they may take it now; sends them back otherwise.
+async function openTest(formData: FormData) {
   const session = await requireRole(["viewer"]);
   const { studentId } = await requireOwnEnrollment(session);
 
@@ -756,8 +755,43 @@ export async function submitQuizAction(formData: FormData) {
     const standing = courseStanding(enrollment, course, submissions, now);
     if (standing.result !== "retake_open" || standing.retake?.quizId !== quizId) redirect(resultPath);
   }
+  return { enrollment, course, quiz, attemptNumber: isRetake ? 2 : 1, resultPath, now };
+}
 
-  const submissionId = crypto.randomUUID();
+// Starts the clock of a timed test. The questions are only shown after this.
+export async function startQuizAction(formData: FormData) {
+  const { enrollment, quiz, attemptNumber, resultPath, now } = await openTest(formData);
+  if (quiz.timeLimitMinutes) {
+    await startQuizAttempt(enrollment.id, quiz.id, attemptNumber, quiz.timeLimitMinutes, now);
+  }
+  revalidatePath(resultPath);
+  redirect(attemptNumber > 1 ? `${resultPath}?retake=1` : resultPath);
+}
+
+// Keeps a timed test's answers while it is being taken, so that closing the
+// page or losing the connection doesn't lose them.
+export async function saveQuizAnswersAction(formData: FormData) {
+  const { enrollment, quiz, attemptNumber, now } = await openTest(formData);
+  const attempt = await getQuizAttempt(enrollment.id, quiz.id, attemptNumber);
+  if (attempt && inTime(attempt.expiresAt, now)) await saveAttemptAnswers(attempt.id, readAnswers(quiz, formData));
+}
+
+// One attempt per quiz, plus one retake of a single test 72 hours after a
+// result below the pass mark (lib/academy/standing.ts) — identity fields on the submission (id,
+// enrollmentId, quizId, submittedAt) are never overwritten (see the
+// schema.ts comment on academyQuizSubmissions). Re-checks availability
+// server-side since the "Take test" link being hidden is just UX.
+export async function submitQuizAction(formData: FormData) {
+  const { enrollment, course, quiz, attemptNumber, resultPath, now } = await openTest(formData);
+  const quizId = quiz.id;
+
+  // Only for a test that was started with a time limit.
+  const attempt = await getQuizAttempt(enrollment.id, quizId, attemptNumber);
+  const given = answersToMark(readAnswers(quiz, formData), attempt, now, formData.get("useSaved") === "1");
+
+  // The attempt's own id: handing in twice (a click as the time runs out)
+  // can't make two submissions.
+  const submissionId = attempt?.id ?? crypto.randomUUID();
   const answers: QuizAnswer[] = quiz.questions.map((q) => {
     const base = {
       id: crypto.randomUUID(),
@@ -777,8 +811,8 @@ export async function submitQuizAction(formData: FormData) {
     };
 
     if (q.type === "multiple_choice") {
-      const selected = formData.get(`question_${q.id}`);
-      const selectedOptionIndex = selected === null ? null : Number(selected);
+      const selected = given[q.id]?.[0];
+      const selectedOptionIndex = selected === undefined ? null : Number(selected);
       return {
         ...base,
         selectedOptionIndex,
@@ -789,7 +823,7 @@ export async function submitQuizAction(formData: FormData) {
     }
 
     if (q.type === "multiple_select") {
-      const selectedOptionIndexes = formData.getAll(`question_${q.id}`).map((v) => Number(v));
+      const selectedOptionIndexes = (given[q.id] ?? []).map((v) => Number(v));
       return {
         ...base,
         selectedOptionIndexes,
@@ -802,7 +836,7 @@ export async function submitQuizAction(formData: FormData) {
     // free_text — a teacher or super admin reads it and sets the score.
     return {
       ...base,
-      freeTextResponse: field(formData, `question_${q.id}`),
+      freeTextResponse: given[q.id]?.[0] ?? "",
       scorePercent: 0,
       aiGradingStatus: "not_applicable" as const,
       reviewStatus: "pending" as const,
@@ -822,7 +856,7 @@ export async function submitQuizAction(formData: FormData) {
       gradingStatus,
       submittedAt,
       finalizedAt: gradingStatus === "graded" ? submittedAt : null,
-      attempt: isRetake ? 2 : 1,
+      attempt: attemptNumber,
     },
     answers
   );

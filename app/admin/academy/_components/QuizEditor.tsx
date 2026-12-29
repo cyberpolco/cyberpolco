@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toDatetimeLocalValue } from "@/lib/academy/quiz";
+import { MAX_TIME_LIMIT_MINUTES } from "@/lib/academy/timed-test";
 import type { Quiz } from "@/lib/db/academy";
 
 type QuestionType = "multiple_choice" | "multiple_select" | "free_text";
@@ -141,9 +142,29 @@ export default function QuizEditor({
             className="rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
           />
         </div>
+        <div>
+          <label
+            htmlFor={`${namePrefix}_timeLimitMinutes`}
+            className="mb-1 block text-xs font-medium text-brand-gray dark:text-white/60"
+          >
+            Time limit (minutes)
+          </label>
+          <input
+            id={`${namePrefix}_timeLimitMinutes`}
+            type="number"
+            min={1}
+            max={MAX_TIME_LIMIT_MINUTES}
+            step={1}
+            name={`${namePrefix}_timeLimitMinutes`}
+            defaultValue={quiz?.timeLimitMinutes ?? ""}
+            placeholder="No limit"
+            className="w-32 rounded-lg border border-black/10 dark:border-white/15 px-3 py-2 text-sm dark:bg-white/5 dark:text-white"
+          />
+        </div>
       </div>
       <p className="mt-1 text-xs text-brand-gray dark:text-white/60">
-        Leave the date blank to keep this hidden from students — it only becomes accessible once scheduled.
+        Leave the date blank to keep this hidden from students — it only becomes accessible once scheduled. With a time
+        limit, the clock starts when a student presses Start and can&apos;t be paused. Leave it blank for no limit.
       </p>
 
       <div className="mt-3 space-y-3">

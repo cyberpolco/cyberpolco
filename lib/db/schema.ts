@@ -348,6 +348,8 @@ type AcademyQuiz = {
   id: string;
   title: string;
   availableAt: string | null;
+  // Absent on tests saved before limits existed. Null/absent = no limit.
+  timeLimitMinutes?: number | null;
 };
 type AcademyModule = { id: string; title: string; lessons: AcademyLesson[]; test: AcademyQuiz | null };
 type LocalizedCourseText = { title: string; description: string };
@@ -427,6 +429,21 @@ export const academyQuizSubmissions = pgTable("academy_quiz_submissions", {
   // Two quick clicks can't hand in two retakes.
   uniqueIndex("academy_quiz_retake_once").on(t.enrollmentId, t.quizId).where(sql`${t.attempt} = 2`),
 ]);
+
+// One row per timed test a student has started: when the clock started and the
+// answers saved so far. `id` becomes the submission's id, so the same attempt
+// can't be handed in twice. Tests without a time limit have no row.
+export const academyQuizAttempts = pgTable("academy_quiz_attempts", {
+  id: text("id").primaryKey(),
+  enrollmentId: text("enrollment_id").notNull(),
+  quizId: text("quiz_id").notNull(),
+  // Same meaning as on academyQuizSubmissions: 2 for the retake.
+  attempt: integer("attempt").notNull(),
+  startedAt: text("started_at").notNull(),
+  // Fixed at the start: changing the limit later doesn't affect them.
+  expiresAt: text("expires_at").notNull(),
+  answers: jsonb("answers").$type<Record<string, string[]>>().notNull(),
+}, (t) => [uniqueIndex("academy_quiz_attempt_once").on(t.enrollmentId, t.quizId, t.attempt)]);
 
 // One row per question per submission — replaces the old jsonb `answers`
 // column on academyQuizSubmissions. questionType is a denormalized snapshot

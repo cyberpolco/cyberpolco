@@ -1,0 +1,130 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AcademyEnrollment, QuizSubmission } from "@/lib/db/academy";
+
+const db = vi.hoisted(() => ({
+  getAcademyEnrollmentById: vi.fn(),
+  getQuizSubmissionsForEnrollment: vi.fn(),
+  createQuizSubmission: vi.fn(),
+}));
+const attempts = vi.hoisted(() => ({ getQuizAttempt: vi.fn(), startQuizAttempt: vi.fn(), saveAttemptAnswers: vi.fn() }));
+const getCourseForEnrollment = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/db/client", () => ({ db: {} }));
+vi.mock("@/lib/db/academy", async (original) => ({ ...(await original<object>()), ...db }));
+vi.mock("@/lib/db/quiz-attempts", () => attempts);
+vi.mock("@/lib/academy/enrollment-course", () => ({ getCourseForEnrollment }));
+vi.mock("@/lib/auth/rbac", () => ({ requireRole: async () => ({ userId: "u", role: "viewer", viewerType: "academy_student", linkedId: "own" }), getSession: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect ${to}`);
+  },
+}));
+
+import { saveQuizAnswersAction, startQuizAction, submitQuizAction } from "./academy";
+
+const NOW = new Date("2026-05-10T10:00:00.000Z");
+const PAGE = "redirect /admin/academy/my-courses/e1/quiz/t";
+const course = (timeLimitMinutes: number | null) => ({
+  modules: [
+    {
+      lessons: [{ id: "l" }],
+      test: {
+        id: "t", title: "Test", availableAt: "2026-01-01T00:00:00.000Z", timeLimitMinutes,
+        questions: [
+          { id: "one", type: "multiple_choice", text: "", options: ["a", "b"], correctOptionIndex: 0 },
+          { id: "many", type: "multiple_select", text: "", options: ["a", "b", "c"], correctOptionIndexes: [0, 2] },
+        ],
+      },
+    },
+  ],
+  finalExam: null, passMark: 60, fr: { title: "" }, en: { title: "" },
+});
+const attempt = (expiresAt: string) => ({ id: "attempt-1", expiresAt, answers: { one: ["0"], many: ["0", "2"] } });
+const form = (values: [string, string][] = []) => {
+  const f = new FormData();
+  f.append("enrollmentId", "e1");
+  f.append("quizId", "t");
+  values.forEach(([k, v]) => f.append(k, v));
+  return f;
+};
+const handedIn = () => db.createQuizSubmission.mock.calls[0]?.[0];
+const RIGHT: [string, string][] = [["question_one", "0"], ["question_many", "0"], ["question_many", "2"]];
+const failedOnce = {
+  quizId: "t", scorePercent: 10, gradingStatus: "graded", attempt: 1,
+  submittedAt: "2026-05-01T00:00:00.000Z", finalizedAt: "2026-05-01T00:00:00.000Z",
+} as QuizSubmission;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ now: NOW });
+  // "own" is the enrollment the account is linked to.
+  db.getAcademyEnrollmentById.mockImplementation(async (id: string) => ({ id, studentId: "S1", completedLessonIds: ["l"] }) as unknown as AcademyEnrollment);
+  db.getQuizSubmissionsForEnrollment.mockResolvedValue([]);
+  attempts.getQuizAttempt.mockResolvedValue(undefined);
+  getCourseForEnrollment.mockResolvedValue(course(20));
+});
+
+describe("starting", () => {
+  it("starts the clock with the test's limit", async () => {
+    await expect(startQuizAction(form())).rejects.toThrow(PAGE);
+    expect(attempts.startQuizAttempt).toHaveBeenCalledWith("e1", "t", 1, 20, NOW);
+  });
+
+  it("starts a retake as a second attempt", async () => {
+    db.getQuizSubmissionsForEnrollment.mockResolvedValue([failedOnce]);
+    await expect(startQuizAction(form())).rejects.toThrow(`${PAGE}?retake=1`);
+    expect(attempts.startQuizAttempt).toHaveBeenCalledWith("e1", "t", 2, 20, NOW);
+  });
+
+  it("refuses someone else's test", async () => {
+    db.getAcademyEnrollmentById.mockImplementation(async (id: string) => ({ id, studentId: id === "own" ? "S1" : "S2" }));
+    await expect(startQuizAction(form())).rejects.toThrow(/my-courses$/);
+    expect(attempts.startQuizAttempt).not.toHaveBeenCalled();
+  });
+});
+
+describe("handing in", () => {
+  it("works as before for a test without a limit", async () => {
+    getCourseForEnrollment.mockResolvedValue(course(null));
+    await expect(submitQuizAction(form(RIGHT))).rejects.toThrow(PAGE);
+    expect(handedIn()).toMatchObject({ scorePercent: 100, attempt: 1, gradingStatus: "graded" });
+  });
+
+  it("marks what was sent in time, under the attempt's id", async () => {
+    attempts.getQuizAttempt.mockResolvedValue(attempt("2026-05-10T10:05:00.000Z"));
+    await expect(submitQuizAction(form([["question_one", "1"]]))).rejects.toThrow(PAGE);
+    expect(handedIn()).toMatchObject({ id: "attempt-1", scorePercent: 0 });
+  });
+
+  it("marks the saved answers when it is too late", async () => {
+    attempts.getQuizAttempt.mockResolvedValue(attempt("2026-05-10T09:30:00.000Z"));
+    await expect(submitQuizAction(form([["question_one", "1"]]))).rejects.toThrow(PAGE);
+    expect(handedIn()).toMatchObject({ scorePercent: 100 });
+  });
+
+  it("accepts unanswered questions when the time runs out", async () => {
+    attempts.getQuizAttempt.mockResolvedValue(attempt("2026-05-10T10:00:00.000Z"));
+    await expect(submitQuizAction(form())).rejects.toThrow(PAGE);
+    expect(db.createQuizSubmission.mock.calls[0][1][0]).toMatchObject({ selectedOptionIndex: null, scorePercent: 0 });
+  });
+
+  it("refuses a test already handed in and passed", async () => {
+    db.getQuizSubmissionsForEnrollment.mockResolvedValue([{ ...failedOnce, scorePercent: 90 }]);
+    await expect(submitQuizAction(form(RIGHT))).rejects.toThrow(PAGE);
+    expect(db.createQuizSubmission).not.toHaveBeenCalled();
+  });
+});
+
+describe("saving on the way", () => {
+  it("saves in time, not after", async () => {
+    attempts.getQuizAttempt.mockResolvedValue(attempt("2026-05-10T10:05:00.000Z"));
+    await saveQuizAnswersAction(form(RIGHT));
+    expect(attempts.saveAttemptAnswers).toHaveBeenCalledWith("attempt-1", { one: ["0"], many: ["0", "2"] });
+
+    attempts.saveAttemptAnswers.mockClear();
+    attempts.getQuizAttempt.mockResolvedValue(attempt("2026-05-10T09:30:00.000Z"));
+    await saveQuizAnswersAction(form(RIGHT));
+    expect(attempts.saveAttemptAnswers).not.toHaveBeenCalled();
+  });
+});

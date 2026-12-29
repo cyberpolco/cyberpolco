@@ -56,6 +56,8 @@ export type Quiz = {
   id: string;
   title: string;
   availableAt: string | null;
+  // Null/absent = no limit. See lib/academy/timed-test.ts.
+  timeLimitMinutes?: number | null;
   questions: QuizQuestion[];
 };
 export type Module = { id: string; title: string; lessons: Lesson[]; test: Quiz | null };
@@ -261,6 +263,13 @@ export async function getAcademyCourseBySlugOrId(slugOrId: string): Promise<Acad
   return hydrated;
 }
 
+const quizForStorage = ({ id, title, availableAt, timeLimitMinutes }: Quiz) => ({
+  id,
+  title,
+  availableAt,
+  timeLimitMinutes: timeLimitMinutes ?? null,
+});
+
 // Full-replace semantics for a course's quiz questions, matching QuizEditor's
 // existing convention of resending the complete question list on every save
 // (no diffing). The course row's own jsonb only stores {id, title,
@@ -275,11 +284,9 @@ export async function saveAcademyCourse(course: AcademyCourse): Promise<void> {
     slug: freeSlug(course.slug, new Set(others.map((c) => c.slug))),
     modules: course.modules.map((m) => ({
       ...m,
-      test: m.test ? { id: m.test.id, title: m.test.title, availableAt: m.test.availableAt } : null,
+      test: m.test ? quizForStorage(m.test) : null,
     })),
-    finalExam: course.finalExam
-      ? { id: course.finalExam.id, title: course.finalExam.title, availableAt: course.finalExam.availableAt }
-      : null,
+    finalExam: course.finalExam ? quizForStorage(course.finalExam) : null,
   };
 
   await db
