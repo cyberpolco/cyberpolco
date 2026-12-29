@@ -483,6 +483,70 @@
   }
 }
 
+/* Locked test: the dial steps like a safe's, and the shackle springs up when it opens. */
+.lock-dial {
+  transform-origin: 100px 100px;
+  transition: transform 450ms cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.lock-glow {
+  animation: lock-breathe 4s ease-in-out infinite;
+}
+
+.lock-shine {
+  animation: lock-shine 6s ease-in-out infinite;
+}
+
+.lock-digit {
+  animation: lock-digit 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lock-shackle {
+  /* The leg that stays in the lock. */
+  transform-origin: 122px 90px;
+  transition: transform 700ms cubic-bezier(0.34, 1.7, 0.64, 1);
+}
+
+.lock-shackle-open {
+  transform: translateY(-13px) rotate(24deg);
+}
+
+.lock-body-open {
+  transform-origin: 100px 120px;
+  animation: lock-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes lock-breathe {
+  50% {
+    opacity: 0.45;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes lock-shine {
+  0%,
+  60% {
+    transform: translateX(0) skewX(-18deg);
+  }
+  85%,
+  100% {
+    transform: translateX(170px) skewX(-18deg);
+  }
+}
+
+@keyframes lock-digit {
+  from {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+}
+
+@keyframes lock-pop {
+  40% {
+    transform: scale(1.09);
+  }
+}
+
 /* Starlink speed test — all transform/opacity, so it stays on the compositor. */
 .st-orbit,
 .st-orbit-rev {

@@ -5,12 +5,13 @@ import { requireOwnEnrollmentPage } from "@/lib/academy/access";
 import { getCourseForEnrollment } from "@/lib/academy/enrollment-course";
 import { getQuizSubmissionsForEnrollment } from "@/lib/db/academy";
 import type { QuizAnswer, QuizQuestion } from "@/lib/db/academy";
-import { findQuizById, isQuizAvailable } from "@/lib/academy/quiz";
+import { findQuizById, isQuizAvailable, lockedTestProps } from "@/lib/academy/quiz";
 import { canShowAnswers, courseStanding, takeAgain } from "@/lib/academy/standing";
 import { nextStepAfterQuiz } from "@/lib/academy/sequence";
 import { startQuizAction, submitQuizAction } from "@/lib/actions/academy";
 import { getQuizAttempt } from "@/lib/db/quiz-attempts";
 import TestTimer from "@/app/admin/academy/_components/learner/TestTimer";
+import LockedTest from "@/app/admin/academy/_components/learner/LockedTest";
 import HandInSaved from "@/app/admin/academy/_components/learner/HandInSaved";
 import SubmitButton from "@/app/admin/_components/SubmitButton";
 import BackLink from "@/app/admin/_components/BackLink";
@@ -76,9 +77,7 @@ export default async function QuizPage({
       <div className="mx-auto max-w-3xl">
         <BackLink href={backHref} label={course[locale].title} />
         <h1 className="mt-4 text-2xl font-bold leading-snug text-brand-dark dark:text-white">{quiz.title}</h1>
-        <p className="mt-4 rounded-2xl border border-dashed border-black/15 dark:border-white/15 p-6 text-sm text-brand-gray dark:text-white/60">
-          {quiz.availableAt ? t.quiz.notOpenUntil(formatDateTime(quiz.availableAt)) : t.quiz.notScheduledLong}
-        </p>
+        <LockedTest {...lockedTestProps(quiz, now)} />
       </div>
     );
   }

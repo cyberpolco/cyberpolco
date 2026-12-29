@@ -17,6 +17,17 @@ export function isQuizAvailable(quiz: Quiz | null | undefined, now: Date): boole
   return new Date(quiz.availableAt).getTime() <= now.getTime();
 }
 
+/** What a student may know about a test before it opens. Never the questions themselves. */
+export function lockedTestProps(quiz: Quiz, now: Date) {
+  return {
+    opensAt: quiz.availableAt,
+    serverNow: now.toISOString(),
+    minutes: quiz.timeLimitMinutes ?? null,
+    attempts: quiz.maxAttempts ?? 1,
+    questions: quiz.questions.length,
+  };
+}
+
 export function scoreMultipleChoice(question: MultipleChoiceQuestion, selectedOptionIndex: number | null): number {
   return selectedOptionIndex === question.correctOptionIndex ? 100 : 0;
 }
